@@ -60,6 +60,23 @@ Konsequenzen: Roster-Felder immer per fester Position lesen, Index 8 nie anfasse
 - Zonentexte kommen hier englisch (`Thunder Bluff`), nur zur Anzeige verwenden; Schlüssel ist `map_id`.
 - Positionsobjekt per `pcall(p.GetXY, p)` lesen und Typen prüfen; bei `nil` → `position=null`.
 
+## Addon 0.1.0: was implementiert ist und woher es stammt
+
+Alles unten ist im Addon **implementiert und mit Mock-Tests (Lua 5.1/LuaJIT/5.5) geprüft**, im echten Client aber nur dort „verifiziert“, wo oben `ja` steht. Jeder Aufruf läuft über `pcall` + Existenzprüfung; fehlt etwas, entsteht `nil` statt eines Fehlers.
+
+| Verwendet | Status im Client 1.60.1 | Wirkung bei Fehlen |
+| --- | --- | --- |
+| `GetGuildRosterInfo(i)` Indizes 1, 2, 4, 6, 7, 9, 11, 17 | **ja** (1 Eintrag, Dump) | kein Roster |
+| `GetBuildInfo()` | **ja** | `client_build` fehlt |
+| `C_Map.GetBestMapForUnit` / `GetPlayerMapPosition` / Zonentexte | **ja** (Desolace, Thunder Bluff) | keine Position |
+| `GetNumGuildMembers()` | **nein** (Rückgabe erwartet: Gesamtzahl zuerst) | Schleife bis zum ersten leeren Eintrag |
+| `C_GuildInfo.GuildRoster()` oder `GuildRoster()` | **nein** (welche existiert, ist offen) | nur Event/Fallback-Auslesen |
+| Event `GUILD_ROSTER_UPDATE` | **nein** | Fallback: Auslesen 8 s nach Anfrage |
+| `UnitName`, `UnitClass`, `UnitLevel`, `UnitFactionGroup`, `UnitGUID`, `GetRealmName`, `IsInGuild`, `GetGuildInfo`, `GetServerTime` | **nein** (Standard-APIs, aber nicht gedumpt) | Feld fehlt; ohne Charaktername kein Snapshot |
+| `OnUpdate`-Ticker (1 s), `CreateFrame`, `RegisterEvent` | **nein** | – |
+
+Offene Fragen, die der Praxistest klärt: Liefert `UnitName("player")` den vollen Namen „Vorname Nachname“ (sonst nimmt das Addon den Namen aus dem Roster per GUID)? Was liefert `GetRealmName()` bei nur einem Realm? Wird `GUILD_ROSTER_UPDATE` nach der Anfrage gefeuert? Mit `/wf probe` zeigt das Addon Existenz der APIs und die akzeptierten Events direkt im Chat.
+
 ## Linux (Wine/Proton)
 
 Pfade variieren je Setup (Wine-Prefix, Proton `compatdata/<appid>/pfx`, Lutris, nativ). Nicht annehmen; Companion nutzt `--wow-path`/Config + begrenzte Kandidatenliste (Phase 3). Konkrete Pfade des Nutzers: **offen** (Spec §17.5).

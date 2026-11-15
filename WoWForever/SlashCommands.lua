@@ -1,0 +1,63 @@
+-- /wf status | scan | privacy | probe | help
+local _, ns = ...
+
+local function onoff(v) return v and "an" or "aus" end
+
+local function status()
+  local db = WoWForeverDB or {}
+  local s, set = db.snapshot, db.settings or {}
+  ns.say("v" .. ns.VERSION .. " (Datenvertrag v" .. ns.SCHEMA_VERSION .. ", Install-ID " .. tostring(db.install_id) .. ")")
+  if s then
+    local age = ns.now() - (s.captured_at or 0)
+    ns.say("Letzter Snapshot #" .. tostring(s.revision) .. " vor " .. math.floor(age / 60) .. " Min. - Charakter: "
+           .. tostring(s.source and s.source.character_name) .. ", Gilde: " .. tostring(s.source and s.source.guild_name or "keine"))
+    ns.say("Roster: " .. (s.guild_roster and (#s.guild_roster .. " Eintraege") or "nicht enthalten (noch nicht gelesen oder zu alt)")
+           .. "; Position: " .. (s.position and ("Karte " .. tostring(s.position.map_id)) or "keine"))
+  else
+    ns.say("Noch kein Snapshot. Er entsteht ca. " .. ns.STARTUP_DELAY .. " s nach dem Einloggen oder mit /wf scan.")
+  end
+  ns.say("Datenschutz: Position " .. onoff(set.position) .. ", oeffentliche Notizen " .. onoff(set.notes)
+         .. " (Senden steuert der Companion; Offiziersnotizen werden nie gelesen).")
+  ns.say("Die Datei wird von WoW erst bei /reload oder Abmelden geschrieben.")
+  if ns.state.lastCommitError then ns.say("Hinweis: letzter Snapshot fehlgeschlagen (" .. tostring(ns.state.lastCommitError) .. ").") end
+end
+
+local function privacy(arg1, arg2)
+  local set = WoWForeverDB and WoWForeverDB.settings
+  if not set then return ns.say("Noch nicht geladen.") end
+  local key = (arg1 == "position" and "position") or ((arg1 == "notes" or arg1 == "notizen") and "notes") or nil
+  if key and (arg2 == "on" or arg2 == "an" or arg2 == "off" or arg2 == "aus") then
+    set[key] = (arg2 == "on" or arg2 == "an")
+    ns.say(key == "position" and ("Position wird " .. (set.position and "" or "nicht mehr ") .. "gesammelt.")
+           or ("Oeffentliche Notizen werden " .. (set.notes and "" or "nicht mehr ") .. "gesammelt."))
+    ns.Commit("privacy")
+    return
+  end
+  ns.say("Datenschutz: Position " .. onoff(set.position) .. ", Notizen " .. onoff(set.notes))
+  ns.say("Aendern: /wf privacy position on|off   /wf privacy notes on|off")
+end
+
+local function help()
+  ns.say("Befehle: /wf status - Zustand anzeigen | /wf scan - Gilde/Charakter jetzt erfassen | "
+         .. "/wf privacy [position|notes] [on|off] - Datenschutz | /wf probe - API-Pruefung | /wf help")
+  ns.say("Daten landen in WoWForeverDB; der Companion laedt sie nach /reload oder Abmelden hoch. Dieses Addon sendet selbst nichts.")
+end
+
+function ns.HandleSlash(msg)
+  local words = {}
+  for w in string.gmatch(string.lower(msg or ""), "%S+") do words[#words + 1] = w end
+  local cmd = words[1]
+  if cmd == "status" then status()
+  elseif cmd == "scan" then ns.Scan()
+  elseif cmd == "privacy" or cmd == "datenschutz" then privacy(words[2], words[3])
+  elseif cmd == "probe" then ns.RunProbe()
+  else help() end
+end
+
+local slash = ns.api("SlashCmdList")
+if type(slash) == "table" then
+  slash["WOWFOREVER"] = function(msg) ns.HandleSlash(msg) end
+  local g = ns.env or _G
+  g.SLASH_WOWFOREVER1 = "/wf"
+  g.SLASH_WOWFOREVER2 = "/wowforever"
+end

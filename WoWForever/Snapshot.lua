@@ -1,0 +1,58 @@
+-- Baut den Snapshot (Format: docs/savedvariables-format.md im Companion-Repo, db_version 1) und schreibt ihn in
+-- WoWForeverDB.snapshot. Es gibt immer genau EINEN aktuellen Snapshot (kein unbegrenztes Wachstum).
+-- Das Roster geht nur ein, wenn es aus dieser Sitzung stammt und juenger als ROSTER_MAX_AGE ist; ein veraltetes
+-- Roster wuerde sonst mit neuem captured_at faelschlich als frisch gelten.
+local _, ns = ...
+
+ns.ROSTER_MAX_AGE = 300
+
+local function settings()
+  return (WoWForeverDB and WoWForeverDB.settings) or {}
+end
+
+function ns.BuildSnapshot(now)
+  now = now or ns.now()
+  local char = ns.CollectCharacter()
+  local guildName, inGuild = ns.CollectGuildName()
+  local roster = ns.state.roster
+  local entries
+  if inGuild ~= false and roster and (now - roster.at) <= ns.ROSTER_MAX_AGE then entries = roster.entries end
+
+  -- Eigener Name: das Roster liefert den VOLLEN Namen ("Vorname Nachname"); UnitName kann kuerzer sein (unverified).
+  if entries and char.guid then
+    for _, e in ipairs(entries) do
+      if e.guid == char.guid then char.name = e.name break end
+    end
+  end
+  if not char.name then return nil, "charakter-unbekannt" end
+
+  local snap = {
+    captured_at = now,
+    addon_version = ns.VERSION,
+    source = { realm = ns.CollectRealm() or "unbekannt", guild_name = guildName, character_name = char.name },
+    character = char,
+  }
+  local okb, version, build = ns.call("GetBuildInfo")
+  if okb and type(version) == "string" then
+    snap.client_build = ns.trunc(build and (version .. " (" .. tostring(build) .. ")") or version, 32)
+  end
+  if settings().position ~= false then snap.position = ns.CollectPosition() end
+  if entries then snap.guild_roster = entries end
+  return snap
+end
+
+function ns.Commit(reason)
+  local snap, why = ns.BuildSnapshot()
+  if not snap then
+    ns.state.lastCommitError = why
+    return false, why
+  end
+  local db = WoWForeverDB
+  db.last_revision = (db.last_revision or 0) + 1
+  snap.revision = db.last_revision
+  db.snapshot = snap
+  ns.state.lastCommitAt = snap.captured_at
+  ns.state.lastCommitReason = reason
+  ns.state.lastCommitError = nil
+  return true
+end

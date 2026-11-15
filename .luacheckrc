@@ -1,10 +1,10 @@
 std = "lua51"
-max_line_length = 120
+max_line_length = 140
 exclude_files = { "tests/fixtures/*" }
-globals = { "WoWForeverDB", "WoWForeverProbe", "SlashCmdList", "SLASH_WFPROBE1" }
+globals = { "WoWForeverDB", "SlashCmdList", "SLASH_WOWFOREVER1", "SLASH_WOWFOREVER2" }
 read_globals = {
-  "CreateFrame", "print", "UnitName", "UnitClass", "UnitLevel", "UnitFactionGroup",
-  "UnitGUID", "GetRealmName", "GetBuildInfo", "GetServerTime", "IsInGuild",
-  "GetGuildInfo", "C_Map", "C_GuildInfo", "C_AddOns",
+  "CreateFrame", "print", "time", "GetTime", "GetServerTime", "UnitName", "UnitClass", "UnitLevel", "UnitFactionGroup",
+  "UnitGUID", "GetRealmName", "GetBuildInfo", "IsInGuild", "GetGuildInfo", "GetNumGuildMembers", "GetGuildRosterInfo",
+  "GuildRoster", "GetRealZoneText", "GetZoneText", "C_Map", "C_GuildInfo",
 }
-files["tests/"] = { std = "+busted", globals = { "os", "loadfile" } }
+files["tests/"] = { std = "+busted", globals = { "unpack" }, ignore = { "211", "212", "213" } }

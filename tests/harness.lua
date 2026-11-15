@@ -1,0 +1,195 @@
+-- Test-Harness: gemockte WoW-Umgebung (KEIN Ersatz fuer In-Game-Tests) + SavedVariables-Serializer.
+-- Laeuft unter Lua 5.1 (WoW-Version), LuaJIT und neueren Lua-Versionen.
+local H = {}
+
+local function setenv_compat(fn, env)
+  if setfenv then setfenv(fn, env) return fn end
+  return nil
+end
+
+-- Offizielle Beispielwerte aus dem echten Dump (GetGuildRosterInfo(4), Client 1.60.1); Offiziersnotiz hier erfunden.
+H.OFFICER_SECRET = "GEHEIM-OFFIZIERSNOTIZ-42"
+
+function H.roster_row(name, o)
+  o = o or {}
+  -- 17 Rueckgabewerte in der verifizierten Reihenfolge
+  return { name, o.rank or "Kriegsfürst", 1, o.level or 37, "Paladin", o.zone or "Desolace", o.note or "Ingi/Bergbau",
+           H.OFFICER_SECRET, o.online == nil and true or o.online, 0, o.class or "PALADIN", "", 21, false, false, 3,
+           o.guid or "Player-6949-004ED940" }
+end
+
+function H.new_env(opts)
+  opts = opts or {}
+  local env = { clock = opts.time or 1763197200, gt = 100 }
+  env._G = env
+  env.pcall, env.type, env.pairs, env.ipairs, env.tostring = pcall, type, pairs, ipairs, tostring
+  env.string, env.table, env.math, env.select = string, table, math, select
+  env.frames, env.printed, env.requests, env.pending = {}, {}, 0, {}
+  env.SlashCmdList = {}
+  env.print = function(msg) env.printed[#env.printed + 1] = msg end
+  env.time = function() return env.clock end
+  env.GetServerTime = function() return env.clock end
+  env.GetTime = function() return env.gt end
+  env.CreateFrame = function()
+    local f = { events = {}, scripts = {} }
+    function f.RegisterEvent(self, ev)
+      if opts.reject_events and opts.reject_events[ev] then error("unknown event " .. ev) end
+      self.events[ev] = true
+    end
+    function f.SetScript(self, kind, fn) self.scripts[kind] = fn end
+    env.frames[#env.frames + 1] = f
+    return f
+  end
+  if not opts.no_player then
+    env.UnitName = function() return opts.unit_name or "Glorius" end
+    env.UnitClass = function() return "Paladin", "PALADIN", 2 end
+    env.UnitLevel = function() return 37 end
+    env.UnitFactionGroup = function() return "Alliance", "Allianz" end
+    env.UnitGUID = function() return opts.guid or "Player-6949-004ED940" end
+    env.GetRealmName = function() return opts.realm or "Stonefield" end
+    env.GetBuildInfo = function() return "1.60.1", "70938", "Nov 12 2026", 16001, "", "" end
+  end
+  if not opts.not_in_guild then
+    env.IsInGuild = function() return true end
+    env.GetGuildInfo = function() return "Die Gilde", "Rang", 1 end
+  else
+    env.IsInGuild = function() return false end
+  end
+  if not opts.no_roster then
+    local members = opts.members or { H.roster_row("Glorius Gotteskeule") }
+    env.GetNumGuildMembers = function() return #members, 0, 0 end
+    env.GetGuildRosterInfo = function(i)
+      if opts.roster_error then error("secret value") end
+      local r = members[i]
+      if not r then return nil end
+      return (unpack or table.unpack)(r, 1, 17)
+    end
+    env.C_GuildInfo = { GuildRoster = function()
+      env.requests = env.requests + 1
+      if not opts.no_roster_event then env.pending[#env.pending + 1] = "GUILD_ROSTER_UPDATE" end  -- Server antwortet asynchron
+    end }
+  end
+  if not opts.no_map then
+    env.C_Map = {
+      GetBestMapForUnit = function()
+        if opts.map_error then error("secret") end
+        if opts.map_id == false then return nil end
+        return opts.map_id or 1443
+      end,
+      GetPlayerMapPosition = function()
+        if opts.no_pos then return nil end
+        return opts.pos or { x = 0.25154519081116, y = 0.69258886575699, GetXY = function(self) return self.x, self.y end }
+      end,
+    }
+    env.GetRealZoneText = function() return opts.zone or "Desolace" end
+  end
+  setmetatable(env, { __index = _G })
+  return env
+end
+
+local function read_toc_files(root)
+  local files = {}
+  for line in io.lines(root .. "/WoWForever/WoWForever.toc") do
+    if not line:match("^%s*##") and line:match("%S") then files[#files + 1] = line:match("^%s*(.-)%s*$") end
+  end
+  return files
+end
+
+-- Laedt alle Dateien in .toc-Reihenfolge in die Mock-Umgebung (wie WoW: gleiche ns-Tabelle als 2. Vararg).
+function H.load_addon(env, root, saved)
+  root = root or "."
+  env.WoWForeverDB = saved
+  local ns = {}
+  ns.env = env
+  for _, name in ipairs(read_toc_files(root)) do
+    local path = root .. "/WoWForever/" .. name
+    local chunk, err
+    if setfenv then
+      chunk, err = loadfile(path)
+      if chunk then setenv_compat(chunk, env) end
+    else
+      chunk, err = loadfile(path, "t", env)
+    end
+    assert(chunk, err)
+    chunk("WoWForever", ns)
+  end
+  return ns
+end
+
+function H.fire(env, event, ...)
+  for _, f in ipairs(env.frames) do
+    if f.events[event] and f.scripts.OnEvent then f.scripts.OnEvent(f, event, ...) end
+  end
+end
+
+-- Zeit vorspulen: ruft OnUpdate im Sekundentakt auf
+function H.advance(env, seconds)
+  for _ = 1, seconds do
+    env.clock = env.clock + 1
+    env.gt = env.gt + 1
+    for _, f in ipairs(env.frames) do
+      if f.scripts.OnUpdate then f.scripts.OnUpdate(f, 1) end
+    end
+    local pend = env.pending
+    env.pending = {}
+    for _, ev in ipairs(pend) do H.fire(env, ev) end
+  end
+end
+
+function H.login(env, ns, saved_db_loaded)
+  H.fire(env, "ADDON_LOADED", "WoWForever")
+  H.fire(env, "PLAYER_LOGIN")
+  H.advance(env, ns.STARTUP_DELAY + 1)
+end
+
+-- Serializer im Stil der WoW-SavedVariables-Datei
+local function ser(v, indent, out)
+  local t = type(v)
+  if t == "table" then
+    out[#out + 1] = "{\n"
+    local keys = {}
+    for k in pairs(v) do keys[#keys + 1] = k end
+    local allnum = #keys == #v
+    table.sort(keys, function(a, b) return tostring(a) < tostring(b) end)
+    if allnum then
+      for i = 1, #v do
+        out[#out + 1] = indent .. "\t"
+        ser(v[i], indent .. "\t", out)
+        out[#out + 1] = ", -- [" .. i .. "]\n"
+      end
+    else
+      for _, k in ipairs(keys) do
+        out[#out + 1] = indent .. "\t[" .. (type(k) == "string" and string.format("%q", k) or tostring(k)) .. "] = "
+        ser(v[k], indent .. "\t", out)
+        out[#out + 1] = ",\n"
+      end
+    end
+    out[#out + 1] = indent .. "}"
+  elseif t == "string" then
+    out[#out + 1] = (string.format("%q", v):gsub("\\\n", "\\n"))
+  elseif t == "number" then
+    out[#out + 1] = (v == math.floor(v)) and string.format("%d", v) or string.format("%.14g", v)
+  else
+    out[#out + 1] = tostring(v)
+  end
+end
+
+function H.serialize(name, value)
+  local out = { name, " = " }
+  ser(value, "", out)
+  out[#out + 1] = "\n"
+  return table.concat(out)
+end
+
+function H.contains_key(tbl, pattern, seen)
+  seen = seen or {}
+  if type(tbl) ~= "table" or seen[tbl] then return false end
+  seen[tbl] = true
+  for k, v in pairs(tbl) do
+    if type(k) == "string" and k:lower():find(pattern) then return true end
+    if H.contains_key(v, pattern, seen) then return true end
+  end
+  return false
+end
+
+return H

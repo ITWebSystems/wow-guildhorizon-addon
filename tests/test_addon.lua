@@ -1,0 +1,299 @@
+-- Ausfuehren (aus dem Repo-Root):  lua5.1 tests/test_addon.lua   (auch luajit / lua5.4 moeglich)
+-- Mock-Tests des Addons. KEIN Ersatz fuer In-Game-Tests (siehe docs/manual-test-checklist.md).
+package.path = "./tests/?.lua;" .. package.path
+local H = require("harness")
+local failures, total = 0, 0
+local function check(cond, msg)
+  total = total + 1
+  if not cond then failures = failures + 1; print("FAIL: " .. msg) end
+end
+local function eq(a, b, msg) check(a == b, msg .. " (erwartet " .. tostring(b) .. ", war " .. tostring(a) .. ")") end
+local function fresh(opts, saved)
+  local env = H.new_env(opts)
+  local ns = H.load_addon(env, ".", saved)
+  return env, ns
+end
+local function last_print(env) return env.printed[#env.printed] or "" end
+local function all_print(env) return table.concat(env.printed, "\n") end
+
+-- ---------------------------------------------------------------- Statische Pruefungen
+do
+  local toc = io.open("WoWForever/WoWForever.toc"):read("*a")
+  local ver = toc:match("## Version:%s*(%S+)")
+  local env, ns = fresh()
+  eq(ns.VERSION, ver, ".toc-Version == Code-Version")
+  eq(toc:match("## Interface:%s*(%d+)"), "16001", "Interface 16001")
+  check(toc:find("## SavedVariables: WoWForeverDB", 1, true), "SavedVariables deklariert")
+  for _, f in ipairs({ "Util", "Probe", "Character", "Position", "Guild", "Snapshot", "Core", "SlashCommands" }) do
+    local src = io.open("WoWForever/" .. f .. ".lua"):read("*a")
+    check(not src:find("goto ", 1, true) and not src:find("::", 1, true) and not src:find("<const>", 1, true),
+          f .. ": keine Lua-5.2+-Syntax")
+    check(not src:find("SendAddonMessage") and not src:find("C_HTTP") and not src:find("%f[%w_]io%.") and not src:find("%f[%w_]os%."),
+          f .. ": keine Netzwerk-/Datei-APIs")
+    check(not src:find("table%.unpack") and not src:find("%f[%w_]utf8%."), f .. ": keine nicht-5.1-Funktionen")
+  end
+  local guild = io.open("WoWForever/Guild.lua"):read("*a"):gsub("%-%-[^\n]*", "")   -- Kommentare entfernen
+  check(not guild:find("officer") and not guild:find("r%[9%]") and not guild:find("IDX%.officer"), "Guild.lua liest nie Index 8 (Offiziersnotiz)")
+  local nums = {}
+  for k, v in pairs(select(2, fresh()).ROSTER_INDEX) do nums[v] = k end
+  check(nums[8] == nil, "ROSTER_INDEX enthaelt Index 8 nicht")
+end
+
+-- ---------------------------------------------------------------- DB-Init / Migration
+do
+  local env, ns = fresh()
+  H.fire(env, "ADDON_LOADED", "AnderesAddon")
+  check(env.WoWForeverDB == nil, "fremdes ADDON_LOADED ignoriert")
+  H.fire(env, "ADDON_LOADED", "WoWForever")
+  local db = env.WoWForeverDB
+  eq(db.db_version, 1, "db_version")
+  check(db.install_id and #db.install_id == 16 and db.install_id:match("^[0-9a-f]+$"), "install_id erzeugt")
+  eq(db.settings.position, true, "Standard Position sammeln")
+  eq(db.settings.notes, true, "Standard Notizen")
+  local id = db.install_id
+  local env2, ns2 = fresh(nil, { install_id = id, last_revision = 7, probe = { x = 1 }, snapshot = { revision = 7, guild_roster = { { name = "alt" } } } })
+  H.fire(env2, "ADDON_LOADED", "WoWForever")
+  eq(env2.WoWForeverDB.install_id, id, "install_id bleibt")
+  eq(env2.WoWForeverDB.probe, nil, "Probe-Daten verworfen")
+  eq(env2.WoWForeverDB.snapshot.guild_roster, nil, "altes Roster nie wiederverwendet")
+  eq(env2.WoWForeverDB.last_revision, 7, "Revision bleibt")
+  local env3 = fresh(nil, { install_id = "../boese", db_version = 0 })
+  H.fire(env3, "ADDON_LOADED", "WoWForever")
+  check(env3.WoWForeverDB.install_id ~= "../boese" and env3.WoWForeverDB.install_id:match("^[A-Za-z0-9_-]+$"), "ungueltige install_id ersetzt")
+  assert(ns2)
+end
+
+-- ---------------------------------------------------------------- Kompletter Ablauf: Login -> Snapshot -> Roster
+do
+  local env, ns = fresh({ members = {
+    H.roster_row("Glorius Gotteskeule"),
+    H.roster_row("Ärgernis Müller-Schmidt", { rank = "Küchenchef", level = 60, class = "PRIEST", guid = "Player-6949-00AB12CD",
+                                             note = "Lederer / Kürschner 🔥", online = false, zone = "Thunder Bluff" }),
+  } })
+  H.login(env, ns)
+  local s = env.WoWForeverDB.snapshot
+  check(s ~= nil, "Snapshot nach Login vorhanden")
+  eq(s.revision >= 1, true, "Revision gesetzt")
+  eq(s.source.realm, "Stonefield", "Realm")
+  eq(s.source.guild_name, "Die Gilde", "Gildenname")
+  eq(s.client_build, "1.60.1 (70938)", "Client-Build")
+  eq(s.character.class_token, "PALADIN", "Klassen-Token")
+  eq(s.character.level, 37, "Level")
+  eq(s.character.faction, "Alliance", "Fraktion")
+  eq(s.position.map_id, 1443, "Map-ID")
+  check(math.abs(s.position.x - 0.25154519081116) < 1e-9, "x-Koordinate")
+  eq(s.position.zone, "Desolace", "Zone")
+  check(s.guild_roster ~= nil and #s.guild_roster == 2, "Roster mit 2 Eintraegen (Event/Fallback nach Start)")
+  local e = s.guild_roster[2]
+  eq(e.name, "Ärgernis Müller-Schmidt", "Vor-/Nachname bleibt ein String")
+  eq(e.rank_name, "Küchenchef", "Rang"); eq(e.level, 60, "Level"); eq(e.class_token, "PRIEST", "Klasse")
+  eq(e.observed_online, false, "offline"); eq(e.guid, "Player-6949-00AB12CD", "GUID"); eq(e.zone, "Thunder Bluff", "Zone")
+  eq(e.public_note, "Lederer / Kürschner 🔥", "oeffentliche Notiz")
+  check(not H.contains_key(env.WoWForeverDB, "officer"), "kein Schluessel mit 'officer' in der DB")
+  local dump = H.serialize("WoWForeverDB", env.WoWForeverDB)
+  check(not dump:find(H.OFFICER_SECRET, 1, true), "Offiziersnotiz taucht NIE in den SavedVariables auf")
+  eq(s.guild_roster[1].guid, "Player-6949-004ED940", "eigener Eintrag")
+  H.fire(env, "PLAYER_LOGOUT")
+  eq(env.WoWForeverDB.snapshot.revision > s.revision, true, "Logout erzeugt neue Revision")
+  check(env.WoWForeverDB.snapshot.guild_roster ~= nil, "frisches Roster bleibt beim Logout erhalten")
+end
+
+-- ---------------------------------------------------------------- Eigener Name aus Roster (UnitName kann kuerzer sein)
+do
+  local env, ns = fresh({ unit_name = "Glorius" })
+  H.login(env, ns)
+  eq(env.WoWForeverDB.snapshot.source.character_name, "Glorius Gotteskeule", "voller Name aus Roster per GUID")
+  eq(env.WoWForeverDB.snapshot.character.name, "Glorius Gotteskeule", "Charaktername ersetzt")
+end
+
+-- ---------------------------------------------------------------- Roster-Alterung
+do
+  local env, ns = fresh()
+  H.login(env, ns)
+  check(env.WoWForeverDB.snapshot.guild_roster ~= nil, "Roster da")
+  env.GetGuildRosterInfo = nil; env.GetNumGuildMembers = nil   -- spaetere Abfragen schlagen fehl
+  H.advance(env, 400)
+  H.fire(env, "PLAYER_LOGOUT")
+  eq(env.WoWForeverDB.snapshot.guild_roster, nil, "Roster aelter als 5 Min. wird NICHT als frisch exportiert")
+end
+
+-- ---------------------------------------------------------------- Datenschutz
+do
+  local env, ns = fresh()
+  H.fire(env, "ADDON_LOADED", "WoWForever")
+  env.SlashCmdList.WOWFOREVER("privacy position off")
+  env.SlashCmdList.WOWFOREVER("privacy notes off")
+  eq(env.WoWForeverDB.settings.position, false, "Position aus"); eq(env.WoWForeverDB.settings.notes, false, "Notizen aus")
+  H.fire(env, "PLAYER_LOGIN"); H.advance(env, ns.STARTUP_DELAY + 1)
+  local s = env.WoWForeverDB.snapshot
+  eq(s.position, nil, "keine Position bei Datenschutz aus")
+  check(s.guild_roster and s.guild_roster[1].public_note == nil, "keine Notizen bei Datenschutz aus")
+  env.SlashCmdList.WOWFOREVER("privacy position on")
+  check(env.WoWForeverDB.snapshot.position ~= nil, "Position wieder an")
+  env.printed = {}
+  env.SlashCmdList.WOWFOREVER("privacy")
+  check(all_print(env):find("Position aus") == nil and all_print(env):find("Position an"), "privacy ohne Argument zeigt Zustand")
+end
+
+-- ---------------------------------------------------------------- Robustheit
+do
+  -- Gar keine Player-/Gilden-/Map-APIs: kein Absturz
+  local env, ns = fresh({ no_player = true, no_roster = true, no_map = true })
+  local ok = pcall(function() H.login(env, ns) end)
+  check(ok, "kein Absturz ohne APIs")
+  eq(env.WoWForeverDB.snapshot, nil, "ohne Charakternamen kein Snapshot (nichts erfunden)")
+  env.SlashCmdList.WOWFOREVER("status")
+  check(all_print(env):find("Noch kein Snapshot"), "status meldet fehlenden Snapshot")
+
+  -- Roster-API wirft Fehler, Map wirft Fehler
+  local env2, ns2 = fresh({ roster_error = true, map_error = true })
+  check(pcall(function() H.login(env2, ns2) end), "kein Absturz bei API-Fehlern")
+  local s = env2.WoWForeverDB.snapshot
+  check(s ~= nil and s.guild_roster == nil and s.position == nil, "Snapshot ohne Roster/Position bei Fehlern")
+
+  -- Instanz: keine Map
+  local env3, ns3 = fresh({ map_id = false })
+  H.login(env3, ns3)
+  eq(env3.WoWForeverDB.snapshot.position, nil, "Instanz: Position nil")
+
+  -- Position ohne XY-Objekt / ungueltige Werte
+  local env4, ns4 = fresh({ pos = { x = 7, y = -1 } })
+  H.login(env4, ns4)
+  local p = env4.WoWForeverDB.snapshot.position
+  check(p and p.map_id == 1443 and p.x == nil and p.y == nil, "ungueltige Koordinaten -> nur map_id")
+  local env5, ns5 = fresh({ no_pos = true })
+  H.login(env5, ns5)
+  check(env5.WoWForeverDB.snapshot.position.x == nil, "keine Position -> map_id ohne x/y")
+
+  -- Nicht in Gilde
+  local env6, ns6 = fresh({ not_in_guild = true })
+  H.login(env6, ns6)
+  local s6 = env6.WoWForeverDB.snapshot
+  check(s6 and s6.guild_roster == nil and s6.source.guild_name == nil, "ohne Gilde kein Roster")
+
+  -- Unbekannte Events werden toleriert
+  local env7, ns7 = fresh({ reject_events = { GUILD_ROSTER_UPDATE = true } })
+  check(ns7.state.events.GUILD_ROSTER_UPDATE == false and ns7.state.events.PLAYER_LOGIN == true, "abgelehntes Event vermerkt, Rest laeuft")
+  H.login(env7, ns7)
+  H.advance(env7, ns7.SCAN_FALLBACK + 1)
+  check(env7.WoWForeverDB.snapshot.guild_roster ~= nil, "Fallback liest Roster auch ohne Event")
+
+  -- Fehlender Realm
+  local env8, ns8 = fresh({ realm = "" })
+  H.login(env8, ns8)
+  eq(env8.WoWForeverDB.snapshot.source.realm, "unbekannt", "Realm-Fallback")
+
+  -- Ohne GetNumGuildMembers: Schleife endet bei erstem leeren Eintrag
+  local env9, ns9 = fresh({ members = { H.roster_row("A B"), H.roster_row("C D") } })
+  env9.GetNumGuildMembers = nil
+  H.login(env9, ns9)
+  eq(#env9.WoWForeverDB.snapshot.guild_roster, 2, "Roster ohne GetNumGuildMembers")
+end
+
+-- ---------------------------------------------------------------- Sanitisierung / Vertragslimits
+do
+  local long = string.rep("ä", 200)                    -- 400 Bytes, 200 Zeichen
+  local members = {
+    H.roster_row("Normal Name"),
+    H.roster_row("Boese Daten", { level = 0, class = "paladin", guid = "Creature-0-1", note = long, rank = string.rep("R", 100), zone = string.rep("Z", 100) }),
+    H.roster_row("Sehr Hoch", { level = 500 }),
+    { "", "x" }, -- leerer Name wird uebersprungen
+  }
+  local env, ns = fresh({ members = members })
+  H.login(env, ns)
+  local r = env.WoWForeverDB.snapshot.guild_roster
+  eq(#r, 3, "leerer Name uebersprungen")
+  local b = r[2]
+  eq(b.level, nil, "Level 0 verworfen"); eq(b.class_token, nil, "Token klein -> nil"); eq(b.guid, nil, "falsche GUID -> nil")
+  check(#b.public_note <= 255, "Notiz <= 255 Bytes")
+  check(select(2, b.public_note:gsub("[\128-\191]", "")) == #b.public_note / 2, "UTF-8 nicht zerschnitten")
+  check(#b.rank_name <= 64 and #b.zone <= 64, "Rang/Zone gekuerzt")
+  eq(r[3].level, nil, "Level 500 verworfen")
+  -- UTF-8-sicheres Kuerzen direkt
+  local t = ns.trunc("aä", 2)
+  eq(t, "a", "Kuerzen mitten im Zeichen entfernt das halbe Zeichen")
+  eq(ns.trunc("日本語", 7), "日本", "3-Byte-Zeichen")
+  eq(ns.trunc("🔥🔥", 5), "🔥", "4-Byte-Zeichen")
+  eq(ns.trunc("abc", 10), "abc", "kurz bleibt")
+
+  -- Roster-Limit 1000
+  local many = {}
+  for i = 1, 1200 do many[i] = H.roster_row("Spieler " .. i, { guid = "Player-6949-" .. string.format("%08X", i) }) end
+  local env2, ns2 = fresh({ members = many })
+  H.login(env2, ns2)
+  eq(#env2.WoWForeverDB.snapshot.guild_roster, 1000, "Roster auf 1000 begrenzt")
+  check(ns2.state.roster.info.truncated, "Begrenzung vermerkt")
+end
+
+-- ---------------------------------------------------------------- Drosselung / Events
+do
+  local env, ns = fresh()
+  H.login(env, ns)
+  local rev = env.WoWForeverDB.last_revision
+  local req = env.requests
+  for _ = 1, 50 do H.fire(env, "GUILD_ROSTER_UPDATE") end   -- Event-Sturm
+  eq(env.WoWForeverDB.last_revision, rev, "Event-Sturm erzeugt keine Revisionen")
+  H.advance(env, 61)
+  H.fire(env, "GUILD_ROSTER_UPDATE")
+  eq(env.WoWForeverDB.last_revision, rev + 1, "nach 60 s wird ein Event wieder ausgewertet")
+  H.advance(env, 400)
+  check(env.requests > req, "periodische Roster-Anfrage")
+  local before = env.requests
+  ns.RequestRoster(false); ns.RequestRoster(false); ns.RequestRoster(false)
+  check(env.requests - before <= 1, "Roster-Anfragen gedrosselt")
+end
+
+-- ---------------------------------------------------------------- Slash-Befehle
+do
+  local env, ns = fresh()
+  H.fire(env, "ADDON_LOADED", "WoWForever")
+  check(env.SLASH_WOWFOREVER1 == "/wf" and env.SLASH_WOWFOREVER2 == "/wowforever", "Slash-Aliase")
+  env.SlashCmdList.WOWFOREVER("hilfe-gibts-nicht")
+  check(all_print(env):find("Befehle:"), "unbekannt -> Hilfe")
+  env.printed = {}
+  env.SlashCmdList.WOWFOREVER("help")
+  check(all_print(env):find("sendet selbst nichts"), "help erklaert: Addon sendet nichts")
+  env.printed = {}
+  env.SlashCmdList.WOWFOREVER("status")
+  check(all_print(env):find("Noch kein Snapshot"), "status vor erstem Snapshot")
+  H.fire(env, "PLAYER_LOGIN")
+  env.printed = {}
+  env.SlashCmdList.WOWFOREVER("scan")
+  check(env.requests >= 1, "scan fordert Roster an")
+  H.fire(env, "GUILD_ROSTER_UPDATE")
+  check(all_print(env):find("Scan fertig: 1 Roster"), "scan meldet Ergebnis nach Event")
+  env.printed = {}
+  env.SlashCmdList.WOWFOREVER("status")
+  local p = all_print(env)
+  check(p:find("Letzter Snapshot") and p:find("Glorius Gotteskeule") and p:find("Roster: 1 Eintraege") and p:find("/reload"), "status zeigt Zustand")
+  env.printed = {}
+  env.SlashCmdList.WOWFOREVER("probe")
+  p = all_print(env)
+  check(p:find("API%-Pruefung") and p:find("Events registriert"), "probe gibt Pruefbericht aus")
+  check(env.WoWForeverDB.meta.api_present["C_Map.GetBestMapForUnit"] == true, "probe speichert Ja/Nein")
+  -- scan ohne Event: Fallback nach 8 s
+  local env2, ns2 = fresh()
+  H.fire(env2, "ADDON_LOADED", "WoWForever"); H.fire(env2, "PLAYER_LOGIN")
+  env2.SlashCmdList.WOWFOREVER("scan")
+  H.advance(env2, ns2.SCAN_FALLBACK + 1)
+  check(all_print(env2):find("Scan fertig"), "scan-Fallback ohne Event")
+end
+
+-- ---------------------------------------------------------------- Ausgabedatei (WoW-aehnlich) fuer Companion-Test
+do
+  local env, ns = fresh({ members = {
+    H.roster_row("Glorius Gotteskeule"),
+    H.roster_row("Ärgernis Müller-Schmidt", { rank = "Küchenchef", level = 60, class = "PRIEST", guid = "Player-6949-00AB12CD",
+                                             note = "Alchi/Kräuter \"x\" \\ O'Brien", online = false }),
+    H.roster_row("Leere Notiz", { note = "", guid = "Player-6949-00000001" }),
+  } })
+  H.login(env, ns)
+  H.fire(env, "PLAYER_LOGOUT")
+  local text = H.serialize("WoWForeverDB", env.WoWForeverDB)
+  local f = assert(io.open(os.getenv("WF_WRITE_FIXTURE") or "/dev/null", "w"))
+  f:write(text); f:close()
+  check(text:find("WoWForeverDB = {", 1, true) and not text:find(H.OFFICER_SECRET, 1, true), "Serialisierung ok, ohne Offiziersnotiz")
+end
+
+print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))
+os.exit(failures == 0 and 0 or 1)

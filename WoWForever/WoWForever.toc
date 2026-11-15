@@ -1,9 +1,16 @@
 ## Interface: 16001
-## Title: WoW-Forever Guild Hub (Probe)
-## Notes: Phase-0-Probe: exportiert Charakterdaten und API-Verfuegbarkeit nach SavedVariables. UNVERIFIED.
+## Title: WoW-Forever Guild Hub
+## Notes: Sammelt Charakter-, Positions- und oeffentliche Gildenroster-Daten fuer den Stonefield Guild Hub (SavedVariables, kein Netzwerk). /wf help
+## Notes-deDE: Sammelt Charakter-, Positions- und oeffentliche Gildenroster-Daten fuer den Stonefield Guild Hub (SavedVariables, kein Netzwerk). /wf help
 ## Author: ITWebSystems
-## Version: 0.0.4
+## Version: 0.1.0
 ## SavedVariables: WoWForeverDB
 
+Util.lua
 Probe.lua
+Character.lua
+Position.lua
+Guild.lua
+Snapshot.lua
 Core.lua
+SlashCommands.lua

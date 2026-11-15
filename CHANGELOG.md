@@ -2,6 +2,24 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.1.0] – 2026-11-15 (Phase 4)
+
+### Hinzugefügt
+- Echtes Addon statt Probe: Charakter-, Positions- und Gilden-Roster-Collector, Snapshot (`db_version` 1, ein aktueller Snapshot, steigende `revision`, `install_id`), Slash-Befehle `/wf status | scan | privacy | probe | help` (Alias `/wowforever`), Datenschutzschalter (Position, Notizen).
+- Roster per fester, im Client verifizierter Indexposition (1, 2, 4, 6, 7, 9, 11, 17); **Index 8 (Offiziersnotiz) wird nie gelesen**. Roster nur aus der aktuellen Sitzung und ≤ 5 Min. alt; Limit 1000; UTF-8-sicheres Kürzen; Werte, die den Vertrag verletzen würden, entfallen.
+- Drosselung: Roster-Anfrage ≥ 15 s, ungefragte `GUILD_ROSTER_UPDATE` ≥ 60 s, Auto-Refresh alle 5 Min., Fallback-Auslesen ohne Event nach 8 s. Unbekannte Events und fehlende APIs führen nicht zu Fehlern.
+- Eigener Name wird per GUID aus dem Roster übernommen („Vorname Nachname“), falls `UnitName` kürzer ist.
+- Migration von Probe-Daten (0.0.x); `/wf probe` für die verbleibenden API-Prüfungen im echten Client.
+- Test-Harness mit Mock-WoW-Umgebung und SavedVariables-Serializer; erzeugte Datei wird im Companion-Repo als Kompatibilitäts-Fixture geprüft.
+
+### Geändert
+- `.toc`: Titel ohne „(Probe)“, neue Dateiliste; Checkliste und API-Doku auf Addon 0.1.0 aktualisiert.
+
+### Tests
+- `tests/test_addon.lua`: 116 Prüfungen bestanden unter **Lua 5.1**, LuaJIT und Lua 5.5 (Mock). Mutationsprobe (Notizindex auf Offiziersnotiz) lässt die Tests fehlschlagen.
+- Ende-zu-Ende mit Mock-Ausgabe: Addon-Datei → Companion → API → MariaDB (Mitglieder, Notizen, Berufe `Alchi/Kräuter` → Alchemie + Kräuterkunde).
+- **Nicht verifiziert:** alles im echten Client (siehe Checkliste), luacheck nicht ausgeführt.
+
 ## [0.0.4] – 2026-11-15
 
 ### Geändert

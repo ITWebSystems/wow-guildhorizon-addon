@@ -1,32 +1,41 @@
 # wow-stonefield-addon
 
-WoW-Addon `WoWForever` für den Stonefield Guild Hub (World of Warcraft: Forever). Lua 5.1-kompatibel, kein HTTP – Daten landen in der SavedVariable `WoWForeverDB`; der [Companion](https://github.com/ITWebSystems/wow-stonefield-companion) lädt sie hoch.
+WoW-Addon `WoWForever` für den Stonefield Guild Hub (World of Warcraft: Forever, Interface 16001 / Client 1.60.1). Lua 5.1, **kein Netzwerkzugriff**: Das Addon sammelt Daten in der SavedVariable `WoWForeverDB`; der [Companion](https://github.com/ITWebSystems/wow-stonefield-companion) liest die Datei und lädt sie zur [API](https://github.com/ITWebSystems/wow-stonefield-api) hoch.
 
-**Version:** 0.0.4 (Phase 0 – Probe, nicht produktiv; Interface 16001 / Client 1.60.1 bestätigt, übrige APIs weitgehend ungeprüft)
+**Version:** 0.1.0 (Phase 4). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
 
-## Status
+## Was es sammelt
+- eigener Charakter: Name, Klasse (Token), Level, Fraktion, GUID
+- eigene Position: Karten-ID, x/y (0–1), Zonenname – nur wenn gültig; in Instanzen/bei Fehlern keine
+- Gilden-Roster (nur öffentlich sichtbare Felder): Name („Vorname Nachname“), Rang, Level, Klasse, Zone, **öffentliche** Notiz, zuletzt beobachteter Online-Status, GUID
+- **Nie:** Offiziersnotizen (Roster-Index 8 wird nicht gelesen, nicht gespeichert; ein Test prüft das), Chat, Inventar, Tokens/Zugangsdaten
 
-Aktuell nur ein Probe-Addon: schreibt Charakterdaten, Position und eine Liste, welche WoW-API-Funktionen im Client existieren (`api_present`), nach `WoWForeverDB.probe`. Gilden-Roster, `/wf`-Befehle und Datenvertrag v1 folgen in Phase 4.
+Es gibt immer genau **einen** aktuellen Snapshot (kein Wachstum). Das Roster geht nur ein, wenn es aus dieser Sitzung stammt und jünger als 5 Minuten ist. Hinweis: WoW schreibt SavedVariables nur bei `/reload` und Abmelden – „live“ ist das nie; der „Online“-Wert bedeutet *zuletzt beobachtet*.
 
-## Installation (Test)
+## Installation
+1. Ordner `WoWForever/` nach `<WoW>/_forever_/Interface/AddOns/` kopieren (Linux: im Wine-/Proton-Prefix).
+2. Im Spiel unter „AddOns“ aktivieren; ca. 6 s nach dem Einloggen entsteht der erste Snapshot.
+3. Companion einrichten (GUI oder CLI), der die Datei `…/WTF/Account/<ACCOUNT>/SavedVariables/WoWForever.lua` hochlädt.
 
-1. Ordner `WoWForever/` nach `<WoW>/_forever_/Interface/AddOns/` kopieren (Pfad je Setup prüfen, unter Linux im Wine-/Proton-Prefix).
-2. Im Spiel aktivieren (ggf. „Veraltete Addons laden“, `.toc` nutzt Interface `16001` – unverifiziert).
-3. `/wfprobe`, dann `/reload`. Ergebnis: `.../WTF/Account/<ACCOUNT>/SavedVariables/WoWForever.lua`.
+## Befehle (`/wf` oder `/wowforever`)
+| Befehl | Wirkung |
+| --- | --- |
+| `/wf status` | Zustand: letzter Snapshot, Roster-Anzahl, Position, Datenschutz |
+| `/wf scan` | Roster anfragen und Snapshot jetzt erstellen (Datei erst nach `/reload`) |
+| `/wf privacy [position\|notes] [on\|off]` | Position / öffentliche Notizen sammeln ein/aus (Standard: an – **gesendet** wird erst, wenn der Companion es erlaubt; dort ist die Position standardmäßig aus) |
+| `/wf probe` | prüft, welche APIs/Events im Client existieren (Diagnose) |
+| `/wf help` | Hilfe |
 
-Siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md) und [docs/api-compatibility.md](docs/api-compatibility.md).
+## Aufbau
+`Util.lua` (Hilfen, Limits) · `Character.lua` · `Position.lua` · `Guild.lua` (Roster per fester Indexposition) · `Snapshot.lua` · `Core.lua` (Events, 1-s-Ticker, Drosselung: Roster-Anfrage ≥ 15 s, ungefragte Events ≥ 60 s, Auto-Refresh alle 5 Min.) · `SlashCommands.lua` · `Probe.lua`. Alle API-Aufrufe sind `pcall`-geschützt; fehlende Felder werden weggelassen, nie erfunden. Format der Datei: [Companion-Doku](https://github.com/ITWebSystems/wow-stonefield-companion/blob/main/docs/savedvariables-format.md); Datenvertrag v1 im API-Repo.
 
 ## Tests
-
 ```bash
-lua tests/test_probe.lua      # Mock-Umgebung, kein Ersatz für In-Game-Test
-luac -p WoWForever/*.lua      # Syntaxprüfung
+lua5.1 tests/test_addon.lua     # WoW nutzt Lua 5.1; auch luajit und lua5.4+ möglich
 ```
-
-luacheck ist für spätere Phasen vorgesehen (`.luacheckrc`).
+Mock-Umgebung (`tests/harness.lua`) prüft u. a.: Migration, kompletter Ablauf, Offiziersnotiz nie in den Daten, Drosselung/Event-Sturm, Datenschutzschalter, fehlende/fehlerhafte APIs, Vertragslimits (UTF-8-sicheres Kürzen, Roster ≤ 1000), Slash-Befehle. **Kein Ersatz für den Test im Spiel.** luacheck (`.luacheckrc`) ist nicht installiert und wurde nicht ausgeführt.
 
 ## Kompatibilität
-
-| Addon | Datenvertrag | Companion | API |
-| --- | --- | --- | --- |
-| 0.0.4 | – (Probe-Schema 0) | – | – |
+| Addon | Datenvertrag | `db_version` | Companion | API |
+| --- | --- | --- | --- | --- |
+| 0.1.0 | v1 (inkl. guid/zone) | 1 | ≥ 0.2.0 | ≥ 0.3.0 |
