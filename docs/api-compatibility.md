@@ -20,8 +20,8 @@ Gate-Status: **BLOCKED** – kein Zugriff auf den Forever-Client in dieser Umgeb
 | Roster lesen | `GetGuildRosterInfo(i)` | **teilweise (1 Eintrag, 2026-11-15, Build 70938)** | siehe Tabelle „Verifiziert“ | `GetNumGuildMembers()` und Mehrfacheinträge noch ungeprüft |
 | Öffentliche Notiz | Rückgabewert `[7]` von `GetGuildRosterInfo` | **teilweise** | String, Index 7 (Offiziersnotiz ist Index 8) | Offiziersnotiz **nie** auslesen/speichern |
 | Rosterrechte | Gildenrang-Berechtigungen | nein | unbekannt | Fehler → leeres Roster, kein Absturz |
-| Karte | `C_Map.GetBestMapForUnit("player")` | nein | mapID oder nil | nil → `position=null` |
-| Koordinaten | `C_Map.GetPlayerMapPosition(mapID,"player")` | nein | `Vector2D` (`:GetXY()`) oder nil | nil/Fehler/„secret values“ → `null`, nie erfinden |
+| Karte | `C_Map.GetBestMapForUnit("player")` | **ja (2026-11-15, Desolace 1443, Thunder Bluff 1456)** | Zahl (mapID) | nil → `position=null` |
+| Koordinaten | `C_Map.GetPlayerMapPosition(mapID,"player")` | **ja (offene Welt + Stadt; Instanz offen)** | Objekt mit `:GetXY()` sowie Feldern `x`,`y` (0..1, Gleitkomma) | nil/Fehler/„secret values“ → `null`, nie erfinden |
 | Berufe (selbst) | `GetProfessions()`, `GetProfessionInfo()` | nein | unbekannt, ob in Forever vorhanden | sonst `unknown`; Notiz-Inferenz separate Quelle |
 | Addon-Metadaten | `C_AddOns.GetAddOnMetadata` / `GetAddOnMetadata` | nein | beide Varianten möglich | Version hartcodieren |
 | API-Limits / Eventrate | – | nein | unbekannt | Drosselung ≥ 10 s, Event-Sturm-Schutz |
@@ -48,6 +48,17 @@ Ein Eintrag, Client 1.60.1 (Build 70938, Interface 16001). Offiziersnotiz geschw
 | 17 | `"Player-6949-004ED940"` | GUID (`6949` vermutlich Realm-ID) | `guid` (Vertrag-Erweiterung offen) |
 
 Konsequenzen: Roster-Felder immer per fester Position lesen, Index 8 nie anfassen; Namen nicht zerlegen; ein Realm.
+
+## Verifiziert: Position (Dump 2026-11-15, Client 1.60.1)
+
+| Ort | `GetBestMapForUnit` | `GetPlayerMapPosition` (x, y) | `GetMapInfo` | `GetZoneText / RealZone / SubZone` |
+| --- | --- | --- | --- | --- |
+| Desolace (offene Welt) | 1443 | 0.2515…, 0.6926… | mapType 3, parentMapID 1414, flags 2 | `Desolace`, `Desolace`, `Shadowprey` |
+| Thunder Bluff (Stadt) | 1456 | 0.3744…, 0.6733… | mapType 3, parentMapID 1414, flags 0 | `Thunder Bluff`, `Thunder Bluff`, `""` |
+
+- Koordinaten sind auch in der Hauptstadt verfügbar. **Instanz/Dungeon/Schlachtfeld: noch nicht getestet** (dort weiter `nil` erlauben).
+- Zonentexte kommen hier englisch (`Thunder Bluff`), nur zur Anzeige verwenden; Schlüssel ist `map_id`.
+- Positionsobjekt per `pcall(p.GetXY, p)` lesen und Typen prüfen; bei `nil` → `position=null`.
 
 ## Linux (Wine/Proton)
 

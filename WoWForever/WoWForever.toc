@@ -2,7 +2,7 @@
 ## Title: WoW-Forever Guild Hub (Probe)
 ## Notes: Phase-0-Probe: exportiert Charakterdaten und API-Verfuegbarkeit nach SavedVariables. UNVERIFIED.
 ## Author: ITWebSystems
-## Version: 0.0.3
+## Version: 0.0.4
 ## SavedVariables: WoWForeverDB
 
 Probe.lua

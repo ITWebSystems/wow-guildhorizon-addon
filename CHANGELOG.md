@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.0.4] – 2026-11-15
+
+### Geändert
+- Doku: `C_Map.GetBestMapForUnit`/`GetPlayerMapPosition`/`GetMapInfo` und Zonentexte im Client 1.60.1 geprüft (Desolace, Thunder Bluff). Instanz-Test offen.
+
 ## [0.0.3] – 2026-11-15
 
 ### Geändert
