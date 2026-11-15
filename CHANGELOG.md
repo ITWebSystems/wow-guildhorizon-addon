@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.0.2] – 2026-11-15
+
+### Geändert
+- `docs/api-compatibility.md`: `GetGuildRosterInfo(4)` per echtem `/dump` teilweise verifiziert (Feldtabelle, Offiziersnotiz geschwärzt). Rest bleibt `unverified`.
+
 ## [0.0.1] – 2026-11-15
 
 ### Hinzugefügt

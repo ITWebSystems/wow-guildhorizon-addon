@@ -9,7 +9,7 @@ ns = ns or {}
 WoWForeverProbe = ns
 
 ns.SCHEMA_VERSION = 0 -- Probe-Schema, nicht der Datenvertrag v1
-ns.ADDON_VERSION = "0.0.1"
+ns.ADDON_VERSION = "0.0.2"
 
 -- Zu pruefende globale Funktionen / Tabellenfunktionen.
 ns.API_CANDIDATES = {

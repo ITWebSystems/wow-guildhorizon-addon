@@ -2,7 +2,7 @@
 
 WoW-Addon `WoWForever` für den Stonefield Guild Hub (World of Warcraft: Forever). Lua 5.1-kompatibel, kein HTTP – Daten landen in der SavedVariable `WoWForeverDB`; der [Companion](https://github.com/ITWebSystems/wow-stonefield-companion) lädt sie hoch.
 
-**Version:** 0.0.1 (Phase 0 – Probe, **nicht produktiv, im Client NICHT verifiziert**)
+**Version:** 0.0.2 (Phase 0 – Probe, **nicht produktiv, im Client NICHT verifiziert**)
 
 ## Status
 
@@ -29,4 +29,4 @@ luacheck ist für spätere Phasen vorgesehen (`.luacheckrc`).
 
 | Addon | Datenvertrag | Companion | API |
 | --- | --- | --- | --- |
-| 0.0.1 | – (Probe-Schema 0) | – | – |
+| 0.0.2 | – (Probe-Schema 0) | – | – |

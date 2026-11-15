@@ -1,6 +1,6 @@
 # API-Kompatibilität (Gate vor Phase 4)
 
-Stand: Phase 0, 2026-11-15. **Im echten WoW-Forever-Client wurde bisher NICHTS geprüft.** Alle Signaturen unten sind Hypothesen aus Spezifikation/Mainline-Wissen und gelten als `unverified`, bis die Spalte „geprüft“ mit `ja` + Datum + Client-Build belegt ist. Das Probe-Addon (`WoWForever/`) speichert pro Funktion nur Existenz (`api_present`) – daraus entstehen die verifizierten Werte.
+Stand: 2026-11-15. **Im echten WoW-Forever-Client wurde bisher nur `GetGuildRosterInfo(4)` per `/dump` geprüft (siehe unten); alles andere ist ungeprüft.** Alle Signaturen unten sind Hypothesen aus Spezifikation/Mainline-Wissen und gelten als `unverified`, bis die Spalte „geprüft“ mit `ja` + Datum + Client-Build belegt ist. Das Probe-Addon (`WoWForever/`) speichert pro Funktion nur Existenz (`api_present`) – daraus entstehen die verifizierten Werte.
 
 Gate-Status: **BLOCKED** – kein Zugriff auf den Forever-Client in dieser Umgebung. Bestanden erst, wenn SavedVariables-Export und ein Testdatensatz des eigenen Charakters im Client geprüft sind (Roster separat).
 
@@ -17,8 +17,8 @@ Gate-Status: **BLOCKED** – kein Zugriff auf den Forever-Client in dieser Umgeb
 | Gildenmitgliedschaft | `IsInGuild()`, `GetGuildInfo("player")` | nein | bool / `name, rank, rankIndex` | nil |
 | Roster-Event | `GUILD_ROSTER_UPDATE` | nein | Event | prüfen, ob/wann gefeuert |
 | Roster anfordern | `C_GuildInfo.GuildRoster()` oder `GuildRoster()` | nein | unbekannt, welche existiert | beide per Existenzprüfung, gedrosselt |
-| Roster lesen | `GetNumGuildMembers()`, `GetGuildRosterInfo(i)` | nein | Rückgabereihenfolge **nicht** annehmen | im Client per `/dump` prüfen; ggf. moderne Alternative |
-| Öffentliche Notiz | Rückgabewert von `GetGuildRosterInfo` | nein | Feldposition ungeprüft | Offiziersnotiz **nie** auslesen/speichern |
+| Roster lesen | `GetGuildRosterInfo(i)` | **teilweise (1 Eintrag, 2026-11-15, Build offen)** | siehe Tabelle „Verifiziert“ | `GetNumGuildMembers()` und Mehrfacheinträge noch ungeprüft |
+| Öffentliche Notiz | Rückgabewert `[7]` von `GetGuildRosterInfo` | **teilweise** | String, Index 7 (Offiziersnotiz ist Index 8) | Offiziersnotiz **nie** auslesen/speichern |
 | Rosterrechte | Gildenrang-Berechtigungen | nein | unbekannt | Fehler → leeres Roster, kein Absturz |
 | Karte | `C_Map.GetBestMapForUnit("player")` | nein | mapID oder nil | nil → `position=null` |
 | Koordinaten | `C_Map.GetPlayerMapPosition(mapID,"player")` | nein | `Vector2D` (`:GetXY()`) oder nil | nil/Fehler/„secret values“ → `null`, nie erfinden |
@@ -26,6 +26,28 @@ Gate-Status: **BLOCKED** – kein Zugriff auf den Forever-Client in dieser Umgeb
 | Addon-Metadaten | `C_AddOns.GetAddOnMetadata` / `GetAddOnMetadata` | nein | beide Varianten möglich | Version hartcodieren |
 | API-Limits / Eventrate | – | nein | unbekannt | Drosselung ≥ 10 s, Event-Sturm-Schutz |
 | „Secret values“ | – | nein | Mainline-Konzept, Geltung in Forever unklar | `pcall` + Typprüfung (`type(x)=="number"`) |
+
+## Verifiziert: `GetGuildRosterInfo(4)` (Dump 2026-11-15)
+
+Ein Eintrag, Client-Build nicht notiert (offen: `/dump GetBuildInfo()`). Offiziersnotiz geschwärzt.
+
+| Idx | Beispielwert | Deutung | Verwendung |
+| --- | --- | --- | --- |
+| 1 | `"Glorius Gotteskeule"` | Vorname + Nachname, **ohne Realm** | `name` (Vollstring) |
+| 2 | `"Kriegsfürst"` | Rangname | `rank_name` |
+| 3 | `1` | Rang-Index | – |
+| 4 | `37` | Level | `level` |
+| 5 | `"Paladin"` | Klasse lokalisiert | nicht verwenden |
+| 6 | `"Desolace"` | Zone (Text) | `zone` (Vertrag-Erweiterung offen) |
+| 7 | `"Ingi/BB"` | **öffentliche Notiz** | `public_note` |
+| 8 | *(Offiziersnotiz, geschwärzt)* | **NIE lesen/speichern/exportieren** | – |
+| 9 | `true` | online | `observed_online` |
+| 10 | `0` | Status (vermutlich Abwesend/Busy) | ungeprüft |
+| 11 | `"PALADIN"` | Klassen-Token | `class_token` |
+| 12–16 | `""`, `21`, `false`, `false`, `3` | **unklar** (weicht von Mainline-Erwartung ab) | nicht verwenden |
+| 17 | `"Player-6949-004ED940"` | GUID (`6949` vermutlich Realm-ID) | `guid` (Vertrag-Erweiterung offen) |
+
+Konsequenzen: Roster-Felder immer per fester Position lesen, Index 8 nie anfassen; Namen nicht zerlegen; ein Realm.
 
 ## Linux (Wine/Proton)
 
