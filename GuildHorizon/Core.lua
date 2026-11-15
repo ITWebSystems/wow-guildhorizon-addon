@@ -10,14 +10,14 @@ S.events = S.events or {}
 ns.STARTUP_DELAY = 6          -- s nach PLAYER_LOGIN bis zum ersten Snapshot
 ns.ROSTER_REFRESH = 300       -- s zwischen automatischen Roster-Abfragen
 ns.ROSTER_EVENT_MIN = 60      -- s: ungefragte GUILD_ROSTER_UPDATE-Events hoechstens so oft auswerten
-ns.SCAN_FALLBACK = 8          -- s: nach /wf scan notfalls ohne Event auslesen
+ns.SCAN_FALLBACK = 8          -- s: nach /gh scan notfalls ohne Event auslesen
 
 local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "GUILD_ROSTER_UPDATE",
                  "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED" }
 
 -- DB anlegen / migrieren (db_version 1). Alte Probe-Daten (0.0.x) werden verworfen, install_id bleibt erhalten.
 function ns.InitDB()
-  local db = WoWForeverDB
+  local db = GuildHorizonDB
   if type(db) ~= "table" then db = {} end
   if db.probe then db.probe = nil end
   db.db_version = ns.DB_VERSION
@@ -31,7 +31,7 @@ function ns.InitDB()
   if db.settings.position == nil then db.settings.position = true end   -- lokal sammeln; Senden entscheidet der Companion (Standard: aus)
   if db.settings.notes == nil then db.settings.notes = true end
   if type(db.snapshot) == "table" then db.snapshot.guild_roster = nil end -- Roster aus frueherer Sitzung nie wiederverwenden
-  WoWForeverDB = db
+  GuildHorizonDB = db
   return db
 end
 
@@ -97,12 +97,12 @@ local function onEvent(_, event, arg1)
   if event == "ADDON_LOADED" then
     if arg1 == ns.ADDON_NAME then ns.InitDB() end
   elseif event == "PLAYER_LOGIN" then
-    if not WoWForeverDB then ns.InitDB() end
+    if not GuildHorizonDB then ns.InitDB() end
     S.jobs.startup = ns.now() + ns.STARTUP_DELAY
   elseif event == "GUILD_ROSTER_UPDATE" then
     ns.OnRosterUpdate(false)
   elseif event == "PLAYER_LOGOUT" then
-    if WoWForeverDB then ns.Commit("logout") end
+    if GuildHorizonDB then ns.Commit("logout") end
   end
   -- PLAYER_ENTERING_WORLD / ZONE_CHANGED*: Position wird beim naechsten Commit frisch gelesen (kein eigener Zustand noetig).
 end

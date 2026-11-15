@@ -30,7 +30,7 @@ function ns.CollectRoster()
   if not okn or type(total) ~= "number" then total = nil end
   local limit = total and math.min(math.floor(total), ns.ROSTER_SCAN_CAP) or ns.ROSTER_SCAN_CAP
   local IDX, L = ns.ROSTER_INDEX, ns.LIMITS
-  local notes = not (WoWForeverDB and WoWForeverDB.settings and WoWForeverDB.settings.notes == false)
+  local notes = not (GuildHorizonDB and GuildHorizonDB.settings and GuildHorizonDB.settings.notes == false)
   local list, seen, truncated = {}, 0, false
   for i = 1, limit do
     local r = { pcall(readFn, i) }          -- r[1] = ok, Werte ab r[2]; r[9] (Offiziersnotiz) wird nie benutzt

@@ -1,5 +1,5 @@
 -- Baut den Snapshot (Format: docs/savedvariables-format.md im Companion-Repo, db_version 1) und schreibt ihn in
--- WoWForeverDB.snapshot. Es gibt immer genau EINEN aktuellen Snapshot (kein unbegrenztes Wachstum).
+-- GuildHorizonDB.snapshot. Es gibt immer genau EINEN aktuellen Snapshot (kein unbegrenztes Wachstum).
 -- Das Roster geht nur ein, wenn es aus dieser Sitzung stammt und juenger als ROSTER_MAX_AGE ist; ein veraltetes
 -- Roster wuerde sonst mit neuem captured_at faelschlich als frisch gelten.
 local _, ns = ...
@@ -7,7 +7,7 @@ local _, ns = ...
 ns.ROSTER_MAX_AGE = 300
 
 local function settings()
-  return (WoWForeverDB and WoWForeverDB.settings) or {}
+  return (GuildHorizonDB and GuildHorizonDB.settings) or {}
 end
 
 function ns.BuildSnapshot(now)
@@ -47,7 +47,7 @@ function ns.Commit(reason)
     ns.state.lastCommitError = why
     return false, why
   end
-  local db = WoWForeverDB
+  local db = GuildHorizonDB
   db.last_revision = (db.last_revision or 0) + 1
   snap.revision = db.last_revision
   db.snapshot = snap

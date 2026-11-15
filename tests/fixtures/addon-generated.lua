@@ -1,4 +1,4 @@
-WoWForeverDB = {
+GuildHorizonDB = {
 	["db_version"] = 1,
 	["install_id"] = "78c14c666ebdb23e",
 	["last_revision"] = 3,
@@ -7,7 +7,7 @@ WoWForeverDB = {
 		["position"] = true,
 	},
 	["snapshot"] = {
-		["addon_version"] = "0.1.0",
+		["addon_version"] = "0.2.0",
 		["captured_at"] = 1763197207,
 		["character"] = {
 			["class_token"] = "PALADIN",

@@ -1,13 +1,13 @@
 # API-Kompatibilität (Gate vor Phase 4)
 
-Stand: 2026-11-15, Client 1.60.1 (Build 70938). **Im echten Client geprüft sind bisher nur `GetBuildInfo()` und `GetGuildRosterInfo(4)` per `/dump`; alles andere ist ungeprüft.** Alle Signaturen unten sind Hypothesen aus Spezifikation/Mainline-Wissen und gelten als `unverified`, bis die Spalte „geprüft“ mit `ja` + Datum + Client-Build belegt ist. Das Probe-Addon (`WoWForever/`) speichert pro Funktion nur Existenz (`api_present`) – daraus entstehen die verifizierten Werte.
+Stand: 2026-11-15, Client 1.60.1 (Build 70938). **Im echten Client geprüft sind bisher nur `GetBuildInfo()` und `GetGuildRosterInfo(4)` per `/dump`; alles andere ist ungeprüft.** Alle Signaturen unten sind Hypothesen aus Spezifikation/Mainline-Wissen und gelten als `unverified`, bis die Spalte „geprüft“ mit `ja` + Datum + Client-Build belegt ist. Das Probe-Addon (`GuildHorizon/`) speichert pro Funktion nur Existenz (`api_present`) – daraus entstehen die verifizierten Werte.
 
 Gate-Status: **BLOCKED** – kein Zugriff auf den Forever-Client in dieser Umgebung. Bestanden erst, wenn SavedVariables-Export und ein Testdatensatz des eigenen Charakters im Client geprüft sind (Roster separat).
 
 | Zweck | Kandidat-API | geprüft | Signatur (Hypothese) | Fehlerfall / Fallback |
 | --- | --- | --- | --- | --- |
 | Interface-Version | `.toc` `## Interface: 16001` | **ja (2026-11-15)** | `GetBuildInfo()` meldet tocversion 16001 für 1.60.1 | `GetBuildInfo()` im Spiel vergleichen; bei Abweichung „Veraltete Addons laden“ bzw. `.toc` anpassen |
-| SavedVariables | `## SavedVariables: WoWForeverDB` | nein | Tabelle wird bei `/reload`/Logout geschrieben | Datei fehlt → Companion meldet „keine Daten“ |
+| SavedVariables | `## SavedVariables: GuildHorizonDB` | nein | Tabelle wird bei `/reload`/Logout geschrieben | Datei fehlt → Companion meldet „keine Daten“ |
 | Client-Build | `GetBuildInfo()` | **ja (2026-11-15)** | `"1.60.1", "70938", "Nov 12 2026", 16001, "", ""` (Build als String, 5./6. leer) | nil → `client_build=null` |
 | Zeit | `GetServerTime()` / `time()` | nein | Unix-Epoch (UTC) | Fallback `time()` (lokal-Epoch, dokumentieren) |
 | Name/Realm | `UnitName("player")`, `GetRealmName()`, `GetNormalizedRealmName()` | nein | String | nil tolerieren |
@@ -75,7 +75,7 @@ Alles unten ist im Addon **implementiert und mit Mock-Tests (Lua 5.1/LuaJIT/5.5)
 | `UnitName`, `UnitClass`, `UnitLevel`, `UnitFactionGroup`, `UnitGUID`, `GetRealmName`, `IsInGuild`, `GetGuildInfo`, `GetServerTime` | **nein** (Standard-APIs, aber nicht gedumpt) | Feld fehlt; ohne Charaktername kein Snapshot |
 | `OnUpdate`-Ticker (1 s), `CreateFrame`, `RegisterEvent` | **nein** | – |
 
-Offene Fragen, die der Praxistest klärt: Liefert `UnitName("player")` den vollen Namen „Vorname Nachname“ (sonst nimmt das Addon den Namen aus dem Roster per GUID)? Was liefert `GetRealmName()` bei nur einem Realm? Wird `GUILD_ROSTER_UPDATE` nach der Anfrage gefeuert? Mit `/wf probe` zeigt das Addon Existenz der APIs und die akzeptierten Events direkt im Chat.
+Offene Fragen, die der Praxistest klärt: Liefert `UnitName("player")` den vollen Namen „Vorname Nachname“ (sonst nimmt das Addon den Namen aus dem Roster per GUID)? Was liefert `GetRealmName()` bei nur einem Realm? Wird `GUILD_ROSTER_UPDATE` nach der Anfrage gefeuert? Mit `/gh probe` zeigt das Addon Existenz der APIs und die akzeptierten Events direkt im Chat.
 
 ## Linux (Wine/Proton)
 

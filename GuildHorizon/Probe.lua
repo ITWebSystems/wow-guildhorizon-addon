@@ -1,5 +1,5 @@
--- Diagnose: prueft, welche APIs/Events im echten Client existieren (/wf probe). Rein lesend, ohne Inhalte.
--- Ergebnis wird im Chat ausgegeben und (nur Ja/Nein-Werte) unter WoWForeverDB.meta.api_present abgelegt,
+-- Diagnose: prueft, welche APIs/Events im echten Client existieren (/gh probe). Rein lesend, ohne Inhalte.
+-- Ergebnis wird im Chat ausgegeben und (nur Ja/Nein-Werte) unter GuildHorizonDB.meta.api_present abgelegt,
 -- damit docs/api-compatibility.md mit realen Werten verifiziert werden kann.
 local _, ns = ...
 
@@ -24,10 +24,10 @@ function ns.RunProbe()
   for _, path in ipairs(ns.API_CANDIDATES) do
     if present[path] then ok = ok + 1 else missing[#missing + 1] = path end
   end
-  if WoWForeverDB then
-    WoWForeverDB.meta = WoWForeverDB.meta or {}
-    WoWForeverDB.meta.api_present = present
-    WoWForeverDB.meta.events_registered = ns.state and ns.state.events or nil
+  if GuildHorizonDB then
+    GuildHorizonDB.meta = GuildHorizonDB.meta or {}
+    GuildHorizonDB.meta.api_present = present
+    GuildHorizonDB.meta.events_registered = ns.state and ns.state.events or nil
   end
   ns.say("API-Pruefung: " .. ok .. " von " .. #ns.API_CANDIDATES .. " vorhanden.")
   if #missing > 0 then ns.say("Fehlt: " .. table.concat(missing, ", ")) end

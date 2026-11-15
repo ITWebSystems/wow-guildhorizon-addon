@@ -89,7 +89,7 @@ end
 
 local function read_toc_files(root)
   local files = {}
-  for line in io.lines(root .. "/WoWForever/WoWForever.toc") do
+  for line in io.lines(root .. "/GuildHorizon/GuildHorizon.toc") do
     if not line:match("^%s*##") and line:match("%S") then files[#files + 1] = line:match("^%s*(.-)%s*$") end
   end
   return files
@@ -98,11 +98,11 @@ end
 -- Laedt alle Dateien in .toc-Reihenfolge in die Mock-Umgebung (wie WoW: gleiche ns-Tabelle als 2. Vararg).
 function H.load_addon(env, root, saved)
   root = root or "."
-  env.WoWForeverDB = saved
+  env.GuildHorizonDB = saved
   local ns = {}
   ns.env = env
   for _, name in ipairs(read_toc_files(root)) do
-    local path = root .. "/WoWForever/" .. name
+    local path = root .. "/GuildHorizon/" .. name
     local chunk, err
     if setfenv then
       chunk, err = loadfile(path)
@@ -111,7 +111,7 @@ function H.load_addon(env, root, saved)
       chunk, err = loadfile(path, "t", env)
     end
     assert(chunk, err)
-    chunk("WoWForever", ns)
+    chunk("GuildHorizon", ns)
   end
   return ns
 end
@@ -137,7 +137,7 @@ function H.advance(env, seconds)
 end
 
 function H.login(env, ns, saved_db_loaded)
-  H.fire(env, "ADDON_LOADED", "WoWForever")
+  H.fire(env, "ADDON_LOADED", "GuildHorizon")
   H.fire(env, "PLAYER_LOGIN")
   H.advance(env, ns.STARTUP_DELAY + 1)
 end

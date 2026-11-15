@@ -1,8 +1,10 @@
-# wow-stonefield-addon
+# GuildHorizon – WoW-Addon
 
-WoW-Addon `WoWForever` für den Stonefield Guild Hub (World of Warcraft: Forever, Interface 16001 / Client 1.60.1). Lua 5.1, **kein Netzwerkzugriff**: Das Addon sammelt Daten in der SavedVariable `WoWForeverDB`; der [Companion](https://github.com/ITWebSystems/wow-stonefield-companion) liest die Datei und lädt sie zur [API](https://github.com/ITWebSystems/wow-stonefield-api) hoch.
+> **Your Guild. Connected.**
 
-**Version:** 0.1.0 (Phase 4). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
+Repo `wow-stonefield-addon` (Repo-Name wird später umgestellt). WoW-Addon `GuildHorizon` für World of Warcraft: Forever (Interface 16001 / Client 1.60.1). Lua 5.1, **kein Netzwerkzugriff**: Das Addon sammelt Daten in der SavedVariable `GuildHorizonDB`; der [Companion](https://github.com/ITWebSystems/wow-stonefield-companion) liest die Datei und lädt sie zur [API](https://github.com/ITWebSystems/wow-stonefield-api) hoch.
+
+**Version:** 0.2.0 (Phase 4). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
 
 ## Was es sammelt
 - eigener Charakter: Name, Klasse (Token), Level, Fraktion, GUID
@@ -13,18 +15,18 @@ WoW-Addon `WoWForever` für den Stonefield Guild Hub (World of Warcraft: Forever
 Es gibt immer genau **einen** aktuellen Snapshot (kein Wachstum). Das Roster geht nur ein, wenn es aus dieser Sitzung stammt und jünger als 5 Minuten ist. Hinweis: WoW schreibt SavedVariables nur bei `/reload` und Abmelden – „live“ ist das nie; der „Online“-Wert bedeutet *zuletzt beobachtet*.
 
 ## Installation
-1. Ordner `WoWForever/` nach `<WoW>/_forever_/Interface/AddOns/` kopieren (Linux: im Wine-/Proton-Prefix).
+1. Ordner `GuildHorizon/` nach `<WoW>/_forever_/Interface/AddOns/` kopieren (Linux: im Wine-/Proton-Prefix).
 2. Im Spiel unter „AddOns“ aktivieren; ca. 6 s nach dem Einloggen entsteht der erste Snapshot.
-3. Companion einrichten (GUI oder CLI), der die Datei `…/WTF/Account/<ACCOUNT>/SavedVariables/WoWForever.lua` hochlädt.
+3. Companion einrichten (GUI oder CLI), der die Datei `…/WTF/Account/<ACCOUNT>/SavedVariables/GuildHorizon.lua` hochlädt.
 
-## Befehle (`/wf` oder `/wowforever`)
+## Befehle (`/gh` oder `/guildhorizon`)
 | Befehl | Wirkung |
 | --- | --- |
-| `/wf status` | Zustand: letzter Snapshot, Roster-Anzahl, Position, Datenschutz |
-| `/wf scan` | Roster anfragen und Snapshot jetzt erstellen (Datei erst nach `/reload`) |
-| `/wf privacy [position\|notes] [on\|off]` | Position / öffentliche Notizen sammeln ein/aus (Standard: an – **gesendet** wird erst, wenn der Companion es erlaubt; dort ist die Position standardmäßig aus) |
-| `/wf probe` | prüft, welche APIs/Events im Client existieren (Diagnose) |
-| `/wf help` | Hilfe |
+| `/gh status` | Zustand: letzter Snapshot, Roster-Anzahl, Position, Datenschutz |
+| `/gh scan` | Roster anfragen und Snapshot jetzt erstellen (Datei erst nach `/reload`) |
+| `/gh privacy [position\|notes] [on\|off]` | Position / öffentliche Notizen sammeln ein/aus (Standard: an – **gesendet** wird erst, wenn der Companion es erlaubt; dort ist die Position standardmäßig aus) |
+| `/gh probe` | prüft, welche APIs/Events im Client existieren (Diagnose) |
+| `/gh help` | Hilfe |
 
 ## Aufbau
 `Util.lua` (Hilfen, Limits) · `Character.lua` · `Position.lua` · `Guild.lua` (Roster per fester Indexposition) · `Snapshot.lua` · `Core.lua` (Events, 1-s-Ticker, Drosselung: Roster-Anfrage ≥ 15 s, ungefragte Events ≥ 60 s, Auto-Refresh alle 5 Min.) · `SlashCommands.lua` · `Probe.lua`. Alle API-Aufrufe sind `pcall`-geschützt; fehlende Felder werden weggelassen, nie erfunden. Format der Datei: [Companion-Doku](https://github.com/ITWebSystems/wow-stonefield-companion/blob/main/docs/savedvariables-format.md); Datenvertrag v1 im API-Repo.
@@ -38,4 +40,4 @@ Mock-Umgebung (`tests/harness.lua`) prüft u. a.: Migration, kompletter Ablauf, 
 ## Kompatibilität
 | Addon | Datenvertrag | `db_version` | Companion | API |
 | --- | --- | --- | --- | --- |
-| 0.1.0 | v1 (inkl. guid/zone) | 1 | ≥ 0.2.0 | ≥ 0.3.0 |
+| 0.2.0 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |

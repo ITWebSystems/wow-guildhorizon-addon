@@ -1,11 +1,11 @@
--- WoWForever Util (Lua 5.1-kompatibel). Gemeinsame Hilfsfunktionen und Konstanten.
+-- GuildHorizon Util (Lua 5.1-kompatibel). Gemeinsame Hilfsfunktionen und Konstanten.
 -- Alle WoW-API-Zugriffe laufen ueber ns.call / ns.api (pcall + Existenzpruefung):
 -- fehlende oder fehlerhafte APIs fuehren nie zu einem Absturz, sondern zu nil.
 local ADDON_NAME, ns = ...
 ns = ns or {}
 
-ns.ADDON_NAME = ADDON_NAME or "WoWForever"
-ns.VERSION = "0.1.0"        -- synchron mit ## Version in der .toc (Test prueft das)
+ns.ADDON_NAME = ADDON_NAME or "GuildHorizon"
+ns.VERSION = "0.2.0"        -- synchron mit ## Version in der .toc (Test prueft das)
 ns.DB_VERSION = 1           -- Format der SavedVariables (Companion erwartet db_version = 1)
 ns.SCHEMA_VERSION = 1       -- Datenvertrag v1
 
@@ -36,7 +36,7 @@ end
 
 function ns.say(msg)
   local p = ns.api("print")
-  if type(p) == "function" then p("|cff33ff99WoW-Forever|r: " .. tostring(msg)) end
+  if type(p) == "function" then p("|cff33ff99GuildHorizon|r: " .. tostring(msg)) end
 end
 
 -- Kuerzt auf maximal `max` BYTES, ohne ein UTF-8-Zeichen zu zerschneiden.

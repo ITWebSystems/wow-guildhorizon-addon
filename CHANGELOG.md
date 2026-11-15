@@ -2,6 +2,16 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.2.0] – 2026-11-15 (Umbenennung)
+
+### Geändert (BRUCHSTELLE)
+- Neue Produktbezeichnung **GuildHorizon** („Your Guild. Connected.“). Technische Namen ändern sich mit: Addon-Ordner/-Name `WoWForever` → `GuildHorizon`, SavedVariable `WoWForeverDB` → `GuildHorizonDB` (Datei `GuildHorizon.lua`), Slash-Befehle `/wf`, `/wowforever` → `/gh`, `/guildhorizon`, Chat-Präfix. Das Repo `wow-stonefield-addon` behält vorerst seinen Namen.
+- **Umstieg:** alten Ordner `WoWForever` aus `Interface/AddOns/` löschen, `GuildHorizon` hineinkopieren; die alte `WoWForever.lua` wird nicht übernommen (nie veröffentlicht).
+- Die frühere Einträge unten nennen bewusst noch die alten Namen.
+
+### Tests
+- `lua5.1 tests/test_addon.lua`: 116 Prüfungen bestanden.
+
 ## [0.1.0] – 2026-11-15 (Phase 4)
 
 ### Hinzugefügt

@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: GuildHorizon
+## Notes: Your Guild. Connected. - Sammelt Charakter-, Positions- und oeffentliche Gildenroster-Daten fuer GuildHorizon (SavedVariables, kein Netzwerk). /gh help
+## Notes-deDE: Your Guild. Connected. - Sammelt Charakter-, Positions- und oeffentliche Gildenroster-Daten fuer GuildHorizon (SavedVariables, kein Netzwerk). /gh help
+## Author: ITWebSystems
+## Version: 0.2.0
+## SavedVariables: GuildHorizonDB
+
+Util.lua
+Probe.lua
+Character.lua
+Position.lua
+Guild.lua
+Snapshot.lua
+Core.lua
+SlashCommands.lua

@@ -1,7 +1,7 @@
 std = "lua51"
 max_line_length = 140
 exclude_files = { "tests/fixtures/*" }
-globals = { "WoWForeverDB", "SlashCmdList", "SLASH_WOWFOREVER1", "SLASH_WOWFOREVER2" }
+globals = { "GuildHorizonDB", "SlashCmdList", "SLASH_GUILDHORIZON1", "SLASH_GUILDHORIZON2" }
 read_globals = {
   "CreateFrame", "print", "time", "GetTime", "GetServerTime", "UnitName", "UnitClass", "UnitLevel", "UnitFactionGroup",
   "UnitGUID", "GetRealmName", "GetBuildInfo", "IsInGuild", "GetGuildInfo", "GetNumGuildMembers", "GetGuildRosterInfo",
