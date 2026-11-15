@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.0.3] – 2026-11-15
+
+### Geändert
+- `GetBuildInfo()` im Client geprüft: 1.60.1, Build 70938, Interface `16001` bestätigt (`.toc` stimmt).
+
 ## [0.0.2] – 2026-11-15
 
 ### Geändert

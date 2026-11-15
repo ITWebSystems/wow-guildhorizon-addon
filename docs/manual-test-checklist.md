@@ -1,6 +1,6 @@
 # Manuelle Testcheckliste – Forever-Client (Phase 0)
 
-Status: **offen / BLOCKED** (kein Client in der Entwicklungsumgebung). Ergebnisse hier mit Datum, Build, OS eintragen.
+Status: teilweise erledigt (Build- und Roster-Dump durch den Nutzer, siehe api-compatibility.md); Rest offen. Ergebnisse hier mit Datum, Build, OS eintragen.
 
 ## Installation
 
