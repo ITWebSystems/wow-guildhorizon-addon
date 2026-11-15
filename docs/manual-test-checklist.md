@@ -3,12 +3,14 @@
 Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum, Build, OS eintragen. Bereits per Dump geprüft: `GetBuildInfo`, `GetGuildRosterInfo(4)`, `C_Map`-Position (siehe `api-compatibility.md`).
 
 ## Installation
+**Nach dem Kopieren WoW komplett beenden und neu starten** (bei Wine/Proton auch den Wine-Prozess; ein `/reload` scannt den Ordner `AddOns` nicht neu). Erst dann erscheint das Addon in der Liste.
+
 1. Ordner `GuildHorizon/` nach `<WoW>/_forever_/Interface/AddOns/GuildHorizon/` kopieren (Linux: im Wine-/Proton-Prefix; Pfad notieren).
 2. Im Charaktermenü „AddOns“: **GuildHorizon** aktivieren (Interface 16001 = Client-Version, sollte nicht „veraltet“ sein).
 3. Alte Probe-Datei (`GuildHorizon.lua` vom Probe-Addon) kann bleiben, wird automatisch migriert.
 
 ## Tests im Spiel
-**Punkt 0 – Lebenszeichen:** Beim Einloggen muss im Chat stehen: `GuildHorizon: v0.2.1 geladen - /gh help …`. Fehlt das, ist das Addon nicht aktiv (AddOns-Menü prüfen) oder bricht beim Laden ab: dann `/console scriptErrors 1`, `/reload` und die rote Fehlermeldung notieren. Steht in der Datei nur `GuildHorizonDB = nil`, hat das Addon in dieser Sitzung keine Daten angelegt.
+**Punkt 0 – Lebenszeichen:** Beim Einloggen muss im Chat stehen: `GuildHorizon: v0.2.1 geladen - /gh help …`. Fehlt das, ist das Addon nicht aktiv (AddOns-Menü prüfen) oder bricht beim Laden ab: dann `/console scriptErrors 1`, `/reload` und die rote Fehlermeldung notieren. Steht in der Datei nur `GuildHorizonDB = nil`, wurde das Addon in dieser Sitzung nicht geladen – häufigste Ursache: WoW nach dem Kopieren nicht neu gestartet (Praxistest 2026-11-15: `AddOns.txt` enthielt `GuildHorizon` nicht).
 
 | # | Schritt | Erwartung | Ergebnis |
 | --- | --- | --- | --- |

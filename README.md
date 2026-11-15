@@ -16,8 +16,9 @@ Es gibt immer genau **einen** aktuellen Snapshot (kein Wachstum). Das Roster geh
 
 ## Installation
 1. Ordner `GuildHorizon/` nach `<WoW>/_forever_/Interface/AddOns/` kopieren (Linux: im Wine-/Proton-Prefix).
-2. Im Spiel unter „AddOns“ aktivieren; ca. 6 s nach dem Einloggen entsteht der erste Snapshot.
-3. Companion einrichten (GUI oder CLI), der die Datei `…/WTF/Account/<ACCOUNT>/SavedVariables/GuildHorizon.lua` hochlädt.
+2. **WoW komplett beenden und neu starten** – neue Addons erkennt der Client nur beim Start (`/reload` oder Charakterwechsel genügen nicht). Unter „AddOns“ muss *GuildHorizon* erscheinen und aktiviert sein.
+3. Beim Einloggen steht im Chat „GuildHorizon: … geladen“; ca. 6 s später entsteht der erste Snapshot.
+4. Companion einrichten (GUI oder CLI), der die Datei `…/WTF/Account/<ACCOUNT>/SavedVariables/GuildHorizon.lua` hochlädt.
 
 ## Befehle (`/gh` oder `/guildhorizon`)
 | Befehl | Wirkung |

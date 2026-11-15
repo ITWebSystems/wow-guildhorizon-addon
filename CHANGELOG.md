@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [Unreleased]
+
+### Doku
+- README und Checkliste: **Nach dem Kopieren WoW komplett neu starten** – neue Addons werden nur beim Start des Clients erkannt (Praxistest: Addon wurde nie geladen, weil WoW seit Stunden lief; `AddOns.txt` enthielt es nicht, die Datei blieb `GuildHorizonDB = nil`). Kein Code geändert.
+
 ## [0.2.1] – 2026-11-15
 
 ### Behoben / Gehärtet
