@@ -30,16 +30,61 @@ function H.new_env(opts)
   env.time = function() return env.clock end
   env.GetServerTime = function() return env.clock end
   env.GetTime = function() return env.gt end
-  env.CreateFrame = function()
-    local f = { events = {}, scripts = {} }
-    function f.RegisterEvent(self, ev)
-      if opts.reject_events and opts.reject_events[ev] then error("unknown event " .. ev) end
-      self.events[ev] = true
-    end
-    function f.SetScript(self, kind, fn) self.scripts[kind] = fn end
+  -- Generische Fake-Widgets: bekannte Methoden werden aufgezeichnet, unbekannte sind harmlose No-Ops.
+  local Methods = {}
+  function Methods.RegisterEvent(self, ev)
+    if opts.reject_events and opts.reject_events[ev] then error("unknown event " .. ev) end
+    self.events[ev] = true
+  end
+  function Methods.SetScript(self, kind, fn) self.scripts[kind] = fn end
+  function Methods.GetScript(self, kind) return self.scripts[kind] end
+  function Methods.Show(self) self.shown = true; if self.scripts.OnShow then self.scripts.OnShow(self) end end
+  function Methods.Hide(self) self.shown = false end
+  function Methods.IsShown(self) return self.shown end
+  function Methods.SetText(self, t) self.text = t end
+  function Methods.GetText(self) return rawget(self, "text") end
+  function Methods.SetPoint(self, ...) self.points[#self.points + 1] = { ... } end
+  function Methods.ClearAllPoints(self) self.points = {} end
+  function Methods.GetPoint() return "CENTER", nil, "CENTER", 12, -34 end
+  function Methods.GetWidth() return 140 end
+  function Methods.GetCenter() return 500, 400 end
+  function Methods.GetEffectiveScale() return 1 end
+  function Methods.GetFont() return "Fonts\\FRIZQT__.TTF", 12, "" end
+  function Methods.SetTexture(self, path) self.texture = path end
+  function Methods.SetColorTexture(self, r, g, b, a) self.color = { r, g, b, a } end
+  function Methods.SetFont(self, font, size) self.fontsize = size end
+  function Methods.SetVertexColor(self, r, g, b) self.vertex = { r, g, b } end
+  function Methods.SetTextColor(self, r, g, b) self.textcolor = { r, g, b } end
+  function Methods.SetSize(self, w, h) self.w, self.h = w, h end
+  function Methods.SetWidth(self, w) self.w = w end
+  function Methods.SetHeight(self, h) self.h = h end
+  function Methods.CreateTexture(self, _, layer) local t = env.new_widget("Texture", nil, self); t.layer = layer; return t end
+  function Methods.CreateFontString(self) return env.new_widget("FontString", nil, self) end
+  function Methods.AddLine(self, t)
+    local l = rawget(self, "lines") or {}
+    self.lines = l
+    l[#l + 1] = t
+  end
+  function Methods.Click(self, button) if self.scripts.OnClick then self.scripts.OnClick(self, button or "LeftButton") end end
+  local mt = { __index = function(t, k) return Methods[k] or function() end end }
+  env.new_widget = function(kind, name, parent)
+    local w = { kind = kind, name = name, parent = parent, events = {}, scripts = {}, points = {}, shown = true }
+    env.widgets[#env.widgets + 1] = w
+    return setmetatable(w, mt)
+  end
+  env.widgets = {}
+  env.CreateFrame = function(kind, name, parent)
+    if opts.ui_error and name == "GuildHorizonFrame" then error("UI kaputt") end
+    local f = env.new_widget(kind or "Frame", name, parent)
+    if name then env[name] = f end
     env.frames[#env.frames + 1] = f
     return f
   end
+  env.UIParent = env.new_widget("Frame", "UIParent")
+  env.Minimap = env.new_widget("Frame", "Minimap")
+  env.GameTooltip = env.new_widget("Frame", "GameTooltip")
+  env.UISpecialFrames = {}
+  env.GetCursorPosition = function() return env.cursor and env.cursor[1] or 700, env.cursor and env.cursor[2] or 300 end
   if not opts.no_player then
     env.UnitName = function() return opts.unit_name or "Glorius" end
     env.UnitClass = function() return "Paladin", "PALADIN", 2 end
@@ -128,7 +173,7 @@ function H.advance(env, seconds)
     env.clock = env.clock + 1
     env.gt = env.gt + 1
     for _, f in ipairs(env.frames) do
-      if f.scripts.OnUpdate then f.scripts.OnUpdate(f, 1) end
+      if f.shown ~= false and f.scripts.OnUpdate then f.scripts.OnUpdate(f, 1) end
     end
     local pend = env.pending
     env.pending = {}

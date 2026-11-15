@@ -2,6 +2,19 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.3.0] – 2026-11-15 (Ingame-GUI)
+
+### Hinzugefügt
+- **Ingame-Fenster** (`UI.lua`): Logo, Status-Ampel in Klartext, Charakter/Gilde/Roster/Position/Snapshot, Schaltflächen „Jetzt scannen“, „Status im Chat“, „Hilfe“, Datenschutz-Schalter (Position, öffentliche Notizen, Minimap-Symbol), Kurzanleitung; verschiebbar (Position wird gemerkt), `ESC` schließt, Aktualisierung nur solange sichtbar. Eigene Widgets ohne Blizzard-Vorlagen; lazy erzeugt, `pcall`-geschützt, Fallback auf Chat-Hilfe.
+- **Minimap-Symbol** mit Logo (Linksklick Fenster, Rechtsklick scannen, ziehen = verschieben, Tooltip), `/gh minimap on|off`.
+- **GuildHorizon-Logo** (aus `assets/img/logo_v1.png`, Hintergrundreste entfernt) als `Media/logo.tga` (256×256) und `logo_small.tga` (64×64), 32 Bit unkomprimiert (WoW kann nur TGA/BLP); `## IconTexture` in der `.toc` (Logo in der Addon-Liste).
+- `/gh` ohne Argument öffnet jetzt das Fenster (vorher Hilfe), `/gh show|hide|toggle`.
+- Test-Werkzeuge: Fake-Widget-Harness, `tests/dump_ui.lua` + `tests/render_ui.py` (Layout-Vorschau aus dem Mock).
+
+### Tests
+- `lua5.1 tests/test_addon.lua`: 177 Prüfungen bestanden (Lua 5.1, LuaJIT, Lua 5.5), darunter GUI-Öffnen, Ampel-Zustände, Schalter wirken auf Einstellungen/Snapshot, Buttons, Minimap-Symbol (Klick, Ziehen, Tooltip, ohne Minimap), UI-Fehler stören die Datenerfassung nicht, TGA-Header.
+- **Nicht verifiziert:** Darstellung im echten Client (Texturpfad, Schrift, Skalierung, Minimap-Position), `TGA` im Forever-Client, luacheck nicht ausgeführt.
+
 ## [Unreleased]
 
 ### Doku

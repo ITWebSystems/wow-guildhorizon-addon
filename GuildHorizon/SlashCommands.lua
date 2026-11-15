@@ -39,16 +39,42 @@ local function privacy(arg1, arg2)
 end
 
 local function help()
-  ns.say("Befehle: /gh status - Zustand anzeigen | /gh scan - Gilde/Charakter jetzt erfassen | "
-         .. "/gh privacy [position|notes] [on|off] - Datenschutz | /gh probe - API-Pruefung | /gh help")
+  ns.say("Befehle: /gh - Fenster oeffnen/schliessen | /gh status - Zustand im Chat | /gh scan - jetzt erfassen | "
+         .. "/gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
   ns.say("Daten landen in GuildHorizonDB; der Companion laedt sie nach /reload oder Abmelden hoch. Dieses Addon sendet selbst nichts.")
+end
+
+-- Fenster oeffnen/schliessen; ohne verfuegbare Oberflaeche erscheint die Hilfe im Chat (kein Fehler).
+local function window(action)
+  local ui = ns.UI
+  local ok = false
+  if ui then
+    if action == "hide" then ui.Hide() ok = true
+    elseif action == "show" then ok = ui.Show()
+    else ok = ui.Toggle() end
+  end
+  if not ok then help() end
+end
+
+local function minimap(arg)
+  local set = GuildHorizonDB and GuildHorizonDB.settings
+  if not set then return ns.say("Noch nicht geladen.") end
+  if arg == "on" or arg == "an" then set.minimap = true
+  elseif arg == "off" or arg == "aus" then set.minimap = false
+  else set.minimap = not (set.minimap ~= false) end
+  if ns.UI then ns.UI.UpdateMinimapVisibility() end
+  ns.say("Minimap-Symbol: " .. onoff(set.minimap ~= false))
 end
 
 local function dispatch(msg)
   local words = {}
   for w in string.gmatch(string.lower(msg or ""), "%S+") do words[#words + 1] = w end
   local cmd = words[1]
-  if cmd == "status" then status()
+  if cmd == nil or cmd == "toggle" then window("toggle")
+  elseif cmd == "show" or cmd == "open" or cmd == "fenster" then window("show")
+  elseif cmd == "hide" then window("hide")
+  elseif cmd == "minimap" then minimap(words[2])
+  elseif cmd == "status" then status()
   elseif cmd == "scan" then ns.Scan()
   elseif cmd == "privacy" or cmd == "datenschutz" then privacy(words[2], words[3])
   elseif cmd == "probe" then ns.RunProbe()

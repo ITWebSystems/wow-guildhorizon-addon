@@ -7,7 +7,7 @@ ns.API_CANDIDATES = {
   "UnitName", "UnitClass", "UnitLevel", "UnitFactionGroup", "UnitGUID", "GetRealmName", "GetBuildInfo",
   "GetServerTime", "IsInGuild", "GetGuildInfo", "GetNumGuildMembers", "GetGuildRosterInfo", "GuildRoster",
   "C_GuildInfo.GuildRoster", "C_Map.GetBestMapForUnit", "C_Map.GetPlayerMapPosition", "C_Map.GetMapInfo",
-  "GetRealZoneText", "GetZoneText", "GetTime", "CreateFrame", "C_Timer.After",
+  "GetRealZoneText", "GetZoneText", "GetTime", "CreateFrame", "C_Timer.After", "GetCursorPosition",
 }
 
 function ns.CollectApiPresence()

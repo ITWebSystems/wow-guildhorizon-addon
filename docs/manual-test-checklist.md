@@ -16,6 +16,10 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | --- | --- | --- | --- |
 | 1 | `/console scriptErrors 1`, einloggen | keine Lua-Fehler | |
 | 2 | `/gh help` | Befehlsliste | |
+| 2a | `/gh` | Fenster mit **Logo**, Status, Schaltern öffnet sich; Fenster ziehen, `ESC` schließt | |
+| 2b | Minimap: Symbol mit Logo sichtbar? Linksklick = Fenster, Rechtsklick = Scan, ziehen verschiebt es | | 
+| 2c | Im Fenster: „Jetzt scannen“, Schalter Position/Notizen/Minimap umlegen, „Status im Chat“, „Hilfe“ | | 
+| 2d | Addon-Liste (Charakterauswahl → AddOns): GuildHorizon-Logo als Symbol? | |
 | 3 | `/gh probe` | „API-Prüfung: n von 22 vorhanden“, Events registriert – **Ausgabe notieren** | |
 | 4 | `/dump UnitName("player")` und `/dump UnitFullName("player")` | voller Name oder nur Vorname? | |
 | 5 | `/dump GetRealmName()` und `/dump GetNumGuildMembers()` | Wert notieren | |

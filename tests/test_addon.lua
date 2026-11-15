@@ -24,7 +24,7 @@ do
   eq(ns.VERSION, ver, ".toc-Version == Code-Version")
   eq(toc:match("## Interface:%s*(%d+)"), "16001", "Interface 16001")
   check(toc:find("## SavedVariables: GuildHorizonDB", 1, true), "SavedVariables deklariert")
-  for _, f in ipairs({ "Util", "Probe", "Character", "Position", "Guild", "Snapshot", "Core", "SlashCommands" }) do
+  for _, f in ipairs({ "Util", "Probe", "Character", "Position", "Guild", "Snapshot", "UI", "Core", "SlashCommands" }) do
     local src = io.open("GuildHorizon/" .. f .. ".lua"):read("*a")
     check(not src:find("goto ", 1, true) and not src:find("::", 1, true) and not src:find("<const>", 1, true),
           f .. ": keine Lua-5.2+-Syntax")
@@ -329,6 +329,122 @@ do
   local env4, ns4 = fresh()
   H.fire(env4, "ADDON_LOADED", "GuildHorizon"); H.fire(env4, "PLAYER_LOGIN")
   check(all_print(env4):find("geladen"), "Lade-Meldung beim Login")
+end
+
+-- ---------------------------------------------------------------- Ingame-GUI
+do
+  local function mediaexists(f) local h = io.open("GuildHorizon/Media/" .. f, "rb"); if h then h:close() return true end return false end
+  check(mediaexists("logo.tga") and mediaexists("logo_small.tga"), "Logo-Dateien (TGA) vorhanden")
+  local toc = io.open("GuildHorizon/GuildHorizon.toc"):read("*a")
+  check(toc:find("## IconTexture: Interface\\AddOns\\GuildHorizon\\Media\\logo", 1, true), "IconTexture im TOC")
+  check(toc:find("UI.lua", 1, true), "UI.lua im TOC")
+  -- TGA-Header: unkomprimiert, 32 Bit, Zweierpotenz
+  local h = io.open("GuildHorizon/Media/logo.tga", "rb"); local hd = h:read(18); h:close()
+  local w = hd:byte(13) + hd:byte(14) * 256
+  check(hd:byte(3) == 2 and hd:byte(17) == 32 and w == 256, "logo.tga: 256 px, 32 Bit, unkomprimiert")
+
+  local env, ns = fresh()
+  H.login(env, ns)
+  local UI = ns.UI
+  check(UI.frame == nil, "Fenster wird erst bei Bedarf erzeugt (lazy)")
+  env.SlashCmdList.GUILDHORIZON("")
+  check(UI.frame and UI.frame:IsShown(), "/gh oeffnet das Fenster")
+  eq(UI.frame.name, "GuildHorizonFrame", "benannter Frame")
+  local found = false
+  for _, n in ipairs(env.UISpecialFrames) do if n == "GuildHorizonFrame" then found = true end end
+  check(found, "ESC schliesst das Fenster (UISpecialFrames)")
+  local w = UI.w
+  check(w.headline:GetText() == "Bereit", "Status: Bereit (Snapshot mit Roster) -> " .. tostring(w.headline:GetText()))
+  eq(w.rGuild:GetText(), "Die Gilde", "Gilde angezeigt")
+  eq(w.rRoster:GetText(), "1 Mitglieder", "Roster-Anzahl")
+  check(w.rChar:GetText():find("Glorius Gotteskeule") and w.rChar:GetText():find("Level 37"), "Charakter angezeigt")
+  check(w.rPos:GetText():find("Karte 1443") and w.rPos:GetText():find("Desolace"), "Position angezeigt")
+  check(w.rSnap:GetText():find("#%d+"), "Snapshot-Nummer angezeigt")
+  eq(w.headline.textcolor[1] > 0.2 and w.headline.textcolor[2] > 0.8, true, "gruene Ampel")
+  -- Logo-Textur
+  local logoTex
+  for _, wd in ipairs(env.widgets) do local tx = rawget(wd, "texture"); if tx and tx:find("Media\\logo$") then logoTex = tx end end
+  eq(logoTex, "Interface\\AddOns\\GuildHorizon\\Media\\logo", "Logo-Pfad")
+
+  -- Scan-Button
+  local before = env.requests
+  w.btnScan:Click()
+  check(env.requests > before, "Button 'Jetzt scannen' fordert Roster an")
+  -- Datenschutz-Schalter wirken auf Einstellungen und Snapshot
+  w.chkPos:Click()
+  eq(env.GuildHorizonDB.settings.position, false, "Checkbox Position aus")
+  eq(env.GuildHorizonDB.snapshot.position, nil, "Snapshot ohne Position nach Abschalten")
+  check(w.rPos:GetText():find("aus"), "Anzeige: Position aus (Datenschutz)")
+  w.chkNotes:Click()
+  eq(env.GuildHorizonDB.settings.notes, false, "Checkbox Notizen aus")
+  w.chkPos:Click(); w.chkNotes:Click()
+  eq(env.GuildHorizonDB.settings.position, true, "Position wieder an")
+  -- Chat-Status / Hilfe
+  env.printed = {}
+  w.btnChat:Click(); check(all_print(env):find("Letzter Snapshot"), "Button Status im Chat")
+  env.printed = {}
+  w.btnHelp:Click(); check(all_print(env):find("Befehle:"), "Button Hilfe")
+  -- schliessen / umschalten / hide
+  UI.frame.scripts.OnUpdate = UI.frame.scripts.OnUpdate
+  env.SlashCmdList.GUILDHORIZON("hide"); check(not UI.frame:IsShown(), "/gh hide")
+  env.SlashCmdList.GUILDHORIZON("show"); check(UI.frame:IsShown(), "/gh show")
+  env.SlashCmdList.GUILDHORIZON("toggle"); check(not UI.frame:IsShown(), "/gh toggle")
+  UI.frame:Show()
+  -- Fensterposition wird gemerkt
+  UI.frame.scripts.OnDragStop(UI.frame)
+  eq(env.GuildHorizonDB.ui.x, 12, "Position des Fensters gespeichert")
+  -- Aktualisierung solange sichtbar (OnUpdate)
+  H.advance(env, 3)
+  check(w.rSnap:GetText() ~= nil, "Auto-Refresh laeuft ohne Fehler")
+  eq(ns.state.lastError, nil, "UI verursachte keine Addon-Fehler")
+end
+
+do -- Zustaende der Ampel
+  local env, ns = fresh({ no_roster = true })
+  H.login(env, ns)
+  env.SlashCmdList.GUILDHORIZON("show")
+  eq(ns.UI.w.headline:GetText(), "Snapshot ohne Gilden-Roster", "warn: ohne Roster")
+  local env2, ns2 = fresh()
+  H.fire(env2, "ADDON_LOADED", "GuildHorizon")
+  env2.SlashCmdList.GUILDHORIZON("show")
+  eq(ns2.UI.w.headline:GetText(), "Noch kein Snapshot", "warn: noch kein Snapshot")
+  ns2.state.lastError = "boom"
+  ns2.UI.Refresh()
+  eq(ns2.UI.w.headline:GetText(), "Fehler im Addon", "error: Fehler sichtbar")
+  eq(ns2.UI.ago(10), "gerade eben", "ago: kurz"); eq(ns2.UI.ago(300), "vor 5 Min.", "ago: Minuten"); eq(ns2.UI.ago(7300), "vor 2 Std.", "ago: Stunden")
+end
+
+do -- UI-Fehler duerfen die Datenerfassung nicht stoeren
+  local env, ns = fresh({ ui_error = true })
+  H.login(env, ns)
+  check(env.GuildHorizonDB.snapshot ~= nil, "Snapshot trotz UI-Fehler")
+  check(pcall(function() env.SlashCmdList.GUILDHORIZON("") end), "/gh stuerzt bei UI-Fehler nicht ab")
+  check(all_print(env):find("Befehle:"), "Fallback: Hilfe im Chat")
+  check(all_print(env):find("Fehler im Addon"), "UI-Fehler wird gemeldet")
+end
+
+do -- Minimap-Symbol
+  local env, ns = fresh()
+  H.login(env, ns)
+  local mini = ns.UI.mini
+  check(mini ~= nil and mini.name == "GuildHorizonMinimapButton" and mini.parent == env.Minimap, "Minimap-Symbol erzeugt")
+  check(#mini.points >= 1, "Minimap-Symbol positioniert")
+  mini:Click("LeftButton"); check(ns.UI.frame and ns.UI.frame:IsShown(), "Linksklick oeffnet Fenster")
+  local req = env.requests; mini:Click("RightButton"); check(env.requests > req, "Rechtsklick scannt")
+  -- Ziehen: Winkel aus Cursorposition (Zentrum 500/400, Cursor 700/300 -> unterhalb rechts)
+  env.cursor = { 700, 300 }
+  mini.scripts.OnDragStart(mini); mini.scripts.OnUpdate(mini); mini.scripts.OnDragStop(mini)
+  local ang = env.GuildHorizonDB.minimap_angle
+  check(ang and ang < 0 and ang > -90, "Winkel aus Cursor berechnet: " .. tostring(ang))
+  mini.scripts.OnEnter(mini); local lines = rawget(env.GameTooltip, "lines"); check(lines and lines[1] == "GuildHorizon", "Tooltip")
+  env.SlashCmdList.GUILDHORIZON("minimap off")
+  eq(env.GuildHorizonDB.settings.minimap, false, "/gh minimap off"); check(not mini:IsShown(), "Symbol ausgeblendet")
+  env.SlashCmdList.GUILDHORIZON("minimap on")
+  check(mini:IsShown(), "Symbol wieder da")
+  -- ohne Minimap-Frame: kein Fehler
+  local env2, ns2 = fresh()
+  env2.Minimap = nil
+  check(pcall(function() H.login(env2, ns2) end) and ns2.state.lastError == nil, "ohne Minimap kein Fehler")
 end
 
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))

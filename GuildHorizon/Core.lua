@@ -31,6 +31,7 @@ function ns.InitDB()
   if type(db.settings) ~= "table" then db.settings = {} end
   if db.settings.position == nil then db.settings.position = true end   -- lokal sammeln; Senden entscheidet der Companion (Standard: aus)
   if db.settings.notes == nil then db.settings.notes = true end
+  if db.settings.minimap == nil then db.settings.minimap = true end
   if type(db.snapshot) == "table" then db.snapshot.guild_roster = nil end -- Roster aus frueherer Sitzung nie wiederverwenden
   GuildHorizonDB = db
   return db
@@ -114,7 +115,11 @@ local function handleEvent(event, arg1)
   elseif event == "PLAYER_LOGIN" then
     if type(GuildHorizonDB) ~= "table" then ns.InitDB() end
     S.jobs.startup = ns.now() + ns.STARTUP_DELAY
-    ns.say("v" .. ns.VERSION .. " geladen - /gh help. Erster Snapshot in ca. " .. ns.STARTUP_DELAY .. " s.")
+    ns.say("v" .. ns.VERSION .. " geladen - /gh oeffnet das Fenster, /gh help zeigt die Befehle. Erster Snapshot in ca. " .. ns.STARTUP_DELAY .. " s.")
+    if ns.UI then
+      local okm, errm = pcall(ns.UI.UpdateMinimapVisibility)
+      if not okm then ns.Fail("Minimap", errm) end
+    end
   elseif event == "GUILD_ROSTER_UPDATE" then
     ns.OnRosterUpdate(false)
   elseif event == "PLAYER_LOGOUT" then
