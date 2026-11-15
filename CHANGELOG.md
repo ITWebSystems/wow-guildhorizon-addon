@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.2.1] – 2026-11-15
+
+### Behoben / Gehärtet
+- Auslöser: Im ersten echten Lauf schrieb WoW nur `GuildHorizonDB = nil` – die Datenbank war beim Abmelden leer, die Ursache ließ sich ohne Fehlermeldung aus dem Spiel nicht bestimmen. Daher: Die DB-Tabelle wird beim `ADDON_LOADED` **sofort** zugewiesen (selbst bei späteren Fehlern wird eine Tabelle gespeichert), `math.randomseed`/`math.random` dürfen scheitern (Ersatz-Zufall), alle Event-, Ticker- und Slash-Handler sind `pcall`-geschützt.
+- Fehler werden **sichtbar**: einmal im Chat („Fehler im Addon (…)“), in `GuildHorizonDB.meta.last_error` und bei `/gh status`.
+- Beim Einloggen erscheint „GuildHorizon: v0.2.1 geladen – /gh help“, damit sofort erkennbar ist, ob das Addon läuft.
+
+### Tests
+- 124 Prüfungen bestanden (Lua 5.1, LuaJIT, Lua 5.5), darunter gesperrtes `math.random`, Fehler in InitDB/Eventhandler/Slash-Befehlen.
+- **Ursache des leeren `nil` im echten Client weiter unbestätigt** – siehe Checkliste (Punkt 0).
+
 ## [0.2.0] – 2026-11-15 (Umbenennung)
 
 ### Geändert (BRUCHSTELLE)

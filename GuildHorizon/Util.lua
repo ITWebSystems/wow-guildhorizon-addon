@@ -5,7 +5,7 @@ local ADDON_NAME, ns = ...
 ns = ns or {}
 
 ns.ADDON_NAME = ADDON_NAME or "GuildHorizon"
-ns.VERSION = "0.2.0"        -- synchron mit ## Version in der .toc (Test prueft das)
+ns.VERSION = "0.2.1"        -- synchron mit ## Version in der .toc (Test prueft das)
 ns.DB_VERSION = 1           -- Format der SavedVariables (Companion erwartet db_version = 1)
 ns.SCHEMA_VERSION = 1       -- Datenvertrag v1
 
@@ -93,10 +93,18 @@ function ns.random_id()
   local seed = ns.now()
   local ok, gt = ns.call("GetTime")
   if ok and type(gt) == "number" then seed = seed + math.floor(gt * 1000) end
-  math.randomseed(seed)
-  math.random(); math.random()
+  pcall(math.randomseed, seed)          -- in manchen Clients eingeschraenkt: darf nie scheitern
+  local x = seed % 2147483647
+  if x <= 0 then x = 12345 end
   local t = {}
-  for i = 1, 16 do t[i] = string.format("%x", math.random(0, 15)) end
+  for i = 1, 16 do
+    local okr, r = pcall(math.random, 0, 15)
+    if not okr or type(r) ~= "number" then
+      x = (x * 48271) % 2147483647      -- Ersatz-Zufall, falls math.random nicht nutzbar ist
+      r = x % 16
+    end
+    t[i] = string.format("%x", r)
+  end
   return table.concat(t)
 end
 

@@ -8,6 +8,8 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 3. Alte Probe-Datei (`GuildHorizon.lua` vom Probe-Addon) kann bleiben, wird automatisch migriert.
 
 ## Tests im Spiel
+**Punkt 0 – Lebenszeichen:** Beim Einloggen muss im Chat stehen: `GuildHorizon: v0.2.1 geladen - /gh help …`. Fehlt das, ist das Addon nicht aktiv (AddOns-Menü prüfen) oder bricht beim Laden ab: dann `/console scriptErrors 1`, `/reload` und die rote Fehlermeldung notieren. Steht in der Datei nur `GuildHorizonDB = nil`, hat das Addon in dieser Sitzung keine Daten angelegt.
+
 | # | Schritt | Erwartung | Ergebnis |
 | --- | --- | --- | --- |
 | 1 | `/console scriptErrors 1`, einloggen | keine Lua-Fehler | |

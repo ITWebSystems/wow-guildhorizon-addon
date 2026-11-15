@@ -19,8 +19,9 @@ local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYE
 function ns.InitDB()
   local db = GuildHorizonDB
   if type(db) ~= "table" then db = {} end
-  if db.probe then db.probe = nil end
+  GuildHorizonDB = db                  -- sofort zuweisen: selbst bei spaeterem Fehler wird eine Tabelle gespeichert
   db.db_version = ns.DB_VERSION
+  if db.probe then db.probe = nil end
   if type(db.install_id) ~= "string" or not string.match(db.install_id, "^[A-Za-z0-9_%-]+$") or #db.install_id < 8 then
     db.install_id = ns.random_id()
   end
@@ -93,18 +94,38 @@ function ns.Tick()
   end
 end
 
-local function onEvent(_, event, arg1)
+-- Fehler sichtbar machen (Chat, einmal) und in den Daten vermerken; das Addon laeuft weiter.
+function ns.Fail(where, err)
+  local msg = tostring(where) .. ": " .. tostring(err)
+  S.lastError = string.sub(msg, 1, 300)
+  if type(GuildHorizonDB) == "table" then
+    GuildHorizonDB.meta = type(GuildHorizonDB.meta) == "table" and GuildHorizonDB.meta or {}
+    GuildHorizonDB.meta.last_error = S.lastError
+  end
+  if not S.errorShown then
+    S.errorShown = true
+    ns.say("Fehler im Addon (" .. S.lastError .. "). Bitte melden - Details mit /gh status.")
+  end
+end
+
+local function handleEvent(event, arg1)
   if event == "ADDON_LOADED" then
     if arg1 == ns.ADDON_NAME then ns.InitDB() end
   elseif event == "PLAYER_LOGIN" then
-    if not GuildHorizonDB then ns.InitDB() end
+    if type(GuildHorizonDB) ~= "table" then ns.InitDB() end
     S.jobs.startup = ns.now() + ns.STARTUP_DELAY
+    ns.say("v" .. ns.VERSION .. " geladen - /gh help. Erster Snapshot in ca. " .. ns.STARTUP_DELAY .. " s.")
   elseif event == "GUILD_ROSTER_UPDATE" then
     ns.OnRosterUpdate(false)
   elseif event == "PLAYER_LOGOUT" then
     if GuildHorizonDB then ns.Commit("logout") end
   end
   -- PLAYER_ENTERING_WORLD / ZONE_CHANGED*: Position wird beim naechsten Commit frisch gelesen (kein eigener Zustand noetig).
+end
+
+local function onEvent(_, event, arg1)
+  local ok, err = pcall(handleEvent, event, arg1)
+  if not ok then ns.Fail(event, err) end
 end
 ns.OnEvent = onEvent
 
@@ -124,7 +145,7 @@ function ns.Start()
     if acc >= 1 then
       acc = 0
       local ok, err = pcall(ns.Tick)
-      if not ok then S.lastError = tostring(err) end
+      if not ok then ns.Fail("Tick", err) end
     end
   end)
   return true

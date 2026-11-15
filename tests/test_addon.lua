@@ -295,5 +295,41 @@ do
   check(text:find("GuildHorizonDB = {", 1, true) and not text:find(H.OFFICER_SECRET, 1, true), "Serialisierung ok, ohne Offiziersnotiz")
 end
 
+-- ---------------------------------------------------------------- Haertung: DB entsteht auch bei Fehlern, Fehler sind sichtbar
+do
+  -- math.randomseed/random nicht nutzbar -> trotzdem DB und install_id
+  local env, ns = fresh()
+  env.math = { floor = math.floor, min = math.min, randomseed = function() error("gesperrt") end, random = function() error("gesperrt") end }
+  H.fire(env, "ADDON_LOADED", "GuildHorizon")
+  check(type(env.GuildHorizonDB) == "table" and #env.GuildHorizonDB.install_id == 16, "DB trotz gesperrtem math.random")
+
+  -- Fehler mitten in InitDB: Tabelle ist trotzdem zugewiesen, Fehler im Chat + in den Daten
+  local env2, ns2 = fresh()
+  ns2.random_id = function() error("kaputt") end
+  H.fire(env2, "ADDON_LOADED", "GuildHorizon")
+  check(type(env2.GuildHorizonDB) == "table" and env2.GuildHorizonDB.db_version == 1, "Tabelle trotz Fehler zugewiesen")
+  check(all_print(env2):find("Fehler im Addon"), "Fehler wird im Chat gemeldet")
+  check(env2.GuildHorizonDB.meta.last_error:find("kaputt"), "Fehler in den Daten vermerkt")
+  H.fire(env2, "PLAYER_LOGIN")
+  H.fire(env2, "PLAYER_LOGOUT")   -- darf nicht abstuerzen
+  env2.printed = {}
+  env2.SlashCmdList.GUILDHORIZON("status")
+  check(all_print(env2):find("FEHLER im Addon"), "status zeigt den Fehler")
+
+  -- Fehler in einem Event-Handler stoppen nichts
+  local env3, ns3 = fresh()
+  H.fire(env3, "ADDON_LOADED", "GuildHorizon")
+  ns3.OnRosterUpdate = function() error("roster-fehler") end
+  check(pcall(function() H.fire(env3, "GUILD_ROSTER_UPDATE") end), "Event-Fehler propagiert nicht")
+  -- Fehler in einem Slash-Befehl
+  ns3.Scan = function() error("scan-fehler") end
+  check(pcall(function() env3.SlashCmdList.GUILDHORIZON("scan") end), "Slash-Fehler propagiert nicht")
+
+  -- Lade-Meldung beim Login
+  local env4, ns4 = fresh()
+  H.fire(env4, "ADDON_LOADED", "GuildHorizon"); H.fire(env4, "PLAYER_LOGIN")
+  check(all_print(env4):find("geladen"), "Lade-Meldung beim Login")
+end
+
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))
 os.exit(failures == 0 and 0 or 1)

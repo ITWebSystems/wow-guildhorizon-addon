@@ -19,6 +19,7 @@ local function status()
   ns.say("Datenschutz: Position " .. onoff(set.position) .. ", oeffentliche Notizen " .. onoff(set.notes)
          .. " (Senden steuert der Companion; Offiziersnotizen werden nie gelesen).")
   ns.say("Die Datei wird von WoW erst bei /reload oder Abmelden geschrieben.")
+  if ns.state.lastError then ns.say("FEHLER im Addon: " .. tostring(ns.state.lastError)) end
   if ns.state.lastCommitError then ns.say("Hinweis: letzter Snapshot fehlgeschlagen (" .. tostring(ns.state.lastCommitError) .. ").") end
 end
 
@@ -43,7 +44,7 @@ local function help()
   ns.say("Daten landen in GuildHorizonDB; der Companion laedt sie nach /reload oder Abmelden hoch. Dieses Addon sendet selbst nichts.")
 end
 
-function ns.HandleSlash(msg)
+local function dispatch(msg)
   local words = {}
   for w in string.gmatch(string.lower(msg or ""), "%S+") do words[#words + 1] = w end
   local cmd = words[1]
@@ -52,6 +53,11 @@ function ns.HandleSlash(msg)
   elseif cmd == "privacy" or cmd == "datenschutz" then privacy(words[2], words[3])
   elseif cmd == "probe" then ns.RunProbe()
   else help() end
+end
+
+function ns.HandleSlash(msg)
+  local ok, err = pcall(dispatch, msg)
+  if not ok then ns.Fail("Befehl", err) end
 end
 
 local slash = ns.api("SlashCmdList")
