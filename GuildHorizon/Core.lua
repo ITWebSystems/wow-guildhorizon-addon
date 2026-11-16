@@ -13,7 +13,41 @@ ns.ROSTER_EVENT_MIN = 60      -- s: ungefragte GUILD_ROSTER_UPDATE-Events hoechs
 ns.SCAN_FALLBACK = 8          -- s: nach /gh scan notfalls ohne Event auslesen
 
 local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "GUILD_ROSTER_UPDATE",
-                 "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED" }
+                 "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_GUILD_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_MONEY" }
+local COMBAT_EVENT = "COMBAT_LOG_EVENT_UNFILTERED"   -- hochfrequent: nur registriert, solange das Addon aktiv ist
+ns.ACTIVE_CHECK = 5                                  -- s zwischen Pruefungen "in einer Gilde?"
+
+-- Das Addon arbeitet NUR, solange der Charakter in einer Gilde ist. Ohne Gilde: kein Scan, keine Zaehler, kein Snapshot.
+function ns.Active() return S.active == true end
+
+local function setCombatEvent(on)
+  local f = ns.frame
+  if not f then return end
+  local fn = on and f.RegisterEvent or f.UnregisterEvent
+  if type(fn) ~= "function" then S.events[COMBAT_EVENT] = false return end
+  local ok = pcall(fn, f, COMBAT_EVENT)
+  if on then S.events[COMBAT_EVENT] = ok and true or false end
+end
+
+function ns.OnActivate()
+  S.jobs.startup = ns.now() + ns.STARTUP_DELAY
+  setCombatEvent(true)
+  if ns.Progress then ns.Progress.Start() end
+end
+
+function ns.OnDeactivate()
+  S.jobs.startup, S.jobs.rosterRefresh, S.jobs.scanFallback = nil, nil, nil
+  S.wantRoster, S.roster, S.pendingDeposit = false, nil, nil
+  setCombatEvent(false)
+end
+
+function ns.RefreshActive()
+  local ok, v = ns.call("IsInGuild")
+  local now = (ok and v) and true or false
+  if now == (S.active == true) then return end
+  S.active = now
+  if now then ns.OnActivate() else ns.OnDeactivate() end
+end
 
 -- DB anlegen / migrieren (db_version 1). Alte Probe-Daten (0.0.x) werden verworfen, install_id bleibt erhalten.
 function ns.InitDB()
@@ -32,12 +66,17 @@ function ns.InitDB()
   if db.settings.position == nil then db.settings.position = true end   -- lokal sammeln; Senden entscheidet der Companion (Standard: aus)
   if db.settings.notes == nil then db.settings.notes = true end
   if db.settings.minimap == nil then db.settings.minimap = true end
+  if db.settings.notify == nil then db.settings.notify = true end
+  if db.settings.share_position == nil then db.settings.share_position = false end   -- Opt-in (Sync folgt in 0.5.0)
+  if db.settings.sync == nil then db.settings.sync = true end
   if type(db.snapshot) == "table" then db.snapshot.guild_roster = nil end -- Roster aus frueherer Sitzung nie wiederverwenden
   GuildHorizonDB = db
+  if ns.Progress then ns.Progress.Init() end
   return db
 end
 
 function ns.OnRosterUpdate(force)
+  if not S.active then return end
   local now = ns.now()
   if not (force or S.wantRoster or now - S.lastRosterAt >= ns.ROSTER_EVENT_MIN) then return end
   local entries, info = ns.CollectRoster()
@@ -46,6 +85,7 @@ function ns.OnRosterUpdate(force)
   S.jobs.scanFallback = nil
   if entries then
     S.roster = { entries = entries, at = now, info = info }
+    if ns.Progress then ns.Progress.OnRoster(entries) end
   else
     S.rosterInfo = info
   end
@@ -63,6 +103,11 @@ function ns.OnRosterUpdate(force)
 end
 
 function ns.Scan()
+  ns.RefreshActive()
+  if not S.active then
+    ns.say("Du bist in keiner Gilde - das Addon ruht und erfasst nichts.")
+    return false
+  end
   S.wantRoster = true
   S.reportScan = true
   S.jobs.scanFallback = ns.now() + ns.SCAN_FALLBACK
@@ -75,6 +120,11 @@ end
 function ns.Tick()
   local now = ns.now()
   local jobs = S.jobs
+  if now - (S.lastActiveCheck or -1000) >= ns.ACTIVE_CHECK then
+    S.lastActiveCheck = now
+    ns.RefreshActive()
+  end
+  if not S.active then return end
   if jobs.startup and now >= jobs.startup then
     jobs.startup = nil
     S.wantRoster = true
@@ -114,16 +164,26 @@ local function handleEvent(event, arg1)
     if arg1 == ns.ADDON_NAME then ns.InitDB() end
   elseif event == "PLAYER_LOGIN" then
     if type(GuildHorizonDB) ~= "table" then ns.InitDB() end
-    S.jobs.startup = ns.now() + ns.STARTUP_DELAY
-    ns.say("v" .. ns.VERSION .. " geladen - /gh oeffnet das Fenster, /gh help zeigt die Befehle. Erster Snapshot in ca. " .. ns.STARTUP_DELAY .. " s.")
+    ns.RefreshActive()
+    S.lastActiveCheck = ns.now()
+    ns.say("v" .. ns.VERSION .. " geladen - /gh oeffnet das Fenster, /gh help zeigt die Befehle."
+           .. (S.active and (" Erster Snapshot in ca. " .. ns.STARTUP_DELAY .. " s.") or " Keine Gilde erkannt - das Addon ruht."))
     if ns.UI then
       local okm, errm = pcall(ns.UI.UpdateMinimapVisibility)
       if not okm then ns.Fail("Minimap", errm) end
     end
   elseif event == "GUILD_ROSTER_UPDATE" then
     ns.OnRosterUpdate(false)
+  elseif event == "PLAYER_GUILD_UPDATE" then
+    ns.RefreshActive()
+  elseif event == "PLAYER_LEVEL_UP" then
+    if ns.Progress then ns.Progress.OnLevel(arg1) end
+  elseif event == "PLAYER_MONEY" then
+    if ns.Progress then ns.Progress.OnMoney() end
+  elseif event == COMBAT_EVENT then
+    if ns.Progress then ns.Progress.OnCombat() end
   elseif event == "PLAYER_LOGOUT" then
-    if GuildHorizonDB then ns.Commit("logout") end
+    if GuildHorizonDB and S.active then ns.Commit("logout") end
   end
   -- PLAYER_ENTERING_WORLD / ZONE_CHANGED*: Position wird beim naechsten Commit frisch gelesen (kein eigener Zustand noetig).
 end

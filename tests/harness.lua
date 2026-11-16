@@ -39,6 +39,7 @@ function H.new_env(opts)
   function Methods.SetScript(self, kind, fn) self.scripts[kind] = fn end
   function Methods.GetScript(self, kind) return self.scripts[kind] end
   function Methods.Show(self) self.shown = true; if self.scripts.OnShow then self.scripts.OnShow(self) end end
+  function Methods.UnregisterEvent(self, ev) self.events[ev] = nil end
   function Methods.Hide(self) self.shown = false end
   function Methods.IsShown(self) return self.shown end
   function Methods.SetText(self, t) self.text = t end
@@ -88,11 +89,30 @@ function H.new_env(opts)
   if not opts.no_player then
     env.UnitName = function() return opts.unit_name or "Glorius" end
     env.UnitClass = function() return "Paladin", "PALADIN", 2 end
-    env.UnitLevel = function() return 37 end
+    env.UnitLevel = function() return opts.level or 37 end
     env.UnitFactionGroup = function() return "Alliance", "Allianz" end
     env.UnitGUID = function() return opts.guid or "Player-6949-004ED940" end
     env.GetRealmName = function() return opts.realm or "Stonefield" end
     env.GetBuildInfo = function() return "1.60.1", "70938", "Nov 12 2026", 16001, "", "" end
+  end
+  -- Gildenruhm-Mocks
+  env.money = opts.money or 5000000
+  env.GetMoney = function() return env.money end
+  env.hooks = {}
+  env.hooksecurefunc = function(a, b, c)
+    local tbl, name, fn = _G, a, b
+    if type(a) == "table" then tbl, name, fn = a, b, c else tbl = env end
+    local orig = tbl[name]
+    if type(orig) ~= "function" then error("hook auf fehlende Funktion " .. tostring(name)) end
+    tbl[name] = function(...) local r = { orig(...) }; fn(...); return (unpack or table.unpack)(r) end
+    env.hooks[name] = true
+  end
+  env.DepositGuildBankMoney = function(amount) env.money = env.money - amount end
+  env.GuildInvite = function() end
+  env.combat = nil
+  env.CombatLogGetCurrentEventInfo = function()
+    local c = env.combat or {}
+    return 0, c.sub, false, c.src, "x", 0, 0, c.dest
   end
   if not opts.not_in_guild then
     env.IsInGuild = function() return true end

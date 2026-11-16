@@ -54,13 +54,18 @@ def solve(w):
     return r
 
 
-frame = next(w for w in data if w["kind"] == "Frame" and w["w"] == 480)
+frame = next(w for w in data if w["kind"] == "Frame" and w["w"] == 520)
 fx, fy, fw, fh = solve(frame)
 img = Image.new("RGB", (int(fw * SCALE) + 40, int(fh * SCALE) + 40), (30, 32, 38))
 d = ImageDraw.Draw(img)
 
 
 def inside(w):
+    cur = w
+    while cur is not None:
+        if not cur["shown"]:
+            return False
+        cur = byid.get(cur["parent"])
     while w is not None:
         if w["id"] == frame["id"]:
             return True

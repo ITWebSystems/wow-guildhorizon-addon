@@ -6,7 +6,7 @@
 
 Repo `wow-stonefield-addon` (Repo-Name wird später umgestellt). WoW-Addon `GuildHorizon` für World of Warcraft: Forever (Interface 16001 / Client 1.60.1). Lua 5.1, **kein Netzwerkzugriff**: Das Addon sammelt Daten in der SavedVariable `GuildHorizonDB`; der [Companion](https://github.com/ITWebSystems/wow-stonefield-companion) liest die Datei und lädt sie zur [API](https://github.com/ITWebSystems/wow-stonefield-api) hoch.
 
-**Version:** 0.3.2 (Phase 4; Gildenmitglieder werden nie mit unvollständigem Namen gespeichert). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
+**Version:** 0.4.0 (Gildenruhm lokal, Reiter-Oberfläche; Etappe 1 von 4; Addon ruht ohne Gilde). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
 
 ## Was es sammelt
 - eigener Charakter: Name, Klasse (Token), Level, Fraktion, GUID
@@ -16,6 +16,12 @@ Repo `wow-stonefield-addon` (Repo-Name wird später umgestellt). WoW-Addon `Guil
 
 Es gibt immer genau **einen** aktuellen Snapshot (kein Wachstum). Das Roster geht nur ein, wenn es aus dieser Sitzung stammt und jünger als 5 Minuten ist. Hinweis: WoW schreibt SavedVariables nur bei `/reload` und Abmelden – „live“ ist das nie; der „Online“-Wert bedeutet *zuletzt beobachtet*.
 
+## Nur mit Gilde
+Das Addon arbeitet **ausschließlich in einer Gilde**. Ohne Gilde ruht es vollständig: kein Scan, keine Zähler, kein Kampflog, kein Snapshot.
+
+## Gildenruhm (Erfolge, lokal; seit 0.4.0)
+Provisorischer Katalog mit Stufen **Leicht · Normal · Schwer · Episch · Legendär** und vorläufigen Punkten (`Achievements.lua`). Das Addon zählt je Charakter Monster, gesammeltes Gold (nur Zunahmen), Besitz, bestätigte Gildenbank-Einzahlungen, aufgenommene Mitglieder und Klasse/Level; der Fortschritt liegt in `GuildHorizonDB.progress` (nicht im Snapshot, Datenvertrag v1 bleibt). Die offizielle Wertung und der Gilden-Gesamtstand kommen später vom Server (Etappe 3). Mindeststufe: Testphase 1, zum Final-Release 60 (mit Reset). **Alle zugehörigen APIs sind im Client noch ungeprüft**, siehe [docs/api-compatibility.md](docs/api-compatibility.md).
+
 ## Installation
 1. Ordner `GuildHorizon/` nach `<WoW>/_forever_/Interface/AddOns/` kopieren (Linux: im Wine-/Proton-Prefix).
 2. **WoW komplett beenden und neu starten** – neue Addons erkennt der Client nur beim Start (`/reload` oder Charakterwechsel genügen nicht). Unter „AddOns“ muss *GuildHorizon* erscheinen und aktiviert sein.
@@ -23,14 +29,15 @@ Es gibt immer genau **einen** aktuellen Snapshot (kein Wachstum). Das Roster geh
 4. Companion einrichten (GUI oder CLI), der die Datei `…/WTF/Account/<ACCOUNT>/SavedVariables/GuildHorizon.lua` hochlädt.
 
 ## Ingame-Fenster
-`/gh` (oder Klick auf das **Minimap-Symbol**) öffnet das GuildHorizon-Fenster mit Logo: Status-Ampel in Klartext (Bereit / Snapshot ohne Roster / Noch kein Snapshot / Fehler), Charakter, Gilde, Roster-Anzahl, Position und letzter Snapshot, die Schaltflächen **Jetzt scannen**, **Status im Chat** und **Hilfe**, die Datenschutz-Schalter (Position, öffentliche Notizen, Minimap-Symbol) und eine Kurzanleitung. Fenster ziehen = verschieben (wird gemerkt), `ESC` schließt. Minimap-Symbol: Linksklick Fenster, Rechtsklick scannen, ziehen = verschieben.
-Die Oberfläche nutzt **keine** Blizzard-Vorlagen (eigene Texturen/Schriften), wird erst beim ersten Öffnen erzeugt und ist fehlergeschützt: ein UI-Problem kann die Datenerfassung nie stören. **Im echten Client noch nicht gesehen** – Vorschau aus dem Mock: `tests/dump_ui.lua` + `tests/render_ui.py` (grob, Schrift/Skalierung weichen ab).
+`/gh` (oder Klick auf das **Minimap-Symbol**) öffnet das Fenster mit vier Reitern: **Übersicht** (Status-Ampel in Klartext, Charakter, Gilde, Roster, Position, Snapshot, Gildenruhm), **Gildenruhm** (Erfolge mit Symbolen, Fortschrittsbalken, Stufenfarben, Klassenübersicht), **Einstellungen** (Minimap, Erfolgs-Meldungen, Position sammeln, öffentliche Notizen, Position mit Gilden-Addons teilen – Opt-in, Gilden-Sync) und **Info** (Verfügbarkeit der APIs, Befehle). Fenster ziehen = verschieben (wird gemerkt), `ESC` schließt. Minimap-Symbol: Linksklick Fenster, Rechtsklick scannen, ziehen = verschieben.
+Die Oberfläche nutzt **keine** Blizzard-Vorlagen (eigene Texturen/Schriften; Erfolgs-Symbole sind Spiel-Icons per Pfad), wird erst beim ersten Öffnen erzeugt und ist fehlergeschützt. **Im echten Client noch nicht gesehen** – Vorschau aus dem Mock: `TAB=2 lua5.1 tests/dump_ui.lua > ui.json && python3 tests/render_ui.py ui.json out.png` (grob, Schrift/Skalierung weichen ab).
 
 ## Befehle (`/gh` oder `/guildhorizon`)
 | Befehl | Wirkung |
 | --- | --- |
 | `/gh` | Fenster öffnen/schließen (auch `/gh show`, `/gh hide`) |
 | `/gh status` | Zustand: letzter Snapshot, Roster-Anzahl, Position, Datenschutz |
+| `/gh ruhm` | Gildenruhm-Reiter öffnen |
 | `/gh scan` | Roster anfragen und Snapshot jetzt erstellen (Datei erst nach `/reload`) |
 | `/gh privacy [position\|notes] [on\|off]` | Position / öffentliche Notizen sammeln ein/aus (Standard: an – **gesendet** wird erst, wenn der Companion es erlaubt; dort ist die Position standardmäßig aus) |
 | `/gh minimap [on\|off]` | Minimap-Symbol ein/aus |
@@ -38,7 +45,7 @@ Die Oberfläche nutzt **keine** Blizzard-Vorlagen (eigene Texturen/Schriften), w
 | `/gh help` | Hilfe |
 
 ## Aufbau
-`Util.lua` (Hilfen, Limits) · `Character.lua` · `Position.lua` · `Guild.lua` (Roster per fester Indexposition) · `Snapshot.lua` · `Core.lua` (Events, 1-s-Ticker, Drosselung: Roster-Anfrage ≥ 15 s, ungefragte Events ≥ 60 s, Auto-Refresh alle 5 Min.) · `UI.lua` (Fenster, Minimap-Symbol) · `SlashCommands.lua` · `Probe.lua` · `Media/` (Logo als TGA). Alle API-Aufrufe sind `pcall`-geschützt; fehlende Felder werden weggelassen, nie erfunden. Format der Datei: [Companion-Doku](https://github.com/ITWebSystems/wow-stonefield-companion/blob/main/docs/savedvariables-format.md); Datenvertrag v1 im API-Repo.
+`Util.lua` (Hilfen, Limits) · `Character.lua` · `Position.lua` · `Guild.lua` (Roster per fester Indexposition) · `Snapshot.lua` · `Core.lua` (Events, 1-s-Ticker, Drosselung: Roster-Anfrage ≥ 15 s, ungefragte Events ≥ 60 s, Auto-Refresh alle 5 Min.) · `Achievements.lua` (Katalog) · `Progress.lua` (Zähler) · `UI.lua` (Fenster mit Reitern, Minimap-Symbol) · `SlashCommands.lua` · `Probe.lua` · `Media/` (Logo als TGA). Alle API-Aufrufe sind `pcall`-geschützt; fehlende Felder werden weggelassen, nie erfunden. Format der Datei: [Companion-Doku](https://github.com/ITWebSystems/wow-stonefield-companion/blob/main/docs/savedvariables-format.md); Datenvertrag v1 im API-Repo.
 
 ## Tests
 ```bash
@@ -49,6 +56,7 @@ Mock-Umgebung (`tests/harness.lua`, inkl. Fake-Widgets für die GUI) prüft u. a
 ## Kompatibilität
 | Addon | Datenvertrag | `db_version` | Companion | API |
 | --- | --- | --- | --- | --- |
+| 0.4.0 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.3.2 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.3.1 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.3.0 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |

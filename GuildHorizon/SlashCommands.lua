@@ -1,4 +1,4 @@
--- /gh status | scan | privacy | probe | help
+-- /gh status | scan | ruhm | privacy | probe | help
 local _, ns = ...
 
 local function onoff(v) return v and "an" or "aus" end
@@ -16,6 +16,14 @@ local function status()
   else
     ns.say("Noch kein Snapshot. Er entsteht ca. " .. ns.STARTUP_DELAY .. " s nach dem Einloggen oder mit /gh scan.")
   end
+  if ns.Progress then
+    local m = ns.Progress.Metrics()
+    local pts, n = ns.Progress.Points()
+    ns.say("Gildenruhm (lokal, vorlaeufig): " .. pts .. " Punkte, " .. n .. "/" .. #ns.ACHIEVEMENTS .. " Erfolge | Monster " .. m.kills
+           .. ", Gold gesammelt " .. math.floor(m.gold_earned / 10000) .. ", Gold max. " .. math.floor(m.gold_max / 10000)
+           .. ", Einzahlungen " .. math.floor(m.bank_deposit / 10000) .. ", Aufnahmen " .. m.invites .. ", Klassen Lv" .. ns.CLASS_LEVEL_GOAL .. ": " .. m.classes .. "/9")
+  end
+  if not ns.Active() then ns.say("Keine Gilde: das Addon ruht (nichts wird erfasst).") end
   ns.say("Datenschutz: Position " .. onoff(set.position) .. ", oeffentliche Notizen " .. onoff(set.notes)
          .. " (Senden steuert der Companion; Offiziersnotizen werden nie gelesen).")
   ns.say("Die Datei wird von WoW erst bei /reload oder Abmelden geschrieben.")
@@ -40,7 +48,7 @@ end
 
 local function help()
   ns.say("Befehle: /gh - Fenster oeffnen/schliessen | /gh status - Zustand im Chat | /gh scan - jetzt erfassen | "
-         .. "/gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
+         .. "/gh ruhm - Gildenruhm | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
   ns.say("Daten landen in GuildHorizonDB; der Companion laedt sie nach /reload oder Abmelden hoch. Dieses Addon sendet selbst nichts.")
 end
 
@@ -74,6 +82,8 @@ local function dispatch(msg)
   elseif cmd == "show" or cmd == "open" or cmd == "fenster" then window("show")
   elseif cmd == "hide" then window("hide")
   elseif cmd == "minimap" then minimap(words[2])
+  elseif cmd == "ruhm" or cmd == "erfolge" then
+    if not (ns.UI and ns.UI.Show(2)) then help() end
   elseif cmd == "status" then status()
   elseif cmd == "scan" then ns.Scan()
   elseif cmd == "privacy" or cmd == "datenschutz" then privacy(words[2], words[3])

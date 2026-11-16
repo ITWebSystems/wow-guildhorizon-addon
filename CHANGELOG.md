@@ -2,6 +2,24 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.0] – 2026-11-17 (Gildenruhm, neue Oberfläche) – Etappe 1
+
+### Hinzugefügt
+- **Nur mit Gilde:** Das Addon arbeitet ausschließlich, solange der Charakter in einer Gilde ist (Prüfung beim Login, bei `PLAYER_GUILD_UPDATE` und alle 5 s). Ohne Gilde: kein Scan, keine Zähler, kein Kampflog, kein Snapshot; `/gh scan` erklärt das.
+- **Gildenruhm (Erfolge), lokal:** Katalog in `Achievements.lua` mit Stufen Leicht, Normal, Schwer, Episch, Legendär und **provisorischen** Punkten; Erfolge: Willkommen in der Gilde (5 Aufnahmen), Wir sind eine Gemeinschaft (10), Erste Schritte (100 Monster), Bank der Nr. 1 (100 Gold einzahlen), Goldhorter (1000 Gold sammeln), Meister aller Klassen (Level 25 mit jeder Klasse), Kleingeld/Erster Reichtum/Goldgräber (10/100/1000 Gold besitzen).
+- **Zähler** (`Progress.lua`) je Charakter (GUID) in `GuildHorizonDB.progress`: Monster (PARTY_KILL), Gold gesammelt (nur Zunahmen) und Besitz-Maximum, bestätigte Gildenbank-Einzahlungen, aufgenommene Mitglieder (Einladung + Roster, einmal je Name), Klasse/Level. Alle wachsen nur. Mindeststufe `ns.ACH_MIN_LEVEL` (jetzt 1, zum Final-Release 60); `ns.PROGRESS_EPOCH` erhöhen setzt Zähler und Erfolge zurück.
+- **Neue Oberfläche mit vier Reitern:** Übersicht, Gildenruhm (Liste mit Symbolen, Fortschrittsbalken, Stufenfarben, Klassenübersicht, Blättern), Einstellungen (Minimap, Erfolgs-Meldungen, Position sammeln, Notizen, **Position mit Gilden-Addons teilen** (Opt-in, aus), Gilden-Sync, Fensterposition zurücksetzen), Info (Verfügbarkeit der APIs, Befehle). Symbole sind Spiel-Icons per Pfad (Namen aus thewowdb.com/icons).
+- `/gh ruhm`; `/gh status` zeigt den Fortschritt; `/gh probe` prüft zusätzlich Kampflog, Haken und Addon-Nachrichten (nur Existenz).
+- Neue Einstellungen `notify`, `share_position`, `sync` (die letzten beiden wirken erst mit dem Gilden-Sync).
+
+### Geändert
+- Der Fortschritt steht **nicht** im Snapshot (Datenvertrag v1 unverändert); der Transport kommt mit Datenvertrag v2.
+- Test-Werkzeuge: `tests/dump_ui.lua` (`TAB=1..4`) und `render_ui.py` zeigen pro Reiter nur sichtbare Elemente.
+
+### Tests
+- `lua5.1 tests/test_addon.lua`: 267 Prüfungen bestanden (Lua 5.1, LuaJIT, 5.5): Gilden-Regel, alle Zähler (inkl. Gegenproben), Mindeststufe, Epochen-Reset, Katalog, Reiter, Einstellungen.
+- **Nicht verifiziert:** alle neuen APIs/Events/Haken und Symbol-Pfade im echten Client (siehe `docs/api-compatibility.md`, Checkliste 20–29); Darstellung; luacheck nicht ausgeführt.
+
 ## [0.3.2] – 2026-11-16
 
 ### Behoben

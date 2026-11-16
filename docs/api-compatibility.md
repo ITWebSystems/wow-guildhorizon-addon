@@ -77,6 +77,24 @@ Alles unten ist im Addon **implementiert und mit Mock-Tests (Lua 5.1/LuaJIT/5.5)
 
 Offene Fragen, die der Praxistest klärt: Liefert `UnitName("player")` den vollen Namen „Vorname Nachname“ (sonst nimmt das Addon den Namen aus dem Roster per GUID)? Was liefert `GetRealmName()` bei nur einem Realm? Wird `GUILD_ROSTER_UPDATE` nach der Anfrage gefeuert? Mit `/gh probe` zeigt das Addon Existenz der APIs und die akzeptierten Events direkt im Chat.
 
+## Addon 0.4.0: Gildenruhm (alles UNVERIFIED im Client, per Mock getestet)
+
+Jeder Punkt ist per `pcall`/Existenzprüfung abgesichert; fehlt eine API, zählt nur die betroffene Metrik nicht. Im Fenster (Reiter „Info“) und mit `/gh probe` zeigt das Addon, was im Client vorhanden ist.
+
+| Metrik / Funktion | Verwendet | Status | Wirkung bei Fehlen |
+| --- | --- | --- | --- |
+| Monster zählen | Event `COMBAT_LOG_EVENT_UNFILTERED` (nur registriert, solange das Addon aktiv ist), `CombatLogGetCurrentEventInfo()` → Unterereignis `PARTY_KILL`, Quelle = eigene GUID, Ziel beginnt mit `Creature-` | **nein** | „Monster“-Zähler bleibt 0 |
+| Gold besitzen / sammeln | `GetMoney()`, Event `PLAYER_MONEY` (nur Zunahmen werden addiert) | **nein** | Gold-Zähler bleiben 0 |
+| Levelaufstieg, Klasse | Event `PLAYER_LEVEL_UP`, `UnitLevel`, `UnitClass` | **nein** | Klassenerfolg zählt nur über Stufe beim Snapshot |
+| Gildenbank-Einzahlung | `hooksecurefunc("DepositGuildBankMoney", …)`; gezählt erst, wenn ein `PLAYER_MONEY`-Ereignis die Abnahme bestätigt | **nein** | Einzahlungs-Zähler bleibt 0 |
+| Mitglieder aufnehmen | `hooksecurefunc("GuildInvite"` bzw. `C_GuildInfo.Invite`, …); gezählt, sobald der Name im Roster auftaucht (einmal je Name) | **nein** | Aufnahme-Zähler bleibt 0 |
+| Gilde erkennen | `IsInGuild()`, Event `PLAYER_GUILD_UPDATE`, Prüfung alle 5 s | **nein** | Addon ruht |
+| Klassen-Symbole | Textur `Interface\WorldStateFrame\ICONS-CLASSES` (4×4-Raster) | **nein** | falsche/fehlende Symbole |
+| Erfolgs-Symbole | `Interface\Icons\<Name>` (Namen aus thewowdb.com/icons) | **nein** | grünes/leeres Quadrat; Ersatz `INV_Misc_QuestionMark` |
+| Addon-Nachrichten (für Etappe 2) | `C_ChatInfo.SendAddonMessage`, `RegisterAddonMessagePrefix`, … | **nein** (nur Existenzprüfung, wird noch nicht benutzt) | Sync nicht möglich |
+
+Bekannte Ungenauigkeiten (provisorisch): Jede Goldzunahme zählt, auch Entnahmen aus der Gildenbank oder Post; Kills ohne Todesstoß des Spielers zählen nicht.
+
 ## Linux (Wine/Proton)
 
 Pfade variieren je Setup (Wine-Prefix, Proton `compatdata/<appid>/pfx`, Lutris, nativ). Nicht annehmen; Companion nutzt `--wow-path`/Config + begrenzte Kandidatenliste (Phase 3). Konkrete Pfade des Nutzers: **offen** (Spec §17.5).

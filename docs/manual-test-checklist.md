@@ -35,5 +35,19 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 15 | Gilde verlassen/ohne Gilde testen (falls möglich) | kein Fehler, kein Roster | |
 | 16 | Abmelden, erneut einloggen | neue Revision, kein altes Roster | |
 
+## Zusatz 0.4.0: Gildenruhm und neue Oberfläche
+| # | Schritt | Erwartung | Ergebnis |
+| --- | --- | --- | --- |
+| 20 | Charakter **ohne Gilde** einloggen, `/gh status`, `/gh scan` | „Keine Gilde – Addon ruht“; Datei bekommt **keinen** neuen Snapshot | |
+| 21 | Mit Gildencharakter: `/gh` → Reiter Übersicht, Gildenruhm, Einstellungen, Info | alle vier Reiter, Symbole sichtbar (kein grünes Quadrat) | |
+| 22 | Reiter „Info“ | Verfügbarkeit Kampflog / Einzahlung / Einladung / Addon-Nachrichten; **Foto/Text notieren** | |
+| 23 | 10 Monster erlegen, `/gh status` | „Monster“ steigt um 10 | |
+| 24 | Gold erhalten (z. B. Quest), Gold ausgeben | „Gold gesammelt“ steigt nur bei Zunahme; Besitz-Erfolge nach Stand | |
+| 25 | Gildenbank: Gold einzahlen | „Einzahlungen“ steigt um den Betrag | |
+| 26 | Jemanden einladen, der annimmt (nach Roster-Update, ggf. `/gh scan`) | „Aufnahmen“ +1 | |
+| 27 | Levelaufstieg | Level wird übernommen; Klassenübersicht | |
+| 28 | Einstellungen: Schalter umlegen, `/reload`, wieder öffnen | Zustand bleibt | |
+| 29 | Chat-Meldung bei neu freigeschaltetem Erfolg | Zeile „Erfolg freigeschaltet: …“ | |
+
 ## Rückmeldung
 Bitte die Ausgabe von `/gh probe`, die Ergebnisse von 4/5 und die Datei (Namen/Notizen gerne anonymisiert) als `tests/fixtures/real-*.lua` (wird nicht committet, `.gitignore`) bereitstellen – damit werden Parser, Vertrag und die Tabelle „geprüft“ abgeglichen.

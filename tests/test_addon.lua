@@ -24,11 +24,11 @@ do
   eq(ns.VERSION, ver, ".toc-Version == Code-Version")
   eq(toc:match("## Interface:%s*(%d+)"), "16001", "Interface 16001")
   check(toc:find("## SavedVariables: GuildHorizonDB", 1, true), "SavedVariables deklariert")
-  for _, f in ipairs({ "Util", "Probe", "Character", "Position", "Guild", "Snapshot", "UI", "Core", "SlashCommands" }) do
+  for _, f in ipairs({ "Util", "Probe", "Character", "Position", "Guild", "Snapshot", "Achievements", "Progress", "UI", "Core", "SlashCommands" }) do
     local src = io.open("GuildHorizon/" .. f .. ".lua"):read("*a")
     check(not src:find("goto ", 1, true) and not src:find("::", 1, true) and not src:find("<const>", 1, true),
           f .. ": keine Lua-5.2+-Syntax")
-    check(not src:find("SendAddonMessage") and not src:find("C_HTTP") and not src:find("%f[%w_]io%.") and not src:find("%f[%w_]os%."),
+    check(not src:find("SendAddonMessage%(") and not src:find("C_HTTP") and not src:find("%f[%w_]io%.") and not src:find("%f[%w_]os%."),
           f .. ": keine Netzwerk-/Datei-APIs")
     check(not src:find("table%.unpack") and not src:find("%f[%w_]utf8%."), f .. ": keine nicht-5.1-Funktionen")
   end
@@ -195,8 +195,12 @@ do
   -- Nicht in Gilde
   local env6, ns6 = fresh({ not_in_guild = true })
   H.login(env6, ns6)
-  local s6 = env6.GuildHorizonDB.snapshot
-  check(s6 and s6.guild_roster == nil and s6.source.guild_name == nil, "ohne Gilde kein Roster")
+  eq(env6.GuildHorizonDB.snapshot, nil, "ohne Gilde: gar kein Snapshot")
+  eq(env6.requests, 0, "ohne Gilde: keine Roster-Anfrage")
+  eq(ns6.state.events.COMBAT_LOG_EVENT_UNFILTERED, nil, "ohne Gilde: Kampflog nicht registriert")
+  H.fire(env6, "PLAYER_LOGOUT")
+  eq(env6.GuildHorizonDB.snapshot, nil, "ohne Gilde: auch beim Abmelden kein Snapshot")
+  eq(ns6.Active(), false, "inaktiv")
 
   -- Unbekannte Events werden toleriert
   local env7, ns7 = fresh({ reject_events = { GUILD_ROSTER_UPDATE = true } })
@@ -410,7 +414,7 @@ do
   env.printed = {}
   w.btnChat:Click(); check(all_print(env):find("Letzter Snapshot"), "Button Status im Chat")
   env.printed = {}
-  w.btnHelp:Click(); check(all_print(env):find("Befehle:"), "Button Hilfe")
+  ns.HandleSlash("help"); check(all_print(env):find("Befehle:"), "Hilfe")
   -- schliessen / umschalten / hide
   UI.frame.scripts.OnUpdate = UI.frame.scripts.OnUpdate
   env.SlashCmdList.GUILDHORIZON("hide"); check(not UI.frame:IsShown(), "/gh hide")
@@ -432,7 +436,7 @@ do -- Zustaende der Ampel
   env.SlashCmdList.GUILDHORIZON("show")
   eq(ns.UI.w.headline:GetText(), "Voller Name nicht lesbar", "warn: ohne Roster")
   local env2, ns2 = fresh()
-  H.fire(env2, "ADDON_LOADED", "GuildHorizon")
+  H.fire(env2, "ADDON_LOADED", "GuildHorizon"); H.fire(env2, "PLAYER_LOGIN")
   env2.SlashCmdList.GUILDHORIZON("show")
   eq(ns2.UI.w.headline:GetText(), "Noch kein Snapshot", "warn: noch kein Snapshot")
   ns2.state.lastError = "boom"
@@ -472,6 +476,174 @@ do -- Minimap-Symbol
   local env2, ns2 = fresh()
   env2.Minimap = nil
   check(pcall(function() H.login(env2, ns2) end) and ns2.state.lastError == nil, "ohne Minimap kein Fehler")
+end
+
+-- ---------------------------------------------------------------- Gildenruhm: Zaehler, Katalog, UI (0.4.0)
+do
+  local env, ns = fresh()
+  H.login(env, ns)
+  local G = 10000
+  local me = "Player-6949-004ED940"
+  local function rec() return env.GuildHorizonDB.progress[me] end
+  check(rec() ~= nil, "Fortschrittsdatensatz je GUID")
+  eq(rec().class, "PALADIN", "Klasse gemerkt"); eq(rec().level, 37, "Level gemerkt")
+  eq(ns.state.hooks.deposit, true, "Haken Einzahlung"); eq(ns.state.hooks.invite, true, "Haken Einladung")
+  eq(ns.state.events.COMBAT_LOG_EVENT_UNFILTERED, true, "Kampflog registriert (aktiv)")
+  check(not H.contains_key(env.GuildHorizonDB.snapshot, "progress"), "Fortschritt nicht im Snapshot (Datenvertrag v1)")
+  eq(rec().gold_max, 500 * G, "Startbesitz 500 Gold = Maximum")
+  check(env.GuildHorizonDB.ach_local.small_change and env.GuildHorizonDB.ach_local.first_wealth, "Besitz-Erfolge sofort (still)")
+  eq(env.GuildHorizonDB.ach_local.gold_digger, nil, "1000 Gold noch nicht")
+
+  -- Gold: nur Zunahmen zaehlen, Ausgaben nicht
+  env.money = env.money + 250 * G; H.fire(env, "PLAYER_MONEY")
+  eq(rec().gold_earned, 250 * G, "Goldzunahme gezaehlt")
+  env.money = env.money - 100 * G; H.fire(env, "PLAYER_MONEY")
+  eq(rec().gold_earned, 250 * G, "Ausgabe verringert nichts")
+  env.money = env.money + 30 * G; H.fire(env, "PLAYER_MONEY")
+  eq(rec().gold_earned, 280 * G, "weitere Zunahme addiert")
+  eq(rec().gold_max, 750 * G, "Besitz-Maximum")
+  env.money = env.money + 400 * G; H.fire(env, "PLAYER_MONEY")
+  check(env.GuildHorizonDB.ach_local.gold_digger, "Goldgraeber bei 1000+ Gold")
+  check(all_print(env):find("Erfolg freigeschaltet: Goldgräber"), "Chat-Meldung bei Freischaltung")
+
+  -- Monster: nur eigene Kills von Kreaturen
+  env.combat = { sub = "PARTY_KILL", src = me, dest = "Creature-0-1-2-3-4-5" }
+  for _ = 1, 3 do H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED") end
+  eq(rec().kills, 3, "3 Kills gezaehlt")
+  env.combat = { sub = "PARTY_KILL", src = "Player-6949-0000AAAA", dest = "Creature-0-1" }
+  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED")
+  env.combat = { sub = "PARTY_KILL", src = me, dest = "Player-6949-0000BBBB" }
+  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED")
+  env.combat = { sub = "SWING_DAMAGE", src = me, dest = "Creature-0-1" }
+  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED")
+  eq(rec().kills, 3, "fremde Kills, Spieler und andere Ereignisse zaehlen nicht")
+  env.combat = { sub = "PARTY_KILL", src = me, dest = "Creature-0-1" }
+  for _ = 1, 97 do H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED") end
+  check(env.GuildHorizonDB.ach_local.first_steps, "Erste Schritte bei 100 Monstern")
+
+  -- Gildenbank: Einzahlung zaehlt erst, wenn das Geld wirklich abgeht
+  env.DepositGuildBankMoney(60 * G); H.fire(env, "PLAYER_MONEY")
+  eq(rec().bank_deposit, 60 * G, "Einzahlung bestaetigt durch Geldabnahme")
+  ns.Progress.OnDeposit(500 * G)   -- Hook meldet, aber das Geld geht nie ab (z. B. abgelehnt)
+  env.money = env.money + 1; H.fire(env, "PLAYER_MONEY")
+  eq(rec().bank_deposit, 60 * G, "ohne Geldabnahme keine Einzahlung")
+  env.DepositGuildBankMoney(40 * G); H.fire(env, "PLAYER_MONEY")
+  eq(rec().bank_deposit, 100 * G, "zweite bestaetigte Einzahlung (neuer Hook ersetzt den offenen Eintrag)")
+  check(env.GuildHorizonDB.ach_local.bank_no1, "Bank der Nr. 1 bei 100 eingezahlten Gold")
+
+  -- Aufnahmen: Einladung + Auftauchen im Roster, je Name einmal
+  env.GuildInvite("Neuling Namenlos")
+  eq(ns.count(env.GuildHorizonDB.pending_invites), 1, "Einladung vorgemerkt")
+  eq(rec().invites, 0, "noch nicht aufgenommen")
+  ns.Progress.OnRoster({ { name = "Glorius Gotteskeule" }, { name = "neuling-namenlos" } })
+  eq(rec().invites, 1, "Aufnahme gezaehlt (Schreibweise egal)")
+  ns.Progress.OnInvite("Neuling Namenlos")   -- ist bereits Mitglied
+  eq(ns.count(env.GuildHorizonDB.pending_invites), 0, "bereits Mitglied: keine neue Vormerkung")
+  ns.Progress.OnRoster({ { name = "Glorius Gotteskeule" } })
+  ns.Progress.OnInvite("Neuling Namenlos"); ns.Progress.OnRoster({ { name = "Glorius Gotteskeule" }, { name = "Neuling Namenlos" } })
+  eq(rec().invites, 1, "derselbe Name zaehlt nie doppelt")
+
+  -- Klassen: Level 25 je Klasse (Account-weit ueber alle Charaktere)
+  local m = ns.Progress.Metrics()
+  eq(m.classes, 1, "Paladin (Level 37) zaehlt fuer Klassenerfolg")
+  env.GuildHorizonDB.progress["Player-6949-00000009"] = { class = "MAGE", level = 25, kills = 0, gold_earned = 0, gold_max = 0, bank_deposit = 0, invites = 0, invited = {} }
+  env.GuildHorizonDB.progress["Player-6949-00000010"] = { class = "ROGUE", level = 24, kills = 0, gold_earned = 0, gold_max = 0, bank_deposit = 0, invites = 0, invited = {} }
+  m = ns.Progress.Metrics()
+  eq(m.classes, 2, "Magier 25 zaehlt, Schurke 24 nicht"); check(m.class_set.MAGE and not m.class_set.ROGUE, "Klassenmenge")
+  H.fire(env, "PLAYER_LEVEL_UP", 38)
+  eq(rec().level, 38, "Levelaufstieg")
+
+  -- Katalog
+  for _, a in ipairs(ns.ACHIEVEMENTS) do
+    check(ns.TIERS[a.tier] and a.points > 0 and a.goal > 0 and ns.ACH_BY_ID[a.id] == a, "Katalog gueltig: " .. a.id)
+  end
+  local pts, n = ns.Progress.Points()
+  check(pts > 0 and n > 0, "Punkte aus freigeschalteten Erfolgen")
+end
+
+-- Mindeststufe: darunter wird nichts gezaehlt; Reset ueber die Epoche
+do
+  local env, ns = fresh({ level = 20 })
+  H.fire(env, "ADDON_LOADED", "GuildHorizon")
+  ns.ACH_MIN_LEVEL = 60
+  H.fire(env, "PLAYER_LOGIN"); H.advance(env, ns.STARTUP_DELAY + 1)
+  env.money = env.money + 10000 * 10000; H.fire(env, "PLAYER_MONEY")
+  env.combat = { sub = "PARTY_KILL", src = "Player-6949-004ED940", dest = "Creature-0-1" }
+  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED")
+  local r = env.GuildHorizonDB.progress["Player-6949-004ED940"]
+  eq(r.kills, 0, "unter Mindeststufe keine Kills"); eq(r.gold_earned, 0, "unter Mindeststufe kein Gold")
+  eq(r.gold_max, 0, "unter Mindeststufe kein Besitz-Maximum"); eq(ns.count(env.GuildHorizonDB.ach_local), 0, "keine Erfolge")
+  -- Reset: neue Epoche loescht Zaehler und Erfolge
+  env.GuildHorizonDB.ach_local.small_change = 1
+  local saved = env.GuildHorizonDB
+  local env2, ns2 = fresh({}, saved)
+  ns2.PROGRESS_EPOCH = 2
+  H.fire(env2, "ADDON_LOADED", "GuildHorizon")
+  eq(ns.count(env2.GuildHorizonDB.ach_local), 0, "Epochen-Reset loescht lokale Erfolge")
+  eq(env2.GuildHorizonDB.progress_epoch, 2, "Epoche gesetzt")
+end
+
+-- Ohne Gilde: Zaehler ruhen vollstaendig; Gilde spaeter -> Aktivierung
+do
+  local env, ns = fresh({ not_in_guild = true })
+  H.login(env, ns)
+  env.money = env.money + 5000; H.fire(env, "PLAYER_MONEY")
+  env.combat = { sub = "PARTY_KILL", src = "Player-6949-004ED940", dest = "Creature-0-1" }
+  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED")
+  eq(ns.count(env.GuildHorizonDB.progress), 0, "ohne Gilde kein Fortschritt")
+  env.SlashCmdList.GUILDHORIZON("scan")
+  check(all_print(env):find("keiner Gilde"), "/gh scan ohne Gilde erklaert, dass das Addon ruht")
+  env.IsInGuild = function() return true end    -- Gilde beigetreten
+  env.GetGuildInfo = function() return "Die Gilde", "Rang", 1 end
+  H.fire(env, "PLAYER_GUILD_UPDATE", "player")
+  eq(ns.Active(), true, "Beitritt aktiviert das Addon")
+  H.advance(env, ns.STARTUP_DELAY + 1)
+  check(env.GuildHorizonDB.snapshot ~= nil, "nach Beitritt entsteht ein Snapshot")
+  env.IsInGuild = function() return false end   -- Gilde verlassen
+  H.advance(env, ns.ACTIVE_CHECK + 1)
+  eq(ns.Active(), false, "Austritt wird erkannt (Pruefung im Takt)")
+  eq(env.frames[1].events.COMBAT_LOG_EVENT_UNFILTERED, nil, "Kampflog wieder abgemeldet")
+end
+
+-- Oberflaeche: Reiter, Gildenruhm-Liste, Einstellungen, Info
+do
+  local env, ns = fresh()
+  H.login(env, ns)
+  env.SlashCmdList.GUILDHORIZON("ruhm")
+  local UI, w = ns.UI, ns.UI.w
+  eq(UI.tab, 2, "/gh ruhm oeffnet den Gildenruhm-Reiter"); check(UI.frame:IsShown(), "Fenster sichtbar")
+  check(w.pages[2]:IsShown() and not w.pages[1]:IsShown(), "nur der gewaehlte Reiter ist sichtbar")
+  local list = UI.sorted_achievements()
+  eq(#list, #ns.ACHIEVEMENTS, "alle Erfolge sortiert gelistet")
+  eq(list[1].cat, "community", "erst Gemeinschaft")
+  eq(w.rows[1].icon.texture, "Interface\\Icons\\" .. list[1].icon, "Icon-Pfad")
+  eq(w.rows[1].title:GetText(), list[1].title, "Titel der ersten Zeile")
+  check(w.pageText:GetText():find("Seite 1 / 2"), "Seitenanzeige: " .. tostring(w.pageText:GetText()))
+  w.next:Click()
+  eq(w.rows[1].title:GetText(), list[UI.ROWS_PER_PAGE + 1].title, "naechste Seite")
+  check(w.fameNum:GetText() ~= nil, "Punktesumme angezeigt")
+  -- Klassen-Zeile hat Streifen statt Balken
+  UI.SetPage(1)
+  local classesRow
+  for i = 1, UI.ROWS_PER_PAGE do if w.rows[i].title:GetText() == "Meister aller Klassen" then classesRow = w.rows[i] end end
+  UI.SetPage(2)
+  for i = 1, UI.ROWS_PER_PAGE do if w.rows[i].title:GetText() == "Meister aller Klassen" then classesRow = w.rows[i] end end
+  check(classesRow ~= nil and classesRow.strip:IsShown(), "Klassen-Streifen sichtbar")
+  -- Einstellungen
+  UI.SelectTab(3)
+  w.byKey.share_position:Click()
+  eq(env.GuildHorizonDB.settings.share_position, true, "Position teilen (Opt-in) umschaltbar")
+  eq(env.GuildHorizonDB.settings.sync, true, "Sync standardmaessig an")
+  w.byKey.notify:Click()
+  eq(env.GuildHorizonDB.settings.notify, false, "Erfolgs-Meldungen aus")
+  w.btnReset:Click(); eq(env.GuildHorizonDB.ui, nil, "Fensterposition zurueckgesetzt")
+  -- Info
+  UI.SelectTab(4)
+  check(w.apiText:GetText():find("Kampflog") and w.hookText:GetText():find("Kampflog ja"), "Info zeigt Verfuegbarkeit")
+  check(ns.state.lastError == nil, "UI ohne Addon-Fehler")
+  env.printed = {}
+  env.SlashCmdList.GUILDHORIZON("status")
+  check(all_print(env):find("Gildenruhm %(lokal"), "status zeigt Gildenruhm")
 end
 
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))

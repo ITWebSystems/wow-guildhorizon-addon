@@ -1,10 +1,13 @@
--- Layout-Dump der Ingame-GUI (Mock) als JSON fuer tests/render_ui.py:  lua5.1 tests/dump_ui.lua > ui.json
+-- Layout-Dump der Ingame-GUI (Mock) als JSON fuer tests/render_ui.py:  TAB=1..4 lua5.1 tests/dump_ui.lua > ui.json
 package.path = "./tests/?.lua;" .. package.path
 local H = require("harness")
 local env = H.new_env({ members = { H.roster_row("Glorius Gotteskeule") } })
 local ns = H.load_addon(env, ".")
 H.login(env, ns)
 env.SlashCmdList.GUILDHORIZON("show")
+local tab = tonumber(os.getenv("TAB") or "1")
+if tab > 1 then ns.UI.SelectTab(tab) end
+ns.UI.Refresh()
 local ids, list = {}, {}
 for i, w in ipairs(env.widgets) do ids[w] = i end
 local function q(s) return '"' .. tostring(s):gsub('\\', '\\\\'):gsub('"', '\\"'):gsub("\n", "\\n") .. '"' end

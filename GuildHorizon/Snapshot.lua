@@ -49,6 +49,7 @@ function ns.BuildSnapshot(now)
 end
 
 function ns.Commit(reason)
+  if not ns.state.active then return false, "keine-gilde" end
   -- Beim Abmelden (und bei fehlgeschlagenem Roster-Lesen) mit veraltetem Roster NICHT neu schreiben: der Snapshot waere sonst ohne Roster, waehrend der
   -- vorhandene (mit Roster, ehrlicher captured_at) besser ist. Der Companion laedt dann diesen hoch.
   if (reason == "logout" or reason == "roster") and ns.state.roster and ns.now() - ns.state.roster.at > ns.ROSTER_MAX_AGE then
@@ -73,5 +74,6 @@ function ns.Commit(reason)
   ns.state.lastCommitAt = snap.captured_at
   ns.state.lastCommitReason = reason
   ns.state.lastCommitError = nil
+  if ns.Progress then pcall(ns.Progress.Touch) end
   return true
 end
