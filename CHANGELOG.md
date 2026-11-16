@@ -2,6 +2,16 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.3.1] – 2026-11-16
+
+### Behoben
+- **Snapshot ohne Nachnamen und Roster nach dem Abmelden:** Beim Abmelden (`PLAYER_LOGOUT`) wurde der Snapshot neu gebaut. War das Roster älter als 5 Minuten, fiel es weg, und der Name kam nur noch aus `UnitName` („Mila“ statt „Mila Kuhhnis“). Die Datei, die WoW beim Abmelden schreibt, enthielt dann einen Snapshot ohne Roster mit unvollständigem Namen; erst `/reload` (frisches Roster) schrieb alles korrekt. Jetzt:
+  - Der volle Name wird einmal aus dem Roster gelernt (je GUID) und gemerkt; er fällt nie wieder auf `UnitName` zurück.
+  - Bei Abmelden und fehlgeschlagenem Roster-Lesen wird ein vorhandener Snapshot **mit** Roster nicht überschrieben (`captured_at` bleibt ehrlich alt). Ein veraltetes Roster wird weiterhin nie als frisch exportiert.
+
+### Tests
+- `tests/test_addon.lua`: 182 Prüfungen bestanden (Lua 5.1, LuaJIT, Lua 5.5). **Nicht verifiziert:** Verhalten im echten Client (Ursache aus dem Code und der beobachteten Datei abgeleitet); luacheck nicht ausgeführt.
+
 ## [0.3.0] – 2026-11-15 (Ingame-GUI)
 
 ### Hinzugefügt

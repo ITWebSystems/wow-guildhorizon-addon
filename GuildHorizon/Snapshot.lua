@@ -19,11 +19,15 @@ function ns.BuildSnapshot(now)
   if inGuild ~= false and roster and (now - roster.at) <= ns.ROSTER_MAX_AGE then entries = roster.entries end
 
   -- Eigener Name: das Roster liefert den VOLLEN Namen ("Vorname Nachname"); UnitName kann kuerzer sein (unverified).
+  -- Der volle Name wird gemerkt (je GUID), damit er auch ohne frisches Roster (z. B. beim Abmelden) nicht auf
+  -- den kuerzeren UnitName zurueckfaellt.
+  local S = ns.state
   if entries and char.guid then
     for _, e in ipairs(entries) do
-      if e.guid == char.guid then char.name = e.name break end
+      if e.guid == char.guid then S.fullName = { guid = char.guid, name = e.name } break end
     end
   end
+  if S.fullName and char.guid and S.fullName.guid == char.guid then char.name = S.fullName.name end
   if not char.name then return nil, "charakter-unbekannt" end
 
   local snap = {
@@ -42,6 +46,12 @@ function ns.BuildSnapshot(now)
 end
 
 function ns.Commit(reason)
+  -- Beim Abmelden (und bei fehlgeschlagenem Roster-Lesen) mit veraltetem Roster NICHT neu schreiben: der Snapshot waere sonst ohne Roster, waehrend der
+  -- vorhandene (mit Roster, ehrlicher captured_at) besser ist. Der Companion laedt dann diesen hoch.
+  if (reason == "logout" or reason == "roster") and ns.state.roster and ns.now() - ns.state.roster.at > ns.ROSTER_MAX_AGE then
+    local cur = GuildHorizonDB and GuildHorizonDB.snapshot
+    if type(cur) == "table" and cur.guild_roster then return false, "roster-veraltet" end
+  end
   local snap, why = ns.BuildSnapshot()
   if not snap then
     ns.state.lastCommitError = why

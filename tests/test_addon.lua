@@ -113,8 +113,20 @@ do
   check(env.GuildHorizonDB.snapshot.guild_roster ~= nil, "Roster da")
   env.GetGuildRosterInfo = nil; env.GetNumGuildMembers = nil   -- spaetere Abfragen schlagen fehl
   H.advance(env, 400)
+  local before = env.GuildHorizonDB.snapshot
+  local rev, at = before.revision, before.captured_at
+  H.advance(env, 100)
+  H.fire(env, "PLAYER_LOGOUT")
+  local after = env.GuildHorizonDB.snapshot
+  eq(after.revision, rev, "Logout mit altem Roster ueberschreibt den guten Snapshot nicht")
+  eq(after.captured_at, at, "captured_at bleibt ehrlich (alt)")
+  check(after.guild_roster ~= nil, "Roster des guten Snapshots bleibt erhalten")
+  eq(after.source.character_name, "Glorius Gotteskeule", "voller Name bleibt")
+  -- ohne vorhandenen Snapshot mit Roster: neuer Snapshot, aber veraltetes Roster wird NICHT als frisch exportiert
+  env.GuildHorizonDB.snapshot.guild_roster = nil
   H.fire(env, "PLAYER_LOGOUT")
   eq(env.GuildHorizonDB.snapshot.guild_roster, nil, "Roster aelter als 5 Min. wird NICHT als frisch exportiert")
+  eq(env.GuildHorizonDB.snapshot.source.character_name, "Glorius Gotteskeule", "voller Name ohne Roster aus Merker")
 end
 
 -- ---------------------------------------------------------------- Datenschutz
