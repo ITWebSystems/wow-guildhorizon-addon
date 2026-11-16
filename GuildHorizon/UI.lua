@@ -110,6 +110,9 @@ function UI.ComputeStatus()
   if type(db) ~= "table" then return "error", "Nicht geladen", "Das Addon hat noch keine Daten angelegt." end
   if ns.state.lastError then return "error", "Fehler im Addon", tostring(ns.state.lastError) end
   local s = db.snapshot
+  if ns.state.lastCommitError == "name-unvollstaendig" then
+    return "warn", "Voller Name nicht lesbar", "Das Gilden-Roster liefert den Namen nicht – ohne ihn wird nichts gespeichert. „Jetzt scannen“ versucht es erneut."
+  end
   if not s then return "warn", "Noch kein Snapshot", "Er entsteht ca. " .. ns.STARTUP_DELAY .. " s nach dem Login oder mit „Jetzt scannen“." end
   local age = ns.now() - (s.captured_at or 0)
   if not s.guild_roster then

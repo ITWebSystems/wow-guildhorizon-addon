@@ -29,6 +29,9 @@ function ns.BuildSnapshot(now)
   end
   if S.fullName and char.guid and S.fullName.guid == char.guid then char.name = S.fullName.name end
   if not char.name then return nil, "charakter-unbekannt" end
+  -- In einer Gilde gilt der Name erst als vollstaendig, wenn er aus dem Roster stammt. Ein Snapshot mit dem
+  -- kuerzeren UnitName wuerde beim Hochladen einen falschen (doppelten) Charakter anlegen.
+  if inGuild == true and not (S.fullName and S.fullName.guid == char.guid) then return nil, "name-unvollstaendig" end
 
   local snap = {
     captured_at = now,
@@ -51,6 +54,12 @@ function ns.Commit(reason)
   if (reason == "logout" or reason == "roster") and ns.state.roster and ns.now() - ns.state.roster.at > ns.ROSTER_MAX_AGE then
     local cur = GuildHorizonDB and GuildHorizonDB.snapshot
     if type(cur) == "table" and cur.guild_roster then return false, "roster-veraltet" end
+  end
+  -- Beim Abmelden das Roster noch einmal aus dem Client-Cache lesen (keine Serveranfrage noetig); so entsteht
+  -- auch in kurzen Sitzungen ein Snapshot mit vollem Namen.
+  if reason == "logout" and ns.state.roster == nil then
+    local entries = ns.CollectRoster()
+    if entries then ns.state.roster = { entries = entries, at = ns.now() } end
   end
   local snap, why = ns.BuildSnapshot()
   if not snap then

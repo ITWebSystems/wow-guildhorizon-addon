@@ -6,7 +6,7 @@
 
 Repo `wow-stonefield-addon` (Repo-Name wird später umgestellt). WoW-Addon `GuildHorizon` für World of Warcraft: Forever (Interface 16001 / Client 1.60.1). Lua 5.1, **kein Netzwerkzugriff**: Das Addon sammelt Daten in der SavedVariable `GuildHorizonDB`; der [Companion](https://github.com/ITWebSystems/wow-stonefield-companion) liest die Datei und lädt sie zur [API](https://github.com/ITWebSystems/wow-stonefield-api) hoch.
 
-**Version:** 0.3.1 (Phase 4; Abmelden schreibt keinen Snapshot ohne Roster/Nachnamen mehr). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
+**Version:** 0.3.2 (Phase 4; Gildenmitglieder werden nie mit unvollständigem Namen gespeichert). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
 
 ## Was es sammelt
 - eigener Charakter: Name, Klasse (Token), Level, Fraktion, GUID
@@ -49,5 +49,6 @@ Mock-Umgebung (`tests/harness.lua`, inkl. Fake-Widgets für die GUI) prüft u. a
 ## Kompatibilität
 | Addon | Datenvertrag | `db_version` | Companion | API |
 | --- | --- | --- | --- | --- |
+| 0.3.2 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.3.1 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.3.0 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |

@@ -106,6 +106,20 @@ do
   eq(env.GuildHorizonDB.snapshot.character.name, "Glorius Gotteskeule", "Charaktername ersetzt")
 end
 
+-- ---------------------------------------------------------------- Kurze Sitzung: Abmelden ohne je ein Roster-Event
+do
+  local env, ns = fresh({ unit_name = "Glorius" })
+  H.fire(env, "ADDON_LOADED", "GuildHorizon"); H.fire(env, "PLAYER_LOGIN")
+  H.fire(env, "PLAYER_LOGOUT")   -- vor Startverzoegerung und Roster-Event
+  local s = env.GuildHorizonDB.snapshot
+  check(s ~= nil and s.source.character_name == "Glorius Gotteskeule", "Logout liest Roster aus dem Cache: voller Name")
+  -- Roster nicht lesbar: lieber kein Snapshot als einer mit unvollstaendigem Namen
+  local env2 = fresh({ unit_name = "Glorius" })
+  env2.GetGuildRosterInfo = nil
+  H.fire(env2, "ADDON_LOADED", "GuildHorizon"); H.fire(env2, "PLAYER_LOGIN"); H.fire(env2, "PLAYER_LOGOUT")
+  eq(env2.GuildHorizonDB.snapshot, nil, "Gildenmitglied ohne vollen Namen: kein Snapshot")
+end
+
 -- ---------------------------------------------------------------- Roster-Alterung
 do
   local env, ns = fresh()
@@ -161,7 +175,8 @@ do
   local env2, ns2 = fresh({ roster_error = true, map_error = true })
   check(pcall(function() H.login(env2, ns2) end), "kein Absturz bei API-Fehlern")
   local s = env2.GuildHorizonDB.snapshot
-  check(s ~= nil and s.guild_roster == nil and s.position == nil, "Snapshot ohne Roster/Position bei Fehlern")
+  eq(s, nil, "Gildenmitglied ohne lesbares Roster: kein Snapshot mit unvollstaendigem Namen")
+  eq(ns2.state.lastCommitError, "name-unvollstaendig", "Grund vermerkt")
 
   -- Instanz: keine Map
   local env3, ns3 = fresh({ map_id = false })
@@ -229,8 +244,8 @@ do
   eq(ns.trunc("abc", 10), "abc", "kurz bleibt")
 
   -- Roster-Limit 1000
-  local many = {}
-  for i = 1, 1200 do many[i] = H.roster_row("Spieler " .. i, { guid = "Player-6949-" .. string.format("%08X", i) }) end
+  local many = { H.roster_row("Glorius Gotteskeule", { guid = "Player-6949-004ED940" }) }
+  for i = 2, 1200 do many[i] = H.roster_row("Spieler " .. i, { guid = "Player-6949-" .. string.format("%08X", i) }) end
   local env2, ns2 = fresh({ members = many })
   H.login(env2, ns2)
   eq(#env2.GuildHorizonDB.snapshot.guild_roster, 1000, "Roster auf 1000 begrenzt")
@@ -415,7 +430,7 @@ do -- Zustaende der Ampel
   local env, ns = fresh({ no_roster = true })
   H.login(env, ns)
   env.SlashCmdList.GUILDHORIZON("show")
-  eq(ns.UI.w.headline:GetText(), "Snapshot ohne Gilden-Roster", "warn: ohne Roster")
+  eq(ns.UI.w.headline:GetText(), "Voller Name nicht lesbar", "warn: ohne Roster")
   local env2, ns2 = fresh()
   H.fire(env2, "ADDON_LOADED", "GuildHorizon")
   env2.SlashCmdList.GUILDHORIZON("show")

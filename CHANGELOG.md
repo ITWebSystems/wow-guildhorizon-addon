@@ -2,6 +2,16 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.3.2] – 2026-11-16
+
+### Behoben
+- Praxistest zu 0.3.1: Nach einer kurzen Sitzung (Einloggen, Abmelden ohne Roster-Event) stand wieder „Glorius“ statt „Glorius Gotteskeule“ in der Datei. Jetzt liest das Addon das Roster beim Abmelden einmal aus dem Client-Cache (ohne Serveranfrage).
+- **Gildenmitglieder werden nur noch mit dem vollen Namen aus dem Roster gespeichert.** Lässt sich der Name nicht bestimmen, entsteht kein Snapshot (Grund `name-unvollstaendig`, in der Ampel „Voller Name nicht lesbar“), statt einen falschen Charakter hochzuladen.
+- Nicht in einer Gilde: unverändert `UnitName` (der Nachname ist dort ohne Roster **nicht** ermittelbar; offen, siehe unten).
+
+### Tests
+- `tests/test_addon.lua`: 185 Prüfungen (Lua 5.1, LuaJIT, 5.5); zwei Tests an die neue Regel angepasst. **Nicht verifiziert:** echter Client; luacheck nicht ausgeführt.
+
 ## [0.3.1] – 2026-11-16
 
 ### Behoben
