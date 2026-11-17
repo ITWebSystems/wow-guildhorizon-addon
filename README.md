@@ -6,7 +6,7 @@
 
 Repo `wow-stonefield-addon` (Repo-Name wird später umgestellt). WoW-Addon `GuildHorizon` für World of Warcraft: Forever (Interface 16001 / Client 1.60.1). Lua 5.1, **kein Netzwerkzugriff**: Das Addon sammelt Daten in der SavedVariable `GuildHorizonDB`; der [Companion](https://github.com/ITWebSystems/wow-stonefield-companion) liest die Datei und lädt sie zur [API](https://github.com/ITWebSystems/wow-stonefield-api) hoch.
 
-**Version:** 0.4.2 (Stonefield-Design, Seitenleiste, Farbschemata; Etappe 1 von 4; Addon ruht ohne Gilde). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
+**Version:** 0.4.3 (Kills über Chat, stufenloser Skalierungsregler, 27 Test-Erfolge; Etappe 1 von 4; Addon ruht ohne Gilde). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
 
 ## Was es sammelt
 - eigener Charakter: Name, Klasse (Token), Level, Fraktion, GUID
@@ -20,7 +20,7 @@ Es gibt immer genau **einen** aktuellen Snapshot (kein Wachstum). Das Roster geh
 Das Addon arbeitet **ausschließlich in einer Gilde**. Ohne Gilde ruht es vollständig: kein Scan, keine Zähler, kein Kampflog, kein Snapshot.
 
 ## Gildenruhm (Erfolge, lokal; seit 0.4.0)
-Provisorischer Katalog (Kategorien: **Gemeinsam** und **Persönlich** mit Unterkategorien wie Gemeinschaft, Klassen, Wirtschaft, Berufsfähigkeit, PvP, Abenteuer) mit Stufen **Leicht · Normal · Schwer · Episch · Legendär** und vorläufigen Punkten (`Achievements.lua`). Das Addon zählt je Charakter Gegner (nur Kills, die **Ruf oder Ehre** geben), gesammeltes Gold (nur Zunahmen), Besitz, bestätigte Gildenbank-Einzahlungen, aufgenommene Mitglieder und Klasse/Level; der Fortschritt liegt in `GuildHorizonDB.progress` (nicht im Snapshot, Datenvertrag v1 bleibt). Die offizielle Wertung und der Gilden-Gesamtstand kommen später vom Server (Etappe 3). Mindeststufe: Testphase 1, zum Final-Release 60 (mit Reset). **Alle zugehörigen APIs sind im Client noch ungeprüft**, siehe [docs/api-compatibility.md](docs/api-compatibility.md).
+Provisorischer Katalog (Kategorien: **Gemeinsam** und **Persönlich** mit Unterkategorien wie Gemeinschaft, Klassen, Wirtschaft, Berufsfähigkeit, PvP, Abenteuer) mit Stufen **Leicht · Normal · Schwer · Episch · Legendär** und vorläufigen Punkten (`Achievements.lua`). Das Addon zählt je Charakter Gegner (Kills werden aus den Chat-Zeilen „Euer Charakter besiegt …“ erkannt; Standard: nur Gegner, die **Ruf oder Ehre** geben – abschaltbar), gesammeltes Gold (nur Zunahmen), Besitz, bestätigte Gildenbank-Einzahlungen, aufgenommene Mitglieder und Klasse/Level; der Fortschritt liegt in `GuildHorizonDB.progress` (nicht im Snapshot, Datenvertrag v1 bleibt). Die offizielle Wertung und der Gilden-Gesamtstand kommen später vom Server (Etappe 3). Mindeststufe: Testphase 1, zum Final-Release 60 (mit Reset). **Alle zugehörigen APIs sind im Client noch ungeprüft**, siehe [docs/api-compatibility.md](docs/api-compatibility.md).
 
 ## Installation
 1. Ordner `GuildHorizon/` nach `<WoW>/_forever_/Interface/AddOns/` kopieren (Linux: im Wine-/Proton-Prefix).
@@ -29,7 +29,7 @@ Provisorischer Katalog (Kategorien: **Gemeinsam** und **Persönlich** mit Unterk
 4. Companion einrichten (GUI oder CLI), der die Datei `…/WTF/Account/<ACCOUNT>/SavedVariables/GuildHorizon.lua` hochlädt.
 
 ## Ingame-Fenster
-`/gh` (oder Klick auf das **Minimap-Symbol**) öffnet das Fenster im Aufbau des „Forever Guide“: **Seitenleiste** (Übersicht, Gildenruhm, Einstellungen, Info – je mit Symbol und Statuszeile, unten die Gildenkarte) und rechts der Inhalt. Im **Gildenruhm** steht zusätzlich der Kategorie-Baum (Gemeinsam/Persönlich mit Unterkategorien) neben der Erfolgsliste mit Symbolen, Fortschrittsbalken und Stufenfarben; Mausrad oder Pfeile blättern. **Einstellungen:** Schalter (Minimap, Erfolgs-Meldungen, Position sammeln, öffentliche Notizen, Position mit Gilden-Addons teilen – Opt-in, Gilden-Sync), Fenstergröße Klein/Normal/Groß und **Farbschema**: Stonefield (Rot, wie die Website), Gold, Allianz, Smaragd, Arkan oder automatisch nach Fraktion. **Info:** Verfügbarkeit der APIs, Kampf-Diagnose, Befehle. Fenster ziehen = verschieben (wird gemerkt), `ESC` schließt.
+`/gh` (oder Klick auf das **Minimap-Symbol**) öffnet das Fenster im Aufbau des „Forever Guide“: **Seitenleiste** (Übersicht, Gildenruhm, Einstellungen, Info – je mit Symbol und Statuszeile, unten die Gildenkarte) und rechts der Inhalt. Im **Gildenruhm** steht zusätzlich der Kategorie-Baum (Gemeinsam/Persönlich mit Unterkategorien) neben der Erfolgsliste mit Symbolen, Fortschrittsbalken und Stufenfarben; Mausrad oder Pfeile blättern. **Einstellungen:** Schalter (Minimap, Erfolgs-Meldungen, Position sammeln, öffentliche Notizen, Position mit Gilden-Addons teilen – Opt-in, Gilden-Sync), stufenloser Regler für die Fenstergröße (60–160 %) und **Farbschema**: Stonefield (Rot, wie die Website), Gold, Allianz, Smaragd, Arkan oder automatisch nach Fraktion. **Info:** Verfügbarkeit der APIs, Kampf-Diagnose, Befehle. Fenster ziehen = verschieben (wird gemerkt), `ESC` schließt.
 Gestaltung: Stil der Website (warmes Schwarz, Rot, Glow-Kante), Schriften **Cinzel** (Überschriften) und **Barlow** (Text) – Latin-Teilmengen unter SIL OFL 1.1, siehe `Media/OFL-Fonts.txt`; abgerundete Flächen aus `Media/round.tga`. Keine Blizzard-Vorlagen, Erzeugung beim ersten Öffnen, fehlergeschützt. **Im echten Client noch nicht gesehen** – Vorschau aus dem Mock: `TAB=2 lua5.1 tests/dump_ui.lua > ui.json && python3 tests/render_ui.py ui.json out.png` (grob: Frame-Ebenen, Rundungen und Glow werden nicht dargestellt).
 
 ## Befehle (`/gh` oder `/guildhorizon`)
@@ -38,6 +38,7 @@ Gestaltung: Stil der Website (warmes Schwarz, Rot, Glow-Kante), Schriften **Cinz
 | `/gh` | Fenster öffnen/schließen (auch `/gh show`, `/gh hide`) |
 | `/gh status` | Zustand: letzter Snapshot, Roster-Anzahl, Position, Datenschutz |
 | `/gh ruhm` | Gildenruhm-Reiter öffnen |
+| `/gh log` | Kill-/Kampfzeilen mit Ereignisnamen im Chat protokollieren (Fehlersuche, 60 Zeilen) |
 | `/gh scan` | Roster anfragen und Snapshot jetzt erstellen (Datei erst nach `/reload`) |
 | `/gh privacy [position\|notes] [on\|off]` | Position / öffentliche Notizen sammeln ein/aus (Standard: an – **gesendet** wird erst, wenn der Companion es erlaubt; dort ist die Position standardmäßig aus) |
 | `/gh minimap [on\|off]` | Minimap-Symbol ein/aus |
@@ -56,6 +57,7 @@ Mock-Umgebung (`tests/harness.lua`, inkl. Fake-Widgets für die GUI) prüft u. a
 ## Kompatibilität
 | Addon | Datenvertrag | `db_version` | Companion | API |
 | --- | --- | --- | --- | --- |
+| 0.4.3 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.2 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.1 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.0 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |

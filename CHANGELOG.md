@@ -2,6 +2,27 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.3] – 2026-11-17 (Kills über Chat, lesbarer, stufenloser Skalierungsregler, mehr Erfolge)
+
+Auslöser: Praxistest mit Chat-Screenshot – die Kampfzeile „Euer Charakter besiegt Salzsteinkristallhaut.“ erscheint im Chat, die Diagnose zeigte aber **0 Kampflog-Ereignisse**; die Schrift war schwer lesbar; Wunsch nach einheitlichen Größen und einem Skalierungsregler statt fester Größen sowie nach weiteren Test-Erfolgen.
+
+### Behoben
+- **Gegner zählen:** `COMBAT_LOG_EVENT_UNFILTERED` liefert im Forever-Client keine Ereignisse (auch `CombatLogGetCurrentEventInfo` fehlt). Kills werden jetzt aus den **Chat-Zeilen** erkannt („Euer Charakter besiegt …“, auch „Ihr habt … getötet“, englisch und die Spiel-Texte `SELFKILLOTHER`). Welches Chat-Ereignis die Zeile liefert, ist unbekannt: das Addon registriert ca. 24 Kandidaten, prüft den Text (Fehler bei geschütztem Text werden verschluckt) und merkt sich das liefernde Ereignis. Der Kampflog-Weg bleibt für andere Clients; dieselbe Meldung über beide Wege zählt einmal.
+- Neue Einstellung **„Nur Gegner mit Ruf oder Ehre zählen“** (Standard an, wie gewünscht). Aus: jeder besiegte Gegner zählt. Ein Gegner ohne Ruf/Ehre (z. B. ein Elementar) zählt mit „an“ bewusst nicht.
+- `/gh log` schreibt die nächsten 60 Kampf-/System-Chatzeilen mit Ereignisnamen in den Chat (zur Fehlersuche); der Info-Reiter zeigt gesehene Kill-Zeilen, gezählte Kills und die häufigsten Chat-Ereignisse.
+- Interner Fehler: Texte wurden über eigene Widget-Felder gemerkt, die es nicht immer gibt; jetzt in Closures.
+
+### Geändert
+- **Lesbarkeit und Einheitsgrößen:** Schriftgrößen auf wenige Stufen vereinheitlicht (Text 13, Hinweise 12, Überschriften 14, Titel 24; nichts mehr unter 12), Text jetzt in **Barlow Medium** (kräftiger) mit erhaltenem Hinting, hellere gedämpfte Farben in allen Farbschemata, größere Abstände und Kartenhöhen (Fenster 1020×660).
+- **Stufenloser Skalierungsregler** statt fester Größen (Einstellungen → Fenstergröße): Regler ziehen oder `-`/`+` (5-%-Schritte), 60–160 %; die Größe wird beim Loslassen gesetzt (sonst springt das Fenster unter dem Zeiger). Gespeichert als `settings.scale`.
+- **Übersicht aufgeräumt:** Status, Gildenruhm und ein Zählerblock; die Kurzanleitung wanderte in den Info-Reiter.
+- **27 Erfolge** (vorher 9), alle fünf Stufen vertreten: Gildengröße 5/10/20/50, Gildenbank 100/1000 Gold, gemeinsam gesammelt 1000/10.000/100.000 Gold (Legendär: „Drachenhort“), Gegner 100/1000/10.000, Spieltage 3/14, Level 20/40/60, Besitz bis 5000 Gold, Ehrensiege 1/50 (PvP), besuchte Zonen 5/15. Neue Metriken: höchste Stufe, Spieltage, besuchte Zonen (`ZONE_CHANGED*`), ehrenhafte Siege (Ehre-Meldungen). Zähler und Katalog bleiben provisorisch.
+- Kategorie „Klassen“ heißt „Stufen & Klassen“; PvP und Abenteuer (persönlich) haben jetzt Erfolge, nur „Berufsfähigkeit“ zeigt noch den Hinweis.
+
+### Tests
+- `lua5.1 tests/test_addon.lua`: 377 Prüfungen bestanden (Lua 5.1, LuaJIT, 5.5), u. a. Kill-Zeilen über Chat (deutsch/englisch, Ruf/Ehre davor/danach, Schalter, Doppelmeldung, geschützter Text), `/gh log`, Spieltage/Zonen/Stufe/Ehre, Regler (Ziehen, Grenzen, +/-).
+- **Nicht verifiziert:** welches Chat-Ereignis die Kill-Zeile im Forever-Client liefert (Kandidaten registriert), Ruf-/Ehre-Ereignisse, Darstellung der neuen Größen im Client; luacheck nicht ausgeführt.
+
 ## [0.4.2] – 2026-11-17 (Stonefield-Design, Seitenleiste, Farbschemata)
 
 Auslöser: Screenshot neben dem „Forever Guide“ – Wunsch nach einem Design in diesem Stil, aber besser, im Look der Website (Stonefield Crusade, rot), mit wählbarer Farbe; außerdem waren die Kategorien im Gildenruhm erst nach einem Größenwechsel sichtbar.

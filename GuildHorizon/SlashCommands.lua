@@ -48,7 +48,7 @@ end
 
 local function help()
   ns.say("Befehle: /gh - Fenster oeffnen/schliessen | /gh status - Zustand im Chat | /gh scan - jetzt erfassen | "
-         .. "/gh ruhm - Gildenruhm | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
+         .. "/gh ruhm - Gildenruhm | /gh log - Kill-Protokoll | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
   ns.say("Daten landen in GuildHorizonDB; der Companion laedt sie nach /reload oder Abmelden hoch. Dieses Addon sendet selbst nichts.")
 end
 
@@ -82,6 +82,8 @@ local function dispatch(msg)
   elseif cmd == "show" or cmd == "open" or cmd == "fenster" then window("show")
   elseif cmd == "hide" then window("hide")
   elseif cmd == "minimap" then minimap(words[2])
+  elseif cmd == "log" then
+    if ns.Progress then ns.Progress.ToggleLog() end
   elseif cmd == "ruhm" or cmd == "erfolge" then
     if not (ns.UI and ns.UI.Show(2)) then help() end
   elseif cmd == "status" then status()

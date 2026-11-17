@@ -49,6 +49,7 @@ function H.new_env(opts)
   function Methods.GetPoint() return "CENTER", nil, "CENTER", 12, -34 end
   function Methods.GetWidth() return 140 end
   function Methods.GetCenter() return 500, 400 end
+  function Methods.GetLeft() return 100 end
   function Methods.GetEffectiveScale() return 1 end
   function Methods.GetFont() return "Fonts\\FRIZQT__.TTF", 12, "" end
   function Methods.SetTexture(self, path) self.texture = path end
@@ -85,6 +86,7 @@ function H.new_env(opts)
   env.Minimap = env.new_widget("Frame", "Minimap")
   env.GameTooltip = env.new_widget("Frame", "GameTooltip")
   env.UISpecialFrames = {}
+  env.IsMouseButtonDown = function() return env.mouseDown ~= false end
   env.GetCursorPosition = function() return env.cursor and env.cursor[1] or 700, env.cursor and env.cursor[2] or 300 end
   if not opts.no_player then
     env.UnitName = function() return opts.unit_name or "Glorius" end

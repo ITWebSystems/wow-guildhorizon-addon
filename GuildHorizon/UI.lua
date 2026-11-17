@@ -11,11 +11,11 @@ ns.UI = UI
 
 local C = {}                       -- aktuelle Farben (Tokens des gewaehlten Schemas + Statusfarben)
 UI.COLORS = C
-UI.WIDTH, UI.HEIGHT = 1000, 640
-UI.NAV_W = 196
-UI.BODY_X, UI.BODY_Y = 224, -88
-UI.BODY_W, UI.BODY_H = 760, 536
-UI.SCALES = { { "Klein", 0.85 }, { "Normal", 1.0 }, { "Groß", 1.15 } }
+UI.WIDTH, UI.HEIGHT = 1020, 660
+UI.NAV_W = 210
+UI.BODY_X, UI.BODY_Y = 244, -88
+UI.BODY_W, UI.BODY_H = 760, 556
+UI.SCALE_MIN, UI.SCALE_MAX, UI.SCALE_STEP = 0.6, 1.6, 0.05   -- stufenloser Regler (keine festen Groessen)
 
 local themed = {}                  -- Registry: Funktionen, die ihre Farben aus C neu setzen
 local function reg(fn) themed[#themed + 1] = fn; fn() end
@@ -76,13 +76,14 @@ local function text(parent, size, role, justify, weight)
   if fs.SetWordWrap then fs:SetWordWrap(false) end
   local raw = fs.SetText
   local display = weight == "display"
-  fs.SetText = function(self, s)
-    self.__s = s
-    raw(self, (display and s ~= nil) and upperDE(s) or s)
+  local stored                       -- Zustand in der Closure (keine eigenen Felder an Widgets lesen)
+  fs.SetText = function(self, str)
+    stored = str
+    raw(self, (display and str ~= nil) and upperDE(str) or str)
   end
-  fs.__apply = function() if fs.__s ~= nil then raw(fs, display and upperDE(fs.__s) or fs.__s) end end
-  fs.__page = UI.buildPage
-  UI.texts[#UI.texts + 1] = fs
+  UI.texts[#UI.texts + 1] = { page = UI.buildPage, apply = function()
+    if stored ~= nil then raw(fs, display and upperDE(stored) or stored) end
+  end }
   if type(role) == "table" then fs:SetTextColor(role[1], role[2], role[3])
   else reg(function() local c = C[role or "text"]; fs:SetTextColor(c[1], c[2], c[3]) end) end
   return fs
@@ -92,8 +93,8 @@ UI.text = text
 -- Texte erneut setzen: Texte mit fester Breite, die beim Erzeugen (Seite noch versteckt) gesetzt wurden, erschienen
 -- im Praxistest erst nach einem Groessenwechsel. Darum beim Anzeigen jeder Seite neu setzen.
 function UI.Reflow(page)
-  for _, fs in ipairs(UI.texts) do
-    if fs.__page == nil or fs.__page == page then fs.__apply() end
+  for _, t in ipairs(UI.texts) do
+    if t.page == nil or t.page == page then t.apply() end
   end
 end
 
@@ -217,7 +218,7 @@ function UI.Button(parent, label, w, h, style, onclick)
   b:SetSize(w, h)
   local primary = style == true or style == "primary" or style == "danger"
   b.surf = surface(b, primary and "accent" or "panel2", 8, not primary and "line" or nil)
-  local fs = text(b, 12, primary and "onAccent" or "text", "CENTER", "medium")
+  local fs = text(b, 13, primary and "onAccent" or "text", "CENTER", "medium")
   fs:SetPoint("CENTER", b, "CENTER", 0, 0)
   fs:SetText(label)
   b.label = fs
@@ -375,7 +376,7 @@ function UI.Refresh()
   local tab = UI.tab or 1
   if tab == 1 then UI.RefreshOverview()
   elseif tab == 2 then UI.RefreshFame()
-  elseif tab == 3 then for _, c in ipairs(w.checks) do c.Refresh() end; UI.RefreshScaleButtons(); UI.RefreshSwatches()
+  elseif tab == 3 then for _, c in ipairs(w.checks) do c.Refresh() end; UI.RefreshSlider(); UI.RefreshSwatches()
   elseif tab == 4 then UI.RefreshInfo() end
 end
 
@@ -419,9 +420,12 @@ function UI.RefreshOverview()
   w.cBank:SetText(math.floor(m.bank_deposit / 10000) .. " Gold")
   w.cInv:SetText(tostring(m.invites))
   w.cGuild:SetText(m.guild_size > 0 and tostring(m.guild_size) or "–")
+  w.cLevel:SetText(tostring(m.max_level))
+  w.cDays:SetText(tostring(m.days_active))
+  w.cZones:SetText(tostring(m.zones))
   local total, got, pts = UI.Stats(nil)
   w.fameBig:SetText(tostring(pts))
-  w.fameLine:SetText(got .. " von " .. total .. " Erfolgen")
+  w.fameLine:SetText(got .. " von " .. total .. " Erfolgen  ·  Punkte vorläufig")
   for i, mc in ipairs(ns.CATEGORIES) do
     local t, g = UI.Stats(mc.id)
     w.mainBars[i].txt:SetText(g .. " / " .. t)
@@ -530,21 +534,74 @@ function UI.Select(id)
 end
 
 -- ---------------------------------------------------------------- Einstellungen / Info
+function UI.CurrentScale()
+  local v = GuildHorizonDB and GuildHorizonDB.settings and GuildHorizonDB.settings.scale
+  if type(v) ~= "number" or v < UI.SCALE_MIN or v > UI.SCALE_MAX then return 1 end
+  return v
+end
+
 function UI.ApplyScale()
-  local v = (GuildHorizonDB and GuildHorizonDB.settings and GuildHorizonDB.settings.scale) or 1
-  if type(v) ~= "number" or v < 0.5 or v > 2 then v = 1 end
-  if UI.frame then UI.frame:SetScale(v) end
+  if UI.frame then UI.frame:SetScale(UI.CurrentScale()) end
+end
+
+local function roundStep(v)
+  v = math.max(UI.SCALE_MIN, math.min(UI.SCALE_MAX, v))
+  return math.floor(math.floor(v / UI.SCALE_STEP + 0.5) * UI.SCALE_STEP * 100 + 0.5) / 100   -- 2 Nachkommastellen (keine 0.6000000001)
 end
 
 function UI.SetScaleValue(v)
+  v = roundStep(v)
   if GuildHorizonDB and GuildHorizonDB.settings then GuildHorizonDB.settings.scale = v end
   UI.ApplyScale()
-  UI.RefreshScaleButtons()
+  UI.RefreshSlider()
 end
 
-function UI.RefreshScaleButtons()
-  local cur = (GuildHorizonDB and GuildHorizonDB.settings and GuildHorizonDB.settings.scale) or 1
-  for i, b in ipairs(UI.w.scaleBtns or {}) do b:SetActive(math.abs(UI.SCALES[i][2] - cur) < 0.001) end
+-- Stufenloser Regler (ohne Blizzard-Vorlagen). Waehrend des Ziehens wird nur die Vorschau gezeigt; die Groesse wird beim
+-- Loslassen gesetzt (sonst wuerde sich das Fenster unter dem Mauszeiger verschieben).
+function UI.Slider(parent, width, getv, commit, preview)
+  local s = create("Frame", nil, parent)
+  s:SetSize(width, 28)
+  local track = pill(s, width, 8); track:SetPoint("LEFT", s, "LEFT", 0, 0)
+  local knob = create("Frame", nil, s); knob:SetSize(20, 20); knob.surf = surface(knob, "bone", 10)
+  local hit = create("Button", nil, s); hit:SetSize(width + 20, 28); hit:SetPoint("LEFT", s, "LEFT", -10, 0)
+  s.hit = hit
+  local function frac(v) return (v - UI.SCALE_MIN) / (UI.SCALE_MAX - UI.SCALE_MIN) end
+  function s.Display(v)
+    track:SetValue(frac(v))
+    knob:ClearAllPoints(); knob:SetPoint("CENTER", s, "LEFT", frac(v) * width, 0)
+    if preview then preview(v) end
+  end
+  function s.ValueAt(x)       -- x: Pixel ab linkem Rand der Spur
+    return roundStep(UI.SCALE_MIN + math.max(0, math.min(1, x / width)) * (UI.SCALE_MAX - UI.SCALE_MIN))
+  end
+  local function finish()
+    hit:SetScript("OnUpdate", nil)
+    if s.dragging then s.dragging = false; commit(s.value) end
+  end
+  s.Finish = finish
+  hit:SetScript("OnMouseDown", function()
+    s.dragging = true
+    s.value = getv()
+    hit:SetScript("OnUpdate", function()
+      local okp, cx = ns.call("GetCursorPosition")
+      local scale, left = hit:GetEffectiveScale(), hit:GetLeft()
+      if okp and type(cx) == "number" and scale and scale > 0 and left then
+        s.value = s.ValueAt(cx / scale - (left + 10))
+        s.Display(s.value)
+      end
+      local okd, down = ns.call("IsMouseButtonDown", "LeftButton")
+      if okd and not down then finish() end
+    end)
+  end)
+  hit:SetScript("OnMouseUp", finish)
+  function s.Refresh() if not s.dragging then s.Display(getv()) end end
+  s.Refresh()
+  return s
+end
+
+function UI.RefreshSlider()
+  local sl = UI.w and UI.w.scaleSlider
+  if sl then sl.Refresh() end
 end
 
 -- Farbschema: "auto" (Fraktion) oder eine Schema-ID; wirkt sofort auf alles (Registry).
@@ -577,25 +634,33 @@ function UI.RefreshInfo()
   local a, st = ns.api, ns.state
   local function has(p) return type(a(p)) == "function" end
   local hs = has("hooksecurefunc")
+  local d = st.diag
+  local topEv = {}
+  for ev, n in pairs(d.chat or {}) do topEv[#topEv + 1] = { string.gsub(ev, "^CHAT_MSG_", ""), n } end
+  table.sort(topEv, function(x, y) return x[2] > y[2] end)
+  local evText = {}
+  for i = 1, math.min(4, #topEv) do evText[#evText + 1] = topEv[i][1] .. " " .. topEv[i][2] end
+  -- true = ok (gruen), false = fehlt (rot), nil = noch nichts gesehen (grau)
   local rows = {
-    { "Kampflog (Gegner zählen)", st.events and st.events.COMBAT_LOG_EVENT_UNFILTERED, has("CombatLogGetCurrentEventInfo") and "per Funktion" or "per Event-Argumente" },
-    { "Ruf-/Ehre-Meldungen", not st.rewardFallback, st.rewardFallback and "fehlt: alle Kills zählen" or nil },
-    { "Gildenbank-Einzahlung", st.hooks and st.hooks.deposit, (hs and has("DepositGuildBankMoney")) and nil or "Funktion fehlt" },
-    { "Einladungen erkennen", st.hooks and st.hooks.invite, (hs and (has("GuildInvite") or has("C_GuildInfo.Invite"))) and nil or "Funktion fehlt" },
-    { "Addon-Nachrichten (Sync)", has("C_ChatInfo.SendAddonMessage") or has("SendAddonMessage"), nil },
+    { "Kill-Meldungen im Chat", d.killMsg > 0 or nil, d.killMsg > 0 and ("gesehen: " .. (string.gsub(d.killEvent or "?", "^CHAT_MSG_", ""))) or "noch keine gesehen" },
+    { "Ruf-/Ehre-Meldungen", (function() if st.rewardFallback then return false end; if d.rewards > 0 then return true end; return nil end)(),
+      st.rewardFallback and "Ereignisse fehlen" or (d.rewards > 0 and ("gesehen: " .. d.rewards) or "noch keine gesehen") },
+    { "Kampflog-Ereignisse", d.combat > 0 or nil, d.combat > 0 and ("gesehen: " .. d.combat) or "keine (normal im Forever-Client)" },
+    { "Gildenbank-Einzahlung", st.hooks and st.hooks.deposit and true or false, nil },
+    { "Einladungen erkennen", st.hooks and st.hooks.invite and true or false, nil },
+    { "Addon-Nachrichten (Sync)", (has("C_ChatInfo.SendAddonMessage") or has("SendAddonMessage")) and true or false, nil },
   }
   for i, r in ipairs(rows) do
     local row = w.apiRows[i]
-    local good = r[2] and true or false
+    local c = (r[2] == true and C.ok) or (r[2] == false and C.err) or C.idle
     row.label:SetText(r[1])
-    row.dot:SetColor(good and C.ok or C.err)
-    row.value:SetText(good and (r[3] or "vorhanden") or (r[3] or "fehlt"))
-    local vc = good and C.ok or C.err
-    row.value:SetTextColor(vc[1], vc[2], vc[3])
+    row.dot:SetColor(c)
+    row.value:SetText(r[3] or (r[2] and "vorhanden" or "fehlt"))
+    row.value:SetTextColor(c[1], c[2], c[3])
   end
-  local d = st.diag or { combat = 0, kills = 0, rewards = 0, counted = 0 }
-  w.diagText:SetText("Kampf-Diagnose:  Ereignisse " .. d.combat .. "  ·  eigene Kills " .. d.kills .. "  ·  Ruf/Ehre-Meldungen " .. d.rewards
-                     .. "  ·  gezählt " .. d.counted .. "\nSchrift: " .. (UI.fontMode == "own" and "GuildHorizon (Barlow/Cinzel)" or tostring(UI.fontMode)))
+  w.diagText:SetText("Kills gesehen " .. d.kills .. "  ·  gezählt " .. d.counted .. "  ·  Kill-Zeilen " .. d.killMsg
+                     .. "\nChat-Ereignisse: " .. (#evText > 0 and table.concat(evText, ", ") or "noch keine")
+                     .. "\nSchrift: " .. (UI.fontMode == "own" and "GuildHorizon (Barlow/Cinzel)" or tostring(UI.fontMode)))
 end
 
 function UI.SelectTab(i)
@@ -621,9 +686,9 @@ local function navItem(parent, i, nav)
   local ic = ring:CreateTexture(nil, "ARTWORK"); ic:SetSize(30, 30); ic:SetPoint("CENTER", ring, "CENTER", 0, 0)
   ic:SetTexture(iconPath(nav.icon))
   b.ring = ring
-  b.title = text(b, 12, "text", "LEFT", "display"); b.title:SetPoint("TOPLEFT", b, "TOPLEFT", 56, -12); b.title:SetWidth(UI.NAV_W - 66)
+  b.title = text(b, 13, "text", "LEFT", "display"); b.title:SetPoint("TOPLEFT", b, "TOPLEFT", 56, -12); b.title:SetWidth(UI.NAV_W - 66)
   b.title:SetText(nav.title)
-  b.sub = text(b, 10, "muted", "LEFT"); b.sub:SetPoint("TOPLEFT", b, "TOPLEFT", 56, -30); b.sub:SetWidth(UI.NAV_W - 66)
+  b.sub = text(b, 12, "muted", "LEFT"); b.sub:SetPoint("TOPLEFT", b, "TOPLEFT", 56, -30); b.sub:SetWidth(UI.NAV_W - 66)
   b.st = { sel = false, hover = false }
   local function apply()
     b.surf:SetRole((b.st.sel and "panel2") or (b.st.hover and "hover") or "panel")
@@ -642,57 +707,51 @@ end
 
 local function buildOverview(p, w)
   local colW = 374
-  local st = card(p, 0, 0, colW, 244)
-  local dotF = create("Frame", nil, st); dotF:SetSize(14, 14); dotF:SetPoint("TOPLEFT", st, "TOPLEFT", 18, -20)
+  local st = card(p, 0, 0, colW, 270)
+  local dotF = create("Frame", nil, st); dotF:SetSize(14, 14); dotF:SetPoint("TOPLEFT", st, "TOPLEFT", 18, -22)
   w.dot = nine(dotF, "ARTWORK", C.idle, 7, 0)
-  w.headline = text(st, 17, "text", "LEFT", "medium"); w.headline:SetPoint("TOPLEFT", st, "TOPLEFT", 42, -16); w.headline:SetWidth(colW - 60)
-  w.detail = wrap(text(st, 11, "muted", "LEFT"), colW - 60, 34); w.detail:SetPoint("TOPLEFT", st, "TOPLEFT", 42, -42)
+  w.headline = text(st, 17, "text", "LEFT", "medium"); w.headline:SetPoint("TOPLEFT", st, "TOPLEFT", 42, -17); w.headline:SetWidth(colW - 60)
+  w.detail = wrap(text(st, 12, "muted", "LEFT"), colW - 60, 48); w.detail:SetPoint("TOPLEFT", st, "TOPLEFT", 42, -44)
   local function row(i, caption)
-    local y = -92 - (i - 1) * 24
-    local c = text(st, 12, "muted", "LEFT"); c:SetPoint("TOPLEFT", st, "TOPLEFT", 18, y); c:SetText(caption)
-    local v = text(st, 12, "text", "LEFT"); v:SetPoint("TOPLEFT", st, "TOPLEFT", 104, y); v:SetWidth(colW - 122)
+    local y = -104 - (i - 1) * 25
+    local c = text(st, 13, "muted", "LEFT"); c:SetPoint("TOPLEFT", st, "TOPLEFT", 18, y); c:SetText(caption)
+    local v = text(st, 13, "text", "LEFT"); v:SetPoint("TOPLEFT", st, "TOPLEFT", 112, y); v:SetWidth(colW - 130)
     return v
   end
   w.rChar, w.rGuild, w.rRoster, w.rPos, w.rSnap = row(1, "Charakter"), row(2, "Gilde"), row(3, "Roster"), row(4, "Position"), row(5, "Snapshot")
-  w.btnScan = UI.Button(st, "Jetzt scannen", 150, 30, true, function() UI.DoScan() end)
+  w.btnScan = UI.Button(st, "Jetzt scannen", 150, 32, true, function() UI.DoScan() end)
   w.btnScan:SetPoint("BOTTOMLEFT", st, "BOTTOMLEFT", 18, 16)
-  w.btnChat = UI.Button(st, "Status im Chat", 150, 30, false, function() ns.HandleSlash("status") end)
+  w.btnChat = UI.Button(st, "Status im Chat", 150, 32, false, function() ns.HandleSlash("status") end)
   w.btnChat:SetPoint("LEFT", w.btnScan, "RIGHT", 10, 0)
 
-  local ct = card(p, 0, -256, colW, 130)
-  local ctt = text(ct, 11, "accentHi", "LEFT", "display"); ctt:SetPoint("TOPLEFT", ct, "TOPLEFT", 18, -14); ctt:SetText("Zähler dieses Accounts")
+  local x2 = colW + 12
+  local fc = card(p, x2, 0, colW, 270)
+  local ft = text(fc, 14, "accentHi", "LEFT", "display"); ft:SetPoint("TOPLEFT", fc, "TOPLEFT", 18, -16); ft:SetText("Gildenruhm")
+  w.fameBig = text(fc, 38, "bone", "LEFT", "display"); w.fameBig:SetPoint("TOPLEFT", fc, "TOPLEFT", 18, -42)
+  w.fameLine = text(fc, 13, "text", "LEFT"); w.fameLine:SetPoint("TOPLEFT", fc, "TOPLEFT", 18, -94); w.fameLine:SetWidth(colW - 36)
+  w.mainBars = {}
+  for i, mc in ipairs(ns.CATEGORIES) do
+    local y = -130 - (i - 1) * 32
+    local lab = text(fc, 13, "muted", "LEFT"); lab:SetPoint("TOPLEFT", fc, "TOPLEFT", 18, y); lab:SetText(mc.name)
+    local bar = pill(fc, 170, 8); bar:SetPoint("TOPLEFT", fc, "TOPLEFT", 120, y - 3)
+    local txt = text(fc, 13, "text", "LEFT"); txt:SetPoint("TOPLEFT", fc, "TOPLEFT", 300, y); txt:SetWidth(64)
+    w.mainBars[i] = { bar = bar, txt = txt }
+  end
+  w.btnFame = UI.Button(fc, "Gildenruhm öffnen", 190, 32, false, function() UI.SelectTab(2) end)
+  w.btnFame:SetPoint("BOTTOMLEFT", fc, "BOTTOMLEFT", 18, 16)
+
+  local ct = card(p, 0, -282, UI.BODY_W, 150)
+  local ctt = text(ct, 14, "accentHi", "LEFT", "display"); ctt:SetPoint("TOPLEFT", ct, "TOPLEFT", 18, -16); ctt:SetText("Zähler dieses Accounts")
   local function stat(col, rowi, caption)
-    local x = 18 + (col - 1) * 180
-    local y = -42 - (rowi - 1) * 26
-    local c = text(ct, 11, "muted", "LEFT"); c:SetPoint("TOPLEFT", ct, "TOPLEFT", x, y); c:SetText(caption)
-    local v = text(ct, 12, "text", "LEFT", "medium"); v:SetPoint("TOPLEFT", ct, "TOPLEFT", x + 88, y - 1); v:SetWidth(86)
+    local x = 18 + (col - 1) * 246
+    local y = -50 - (rowi - 1) * 32
+    local c = text(ct, 13, "muted", "LEFT"); c:SetPoint("TOPLEFT", ct, "TOPLEFT", x, y); c:SetText(caption)
+    local v = text(ct, 14, "text", "LEFT", "medium"); v:SetPoint("TOPLEFT", ct, "TOPLEFT", x + 112, y - 1); v:SetWidth(120)
     return v
   end
   w.cKills, w.cGold, w.cBank = stat(1, 1, "Gegner"), stat(1, 2, "Gesammelt"), stat(1, 3, "Eingezahlt")
   w.cMax, w.cInv, w.cGuild = stat(2, 1, "Gold max."), stat(2, 2, "Aufnahmen"), stat(2, 3, "Gildengröße")
-
-  local x2 = colW + 12
-  local fc = card(p, x2, 0, colW, 244)
-  local ft = text(fc, 11, "accentHi", "LEFT", "display"); ft:SetPoint("TOPLEFT", fc, "TOPLEFT", 18, -14); ft:SetText("Gildenruhm")
-  w.fameBig = text(fc, 40, "bone", "LEFT", "display"); w.fameBig:SetPoint("TOPLEFT", fc, "TOPLEFT", 18, -36)
-  w.fameLine = text(fc, 12, "text", "LEFT"); w.fameLine:SetPoint("TOPLEFT", fc, "TOPLEFT", 18, -92)
-  local fl2 = text(fc, 10, "muted", "LEFT"); fl2:SetPoint("TOPLEFT", fc, "TOPLEFT", 18, -110); fl2:SetText("Punkte sind vorläufig")
-  w.mainBars = {}
-  for i, mc in ipairs(ns.CATEGORIES) do
-    local y = -138 - (i - 1) * 28
-    local lab = text(fc, 11, "muted", "LEFT"); lab:SetPoint("TOPLEFT", fc, "TOPLEFT", 18, y); lab:SetText(mc.name)
-    local bar = pill(fc, 180, 8); bar:SetPoint("TOPLEFT", fc, "TOPLEFT", 108, y - 3)
-    local txt = text(fc, 11, "text", "LEFT"); txt:SetPoint("TOPLEFT", fc, "TOPLEFT", 300, y); txt:SetWidth(60)
-    w.mainBars[i] = { bar = bar, txt = txt }
-  end
-  w.btnFame = UI.Button(fc, "Gildenruhm öffnen", 180, 30, false, function() UI.SelectTab(2) end)
-  w.btnFame:SetPoint("BOTTOMLEFT", fc, "BOTTOMLEFT", 18, 16)
-
-  local gd = card(p, x2, -256, colW, 130)
-  local gt = text(gd, 11, "accentHi", "LEFT", "display"); gt:SetPoint("TOPLEFT", gd, "TOPLEFT", 18, -14); gt:SetText("Kurzanleitung")
-  local gx = wrap(text(gd, 11, "muted", "LEFT"), colW - 36, 84); gx:SetPoint("TOPLEFT", gd, "TOPLEFT", 18, -38)
-  gx:SetText("1. Companion-App installieren und einrichten.\n2. Einfach spielen – das Addon erfasst automatisch, aber nur in einer Gilde.\n"
-             .. "3. /reload oder Abmelden: WoW schreibt die Datei, der Companion lädt sie hoch.")
+  w.cLevel, w.cDays, w.cZones = stat(3, 1, "Höchste Stufe"), stat(3, 2, "Spieltage"), stat(3, 3, "Zonen")
 end
 
 local function buildFame(p, w)
@@ -700,7 +759,7 @@ local function buildFame(p, w)
   UI.nodes = nodes
   local TW = 210
   local tr = card(p, 0, 0, TW, UI.BODY_H)
-  local tt = text(tr, 10, "muted", "LEFT", "display"); tt:SetPoint("TOPLEFT", tr, "TOPLEFT", 16, -14); tt:SetText("Kategorien")
+  local tt = text(tr, 12, "muted", "LEFT", "display"); tt:SetPoint("TOPLEFT", tr, "TOPLEFT", 16, -14); tt:SetText("Kategorien")
   w.tree = {}
   for i, nd in ipairs(nodes) do
     local b = create("Button", nil, tr)
@@ -712,7 +771,7 @@ local function buildFame(p, w)
     b.label = text(b, nd.main and 11 or 12, nd.main and "text" or "muted", "LEFT", nd.main and "display" or nil)
     b.label:SetPoint("LEFT", b, "LEFT", 16 + nd.level * 14, 0); b.label:SetWidth(TW - 16 - 16 - nd.level * 14 - 46)
     b.label:SetText(nd.label)
-    b.count = text(b, 11, "muted", "RIGHT"); b.count:SetPoint("RIGHT", b, "RIGHT", -10, 0); b.count:SetWidth(44)
+    b.count = text(b, 12, "muted", "RIGHT"); b.count:SetPoint("RIGHT", b, "RIGHT", -10, 0); b.count:SetWidth(44)
     b:SetScript("OnEnter", function() if not b.on then b.surf:SetRole("hover") end end)
     b:SetScript("OnLeave", function() b.surf:SetRole(b.on and "panel2" or "panel") end)
     b:SetScript("OnClick", function() UI.Select(nd.id) end)
@@ -727,10 +786,10 @@ local function buildFame(p, w)
   pane:SetScript("OnMouseWheel", function(_, delta) UI.SetPage((UI.page or 1) + (delta > 0 and -1 or 1)) end)
   w.pane = pane
   local hd = card(pane, 0, 0, PW, 92)
-  w.fameTitle = text(hd, 15, "bone", "LEFT", "display"); w.fameTitle:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -14); w.fameTitle:SetWidth(PW - 36)
-  w.fameSub = text(hd, 12, "accentHi", "LEFT"); w.fameSub:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -40); w.fameSub:SetWidth(PW - 36)
+  w.fameTitle = text(hd, 16, "bone", "LEFT", "display"); w.fameTitle:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -14); w.fameTitle:SetWidth(PW - 36)
+  w.fameSub = text(hd, 13, "accentHi", "LEFT"); w.fameSub:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -40); w.fameSub:SetWidth(PW - 36)
   w.fameBar = pill(hd, PW - 36, 8); w.fameBar:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -62)
-  w.fameHint = text(hd, 10, "muted", "LEFT"); w.fameHint:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -75); w.fameHint:SetWidth(PW - 36)
+  w.fameHint = text(hd, 12, "muted", "LEFT"); w.fameHint:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -75); w.fameHint:SetWidth(PW - 36)
 
   w.rows = {}
   local RW = PW
@@ -744,13 +803,13 @@ local function buildFame(p, w)
     r.ring = nine(ringF, "BACKGROUND", C.accent, 9, 0)
     nine(ringF, "BORDER", C.bg, 7, 2)
     r.icon = ringF:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(36, 36); r.icon:SetPoint("CENTER", ringF, "CENTER", 0, 0)
-    r.title = text(fr, 14, "bone", "LEFT", "medium"); r.title:SetPoint("TOPLEFT", fr, "TOPLEFT", 72, -9); r.title:SetWidth(RW - 72 - 100)
-    r.desc = text(fr, 11, "muted", "LEFT"); r.desc:SetPoint("TOPLEFT", fr, "TOPLEFT", 72, -29); r.desc:SetWidth(RW - 72 - 100)
+    r.title = text(fr, 15, "bone", "LEFT", "medium"); r.title:SetPoint("TOPLEFT", fr, "TOPLEFT", 72, -9); r.title:SetWidth(RW - 72 - 100)
+    r.desc = text(fr, 12, "muted", "LEFT"); r.desc:SetPoint("TOPLEFT", fr, "TOPLEFT", 72, -29); r.desc:SetWidth(RW - 72 - 100)
     r.bar = pill(fr, 250, 8); r.bar:SetPoint("TOPLEFT", fr, "TOPLEFT", 72, -51)
-    r.count = text(fr, 11, "muted", "LEFT"); r.count:SetWidth(100)
-    r.pts = text(fr, 17, "accentHi", "RIGHT", "display"); r.pts:SetPoint("TOPRIGHT", fr, "TOPRIGHT", -16, -9); r.pts:SetWidth(84)
-    r.tier = text(fr, 11, "muted", "RIGHT", "medium"); r.tier:SetPoint("TOPRIGHT", fr, "TOPRIGHT", -16, -32); r.tier:SetWidth(84)
-    r.state = text(fr, 11, "ok", "RIGHT"); r.state:SetPoint("TOPRIGHT", fr, "TOPRIGHT", -16, -48); r.state:SetWidth(84)
+    r.count = text(fr, 12, "muted", "LEFT"); r.count:SetWidth(100)
+    r.pts = text(fr, 18, "accentHi", "RIGHT", "display"); r.pts:SetPoint("TOPRIGHT", fr, "TOPRIGHT", -16, -9); r.pts:SetWidth(84)
+    r.tier = text(fr, 12, "muted", "RIGHT", "medium"); r.tier:SetPoint("TOPRIGHT", fr, "TOPRIGHT", -16, -32); r.tier:SetWidth(84)
+    r.state = text(fr, 12, "ok", "RIGHT"); r.state:SetPoint("TOPRIGHT", fr, "TOPRIGHT", -16, -48); r.state:SetWidth(84)
     r.strip = create("Frame", nil, fr); r.strip:SetSize(9 * 24, 20); r.strip:SetPoint("TOPLEFT", fr, "TOPLEFT", 72, -47)
     r.classIcons = {}
     for k, c in ipairs(ns.CLASSES) do
@@ -762,14 +821,14 @@ local function buildFame(p, w)
     w.rows[i] = r
   end
   w.empty = card(pane, 0, -100, PW, 120)
-  w.empty.text = text(w.empty, 13, "muted", "CENTER"); w.empty.text:SetPoint("CENTER", w.empty, "CENTER", 0, 0); w.empty.text:SetWidth(PW - 60)
+  w.empty.text = text(w.empty, 14, "muted", "CENTER"); w.empty.text:SetPoint("CENTER", w.empty, "CENTER", 0, 0); w.empty.text:SetWidth(PW - 60)
 
   local py = -100 - UI.ROWS_PER_PAGE * UI.ROW_H + 2
   w.prev = UI.Button(pane, "‹  Zurück", 100, 28, false, function() UI.SetPage((UI.page or 1) - 1) end)
   w.prev:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, py)
   w.next = UI.Button(pane, "Weiter  ›", 100, 28, false, function() UI.SetPage((UI.page or 1) + 1) end)
   w.next:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, py)
-  w.pageText = text(pane, 11, "muted", "CENTER"); w.pageText:SetPoint("TOP", pane, "TOP", 0, py - 8); w.pageText:SetWidth(160)
+  w.pageText = text(pane, 12, "muted", "CENTER"); w.pageText:SetPoint("TOP", pane, "TOP", 0, py - 8); w.pageText:SetWidth(160)
 end
 
 local function buildSettings(p, w)
@@ -788,36 +847,38 @@ local function buildSettings(p, w)
   end
   local colW = 374
   local function option(c, y, label, key, default, hint)
-    local lab = text(c, 13, "text", "LEFT", "medium"); lab:SetPoint("TOPLEFT", c, "TOPLEFT", 18, y); lab:SetText(label); lab:SetWidth(colW - 100)
+    local lab = text(c, 14, "text", "LEFT", "medium"); lab:SetPoint("TOPLEFT", c, "TOPLEFT", 18, y); lab:SetText(label); lab:SetWidth(colW - 100)
     local t = UI.Switch(c, setting(key, default), setter(key))
     t:SetPoint("TOPRIGHT", c, "TOPRIGHT", -18, y + 1)
     w.checks[#w.checks + 1] = t
     w.byKey[key] = t
     if hint then
-      local h = wrap(text(c, 10, "muted", "LEFT"), colW - 100, 28); h:SetPoint("TOPLEFT", c, "TOPLEFT", 18, y - 18); h:SetText(hint)
+      local h = wrap(text(c, 12, "muted", "LEFT"), colW - 100, 48); h:SetPoint("TOPLEFT", c, "TOPLEFT", 18, y - 22); h:SetText(hint)
     end
   end
 
-  local c1 = card(p, 0, 0, colW, 420)
-  local t1 = text(c1, 11, "accentHi", "LEFT", "display"); t1:SetPoint("TOPLEFT", c1, "TOPLEFT", 18, -14); t1:SetText("Anzeige")
-  option(c1, -44, "Minimap-Symbol", "minimap", true, "Symbol an der Minimap zum Öffnen des Fensters.")
-  option(c1, -104, "Erfolge im Chat melden", "notify", true, "Eine Zeile im Chat, sobald du einen Erfolg freischaltest.")
-  local sl = text(c1, 13, "text", "LEFT", "medium"); sl:SetPoint("TOPLEFT", c1, "TOPLEFT", 18, -166); sl:SetText("Fenstergröße")
-  w.scaleBtns = {}
-  for i, sc in ipairs(UI.SCALES) do
-    local b = UI.Button(c1, sc[1], 108, 28, false, function() UI.SetScaleValue(sc[2]) end)
-    b:SetPoint("TOPLEFT", c1, "TOPLEFT", 18 + (i - 1) * 116, -190)
-    w.scaleBtns[i] = b
-  end
-  local fl = text(c1, 13, "text", "LEFT", "medium"); fl:SetPoint("TOPLEFT", c1, "TOPLEFT", 18, -240); fl:SetText("Farbschema")
-  w.themeName = text(c1, 11, "accentHi", "RIGHT"); w.themeName:SetPoint("TOPRIGHT", c1, "TOPRIGHT", -18, -242); w.themeName:SetWidth(200)
+  local c1 = card(p, 0, 0, colW, 540)
+  local t1 = text(c1, 14, "accentHi", "LEFT", "display"); t1:SetPoint("TOPLEFT", c1, "TOPLEFT", 18, -16); t1:SetText("Anzeige")
+  option(c1, -52, "Minimap-Symbol", "minimap", true, "Symbol an der Minimap zum Öffnen des Fensters.")
+  option(c1, -130, "Erfolge im Chat melden", "notify", true, "Eine Zeile im Chat, sobald du einen Erfolg freischaltest.")
+  local sl = text(c1, 14, "text", "LEFT", "medium"); sl:SetPoint("TOPLEFT", c1, "TOPLEFT", 18, -214); sl:SetText("Fenstergröße")
+  w.scaleText = text(c1, 14, "accentHi", "RIGHT", "medium"); w.scaleText:SetPoint("TOPRIGHT", c1, "TOPRIGHT", -18, -214); w.scaleText:SetWidth(80)
+  w.scaleSlider = UI.Slider(c1, 240, UI.CurrentScale, function(v) UI.SetScaleValue(v) end,
+    function(v) w.scaleText:SetText(math.floor(v * 100 + 0.5) .. " %") end)
+  w.scaleSlider:SetPoint("TOPLEFT", c1, "TOPLEFT", 28, -250)
+  w.scaleMinus = UI.Button(c1, "-", 32, 30, false, function() UI.SetScaleValue(UI.CurrentScale() - UI.SCALE_STEP) end)
+  w.scaleMinus:SetPoint("TOPLEFT", c1, "TOPLEFT", 290, -250)
+  w.scalePlus = UI.Button(c1, "+", 32, 30, false, function() UI.SetScaleValue(UI.CurrentScale() + UI.SCALE_STEP) end)
+  w.scalePlus:SetPoint("LEFT", w.scaleMinus, "RIGHT", 6, 0)
+  local fl = text(c1, 14, "text", "LEFT", "medium"); fl:SetPoint("TOPLEFT", c1, "TOPLEFT", 18, -306); fl:SetText("Farbschema")
+  w.themeName = text(c1, 13, "accentHi", "RIGHT"); w.themeName:SetPoint("TOPRIGHT", c1, "TOPRIGHT", -18, -308); w.themeName:SetWidth(210)
   w.swatches = {}
   local entries = { { id = "auto", name = "Automatisch (nach Fraktion)" } }
   for _, th in ipairs(ns.THEMES) do entries[#entries + 1] = { id = th.id, name = th.name, tokens = th.tokens } end
   for i, e in ipairs(entries) do
     local b = create("Button", nil, c1)
     b:SetSize(48, 48)
-    b:SetPoint("TOPLEFT", c1, "TOPLEFT", 18 + (i - 1) * 56, -268)
+    b:SetPoint("TOPLEFT", c1, "TOPLEFT", 18 + (i - 1) * 56, -338)
     b.surf = surface(b, "panel", 10, "line")
     if e.tokens then
       local inner = create("Frame", nil, b); inner:SetSize(30, 30); inner:SetPoint("CENTER", b, "CENTER", 0, 0)
@@ -831,45 +892,50 @@ local function buildSettings(p, w)
     b:SetScript("OnLeave", function() UI.RefreshSwatches() end)
     w.swatches[i] = { id = e.id, name = e.name, btn = b }
   end
-  w.btnReset = UI.Button(c1, "Fensterposition zurücksetzen", 240, 30, false, function() UI.ResetPosition() end)
+  w.btnReset = UI.Button(c1, "Fensterposition zurücksetzen", 250, 32, false, function() UI.ResetPosition() end)
   w.btnReset:SetPoint("BOTTOMLEFT", c1, "BOTTOMLEFT", 18, 18)
 
-  local c2 = card(p, colW + 12, 0, colW, 420)
-  local t2 = text(c2, 11, "accentHi", "LEFT", "display"); t2:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -14); t2:SetText("Daten & Datenschutz")
-  option(c2, -44, "Meine Position sammeln", "position", true, "Karte, Zone und Koordinaten – nur lokal gespeichert. Gesendet wird erst durch den Companion.")
-  option(c2, -118, "Öffentliche Gildennotizen", "notes", true, "Offiziersnotizen werden nie gelesen.")
-  option(c2, -178, "Position mit Gilden-Addons teilen", "share_position", false,
+  local c2 = card(p, colW + 12, 0, colW, 540)
+  local t2 = text(c2, 14, "accentHi", "LEFT", "display"); t2:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -16); t2:SetText("Daten & Zählung")
+  option(c2, -52, "Position sammeln", "position", true, "Karte, Zone und Koordinaten – nur lokal gespeichert. Gesendet wird erst durch den Companion.")
+  option(c2, -136, "Öffentliche Gildennotizen", "notes", true, "Offiziersnotizen werden nie gelesen.")
+  option(c2, -214, "Position mit Gilden-Addons teilen", "share_position", false,
          "Freiwillig, standardmäßig aus. Wirkt mit dem Gilden-Sync (kommende Version); auf der Website sehen es nur Administratoren.")
-  option(c2, -252, "Gilden-Sync", "sync", true, "Austausch mit anderen GuildHorizon-Addons deiner Gilde (kommende Version).")
-  local nt = wrap(text(c2, 10, "muted", "LEFT"), colW - 36, 30); nt:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -340)
+  option(c2, -298, "Gilden-Sync", "sync", true, "Austausch mit anderen GuildHorizon-Addons deiner Gilde (kommende Version).")
+  option(c2, -376, "Nur Gegner mit Ruf oder Ehre zählen", "kills_need_reward", true,
+         "Aus: jeder besiegte Gegner zählt. An: nur Gegner, die Ruf oder Ehre geben.")
+  local nt = wrap(text(c2, 12, "muted", "LEFT"), colW - 36, 40); nt:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -470)
   nt:SetText("Ohne Gilde ruht das Addon vollständig. Es sendet selbst nichts ins Internet.")
   w.chkPos, w.chkNotes, w.chkMini = w.byKey.position, w.byKey.notes, w.byKey.minimap
 end
 
 local function buildInfo(p, w)
   local colW = 374
-  local i1 = card(p, 0, 0, colW, 340)
-  local it = text(i1, 14, "bone", "LEFT", "display"); it:SetPoint("TOPLEFT", i1, "TOPLEFT", 18, -16); it:SetText("GuildHorizon  v" .. ns.VERSION)
-  local ix = wrap(text(i1, 11, "muted", "LEFT"), colW - 36, 64); ix:SetPoint("TOPLEFT", i1, "TOPLEFT", 18, -44)
+  local i1 = card(p, 0, 0, colW, 540)
+  local it = text(i1, 15, "bone", "LEFT", "display"); it:SetPoint("TOPLEFT", i1, "TOPLEFT", 18, -16); it:SetText("GuildHorizon  v" .. ns.VERSION)
+  local ix = wrap(text(i1, 13, "muted", "LEFT"), colW - 36, 70); ix:SetPoint("TOPLEFT", i1, "TOPLEFT", 18, -46)
   ix:SetText("Your Guild. Connected. – erfasst Charakter, Gildenroster und Fortschritt für die GuildHorizon-Website. Das Addon speichert nur lokal; die Companion-App lädt hoch.")
-  local ct = text(i1, 11, "accentHi", "LEFT", "display"); ct:SetPoint("TOPLEFT", i1, "TOPLEFT", 18, -120); ct:SetText("Befehle")
-  local cx = wrap(text(i1, 11, "text", "LEFT"), colW - 36, 190); cx:SetPoint("TOPLEFT", i1, "TOPLEFT", 18, -144)
+  local gt = text(i1, 14, "accentHi", "LEFT", "display"); gt:SetPoint("TOPLEFT", i1, "TOPLEFT", 18, -134); gt:SetText("So geht's")
+  local gx = wrap(text(i1, 13, "text", "LEFT"), colW - 36, 90); gx:SetPoint("TOPLEFT", i1, "TOPLEFT", 18, -160)
+  gx:SetText("1. Companion-App installieren und einrichten.\n2. Einfach spielen – das Addon erfasst automatisch, aber nur in einer Gilde.\n3. /reload oder Abmelden: WoW schreibt die Datei, der Companion lädt sie hoch.")
+  local ct = text(i1, 14, "accentHi", "LEFT", "display"); ct:SetPoint("TOPLEFT", i1, "TOPLEFT", 18, -266); ct:SetText("Befehle")
+  local cx = wrap(text(i1, 13, "text", "LEFT"), colW - 36, 200); cx:SetPoint("TOPLEFT", i1, "TOPLEFT", 18, -292)
   cx:SetText("/gh  –  Fenster\n/gh ruhm  –  Gildenruhm\n/gh status  –  Zustand im Chat\n/gh scan  –  jetzt erfassen\n"
-             .. "/gh probe  –  API-Prüfung im Chat\n/gh privacy [position|notes] [on|off]\n/gh minimap [on|off]")
+             .. "/gh probe  –  API-Prüfung im Chat\n/gh log  –  Kill-Protokoll im Chat\n/gh privacy [position|notes] [on|off]\n/gh minimap [on|off]")
 
-  local i2 = card(p, colW + 12, 0, colW, 340)
-  local at = text(i2, 11, "accentHi", "LEFT", "display"); at:SetPoint("TOPLEFT", i2, "TOPLEFT", 18, -16); at:SetText("Verfügbarkeit im Spiel")
+  local i2 = card(p, colW + 12, 0, colW, 540)
+  local at = text(i2, 14, "accentHi", "LEFT", "display"); at:SetPoint("TOPLEFT", i2, "TOPLEFT", 18, -16); at:SetText("Verfügbarkeit im Spiel")
   w.apiRows = {}
-  for i = 1, 5 do
-    local y = -46 - (i - 1) * 30
+  for i = 1, 6 do
+    local y = -52 - (i - 1) * 38
     local dotF = create("Frame", nil, i2); dotF:SetSize(10, 10); dotF:SetPoint("TOPLEFT", i2, "TOPLEFT", 18, y - 3)
     local r = { dot = nine(dotF, "ARTWORK", C.idle, 5, 0) }
-    r.label = text(i2, 12, "text", "LEFT"); r.label:SetPoint("TOPLEFT", i2, "TOPLEFT", 38, y); r.label:SetWidth(170)
-    r.value = text(i2, 11, "muted", "LEFT"); r.value:SetPoint("TOPLEFT", i2, "TOPLEFT", 212, y); r.value:SetWidth(150)
+    r.label = text(i2, 13, "text", "LEFT"); r.label:SetPoint("TOPLEFT", i2, "TOPLEFT", 38, y); r.label:SetWidth(200)
+    r.value = text(i2, 12, "muted", "LEFT"); r.value:SetPoint("TOPLEFT", i2, "TOPLEFT", 38, y - 18); r.value:SetWidth(colW - 56)
     w.apiRows[i] = r
   end
-  w.diagText = wrap(text(i2, 10, "muted", "LEFT"), colW - 36, 64); w.diagText:SetPoint("TOPLEFT", i2, "TOPLEFT", 18, -210)
-  w.btnProbe = UI.Button(i2, "API prüfen (Chat)", 180, 30, false, function() ns.HandleSlash("probe"); UI.Refresh() end)
+  w.diagText = wrap(text(i2, 12, "muted", "LEFT"), colW - 36, 90); w.diagText:SetPoint("TOPLEFT", i2, "TOPLEFT", 18, -290)
+  w.btnProbe = UI.Button(i2, "API prüfen (Chat)", 190, 32, false, function() ns.HandleSlash("probe"); UI.Refresh() end)
   w.btnProbe:SetPoint("BOTTOMLEFT", i2, "BOTTOMLEFT", 18, 18)
 end
 
@@ -906,17 +972,17 @@ function UI.Create()
   local logo = hdr:CreateTexture(nil, "ARTWORK")
   logo:SetSize(52, 52); logo:SetPoint("TOPLEFT", hdr, "TOPLEFT", 18, -10)
   logo:SetTexture(media("logo"))
-  local title = text(hdr, 23, "bone", "LEFT", "display"); title:SetPoint("TOPLEFT", hdr, "TOPLEFT", 82, -14); title:SetText("GuildHorizon")
-  local slogan = text(hdr, 10, "muted", "LEFT", "display"); slogan:SetPoint("TOPLEFT", hdr, "TOPLEFT", 84, -44); slogan:SetText("Your Guild. Connected.")
+  local title = text(hdr, 24, "bone", "LEFT", "display"); title:SetPoint("TOPLEFT", hdr, "TOPLEFT", 82, -14); title:SetText("GuildHorizon")
+  local slogan = text(hdr, 12, "muted", "LEFT", "display"); slogan:SetPoint("TOPLEFT", hdr, "TOPLEFT", 84, -44); slogan:SetText("Your Guild. Connected.")
   local close = UI.Button(hdr, "×", 30, 30, "danger", function() UI.Hide() end)
   close:SetPoint("TOPRIGHT", hdr, "TOPRIGHT", -16, -16)
 
   -- Seitenleiste (Symbol, Titel, Untertitel mit Status)
   for i, n in ipairs(NAV) do w.nav[i] = navItem(f, i, n) end
   local gc = card(f, 16, -(UI.HEIGHT - 16 - 72), UI.NAV_W, 72)
-  local gl = text(gc, 9, "muted", "LEFT", "display"); gl:SetPoint("TOPLEFT", gc, "TOPLEFT", 14, -10); gl:SetText("Gilde")
-  w.guildName = text(gc, 13, "bone", "LEFT", "medium"); w.guildName:SetPoint("TOPLEFT", gc, "TOPLEFT", 14, -26); w.guildName:SetWidth(UI.NAV_W - 28)
-  w.guildSub = text(gc, 10, "muted", "LEFT"); w.guildSub:SetPoint("TOPLEFT", gc, "TOPLEFT", 14, -46); w.guildSub:SetWidth(UI.NAV_W - 28)
+  local gl = text(gc, 12, "muted", "LEFT", "display"); gl:SetPoint("TOPLEFT", gc, "TOPLEFT", 14, -10); gl:SetText("Gilde")
+  w.guildName = text(gc, 14, "bone", "LEFT", "medium"); w.guildName:SetPoint("TOPLEFT", gc, "TOPLEFT", 14, -26); w.guildName:SetWidth(UI.NAV_W - 28)
+  w.guildSub = text(gc, 12, "muted", "LEFT"); w.guildSub:SetPoint("TOPLEFT", gc, "TOPLEFT", 14, -46); w.guildSub:SetWidth(UI.NAV_W - 28)
 
   for i = 1, #NAV do
     local pg = create("Frame", nil, f)

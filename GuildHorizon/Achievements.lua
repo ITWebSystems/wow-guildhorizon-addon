@@ -1,6 +1,7 @@
 -- Katalog des Gildenruhms (Erfolge). Die Punkte sind PROVISORISCH (Excel-Liste folgt). Massgeblich ist spaeter der
 -- Server; hier wird nur lokal angezeigt, wie weit dieser Account ist. Neue Erfolge: einfach hier ergaenzen.
--- Metriken (siehe Progress.lua): kills, gold_earned, gold_max, bank_deposit (Kupfer bei Gold), invites, guild_size, classes.
+-- Metriken (siehe Progress.lua): kills, gold_earned, gold_max, bank_deposit (Kupfer bei Gold), invites, guild_size, classes,
+-- max_level, days_active, zones, honor.
 -- Icons: Spiel-Icons per Pfad (Interface\Icons\<Name>), Namen aus thewowdb.com/icons. UNVERIFIED im Forever-Client.
 local _, ns = ...
 
@@ -24,11 +25,11 @@ ns.CATEGORIES = {
   } },
   { id = "personal", name = "Persönlich", note = "Deine eigenen Erfolge – sie zählen für den Gildenruhm.", children = {
     { id = "community_p", name = "Gemeinschaft" },
-    { id = "classes",     name = "Klassen" },
+    { id = "classes",     name = "Stufen & Klassen" },
     { id = "economy",     name = "Wirtschaft" },
     { id = "professions", name = "Berufsfähigkeit", soon = "Berufserfolge kommen nach und nach dazu." },
-    { id = "pvp",         name = "PvP", soon = "PvP-Erfolge kommen nach und nach dazu." },
-    { id = "adventure",   name = "Abenteuer", soon = "Dungeons und Raids kommen nach und nach dazu." },
+    { id = "pvp",         name = "PvP" },
+    { id = "adventure",   name = "Abenteuer" },
   } },
 }
 ns.CAT_BY_ID, ns.MAIN_OF = {}, {}
@@ -40,27 +41,68 @@ end
 ns.ACH_FALLBACK_ICON = "INV_Misc_QuestionMark"
 
 ns.ACHIEVEMENTS = {
-  { id = "welcome",      cat = "community_s", tier = "easy",   points = 5,  metric = "guild_size",   goal = 5,
+  -- Gemeinsam > Gemeinschaft (Gildengroesse aus dem Roster)
+  { id = "welcome",      cat = "community_s", tier = "easy",   points = 5,  metric = "guild_size", goal = 5,
     title = "Willkommen in der Gilde", desc = "Die Gilde hat 5 Mitglieder.", icon = "Spell_Holy_LayOnHands" },
-  { id = "community",    cat = "community_s", tier = "normal", points = 10, metric = "guild_size",   goal = 10,
+  { id = "community",    cat = "community_s", tier = "normal", points = 10, metric = "guild_size", goal = 10,
     title = "Wir sind eine Gemeinschaft", desc = "Die Gilde hat 10 Mitglieder.", icon = "Spell_Holy_DevotionAura" },
-  { id = "first_steps",  cat = "adventure_s", tier = "easy",   points = 5,  metric = "kills",        goal = 100,
-    title = "Erste Schritte", desc = "Besiegt gemeinsam 100 Gegner, die Ruf oder Ehre geben.", icon = "INV_Sword_04" },
+  { id = "big_family",   cat = "community_s", tier = "normal", points = 10, metric = "guild_size", goal = 20,
+    title = "Eine große Familie", desc = "Die Gilde hat 20 Mitglieder.", icon = "Spell_Holy_PrayerOfHealing" },
+  { id = "guild_power",  cat = "community_s", tier = "hard",   points = 25, metric = "guild_size", goal = 50,
+    title = "Eine Macht", desc = "Die Gilde hat 50 Mitglieder.", icon = "INV_Banner_02" },
+  -- Gemeinsam > Wirtschaft
   { id = "bank_no1",     cat = "economy_s",   tier = "normal", points = 10, metric = "bank_deposit", goal = 100 * G, unit = "gold",
     title = "Bank der Nr. 1", desc = "Zahlt gemeinsam 100 Gold in die Gildenbank ein.", icon = "INV_Misc_Coin_17" },
-  { id = "gold_hoarder", cat = "economy_s",   tier = "hard",   points = 25, metric = "gold_earned",  goal = 1000 * G, unit = "gold",
-    title = "Goldhorter", desc = "Sammelt gemeinsam 1000 Gold – jede Zunahme zählt.",
-    icon = "INV_Jewelry_Ring_03" },
-  { id = "recruiter",    cat = "community_p", tier = "easy",   points = 5,  metric = "invites",      goal = 5,
+  { id = "bank_vault",   cat = "economy_s",   tier = "hard",   points = 25, metric = "bank_deposit", goal = 1000 * G, unit = "gold",
+    title = "Tresor der Gilde", desc = "Zahlt gemeinsam 1000 Gold in die Gildenbank ein.", icon = "INV_Misc_Coin_06" },
+  { id = "gold_hoarder", cat = "economy_s",   tier = "hard",   points = 25, metric = "gold_earned", goal = 1000 * G, unit = "gold",
+    title = "Goldhorter", desc = "Sammelt gemeinsam 1000 Gold – jede Zunahme zählt.", icon = "INV_Jewelry_Ring_03" },
+  { id = "golden_times", cat = "economy_s",   tier = "epic",   points = 50, metric = "gold_earned", goal = 10000 * G, unit = "gold",
+    title = "Goldene Zeiten", desc = "Sammelt gemeinsam 10.000 Gold.", icon = "INV_Misc_Coin_05" },
+  { id = "dragon_hoard", cat = "economy_s",   tier = "legendary", points = 100, metric = "gold_earned", goal = 100000 * G, unit = "gold",
+    title = "Drachenhort", desc = "Sammelt gemeinsam 100.000 Gold.", icon = "INV_Misc_Gem_Variety_01" },
+  -- Gemeinsam > Abenteuer
+  { id = "first_steps",  cat = "adventure_s", tier = "easy",   points = 5,  metric = "kills", goal = 100,
+    title = "Erste Schritte", desc = "Besiegt gemeinsam 100 Gegner.", icon = "INV_Sword_04" },
+  { id = "veterans",     cat = "adventure_s", tier = "normal", points = 10, metric = "kills", goal = 1000,
+    title = "Veteranen", desc = "Besiegt gemeinsam 1000 Gegner.", icon = "INV_Sword_27" },
+  { id = "slayers",      cat = "adventure_s", tier = "epic",   points = 50, metric = "kills", goal = 10000,
+    title = "Schlächter", desc = "Besiegt gemeinsam 10.000 Gegner.", icon = "INV_Axe_09" },
+  -- Persoenlich > Gemeinschaft
+  { id = "recruiter",    cat = "community_p", tier = "easy",   points = 5,  metric = "invites", goal = 5,
     title = "Anwerber", desc = "Nimm 5 Mitglieder über das Spiel in die Gilde auf.", icon = "Spell_Holy_Restoration" },
-  { id = "all_classes",  cat = "classes",     tier = "hard",   points = 25, metric = "classes",      goal = 9,
+  { id = "regular",      cat = "community_p", tier = "easy",   points = 5,  metric = "days_active", goal = 3,
+    title = "Stammgast", desc = "Spiele an 3 verschiedenen Tagen.", icon = "INV_Misc_PocketWatch_01" },
+  { id = "loyal",        cat = "community_p", tier = "normal", points = 10, metric = "days_active", goal = 14,
+    title = "Treue Seele", desc = "Spiele an 14 verschiedenen Tagen.", icon = "INV_Misc_PocketWatch_02" },
+  -- Persoenlich > Stufen & Klassen
+  { id = "level_20",     cat = "classes",     tier = "easy",   points = 5,  metric = "max_level", goal = 20,
+    title = "Auf dem Weg", desc = "Erreiche Level 20.", icon = "INV_Boots_05" },
+  { id = "level_40",     cat = "classes",     tier = "normal", points = 10, metric = "max_level", goal = 40,
+    title = "Erfahrener Abenteurer", desc = "Erreiche Level 40.", icon = "INV_Boots_08" },
+  { id = "level_60",     cat = "classes",     tier = "hard",   points = 25, metric = "max_level", goal = 60,
+    title = "Am Ziel", desc = "Erreiche Level 60.", icon = "INV_Gauntlets_29" },
+  { id = "all_classes",  cat = "classes",     tier = "hard",   points = 25, metric = "classes", goal = 9,
     title = "Meister aller Klassen", desc = "Erreiche mit jeder Klasse Level 25.", icon = "INV_Shield_09", classes = true },
-  { id = "small_change", cat = "economy",     tier = "easy",   points = 5,  metric = "gold_max",     goal = 10 * G, unit = "gold",
+  -- Persoenlich > Wirtschaft
+  { id = "small_change", cat = "economy",     tier = "easy",   points = 5,  metric = "gold_max", goal = 10 * G, unit = "gold",
     title = "Kleingeld", desc = "Besitze 10 Gold.", icon = "INV_Misc_Coin_01" },
-  { id = "first_wealth", cat = "economy",     tier = "easy",   points = 5,  metric = "gold_max",     goal = 100 * G, unit = "gold",
+  { id = "first_wealth", cat = "economy",     tier = "easy",   points = 5,  metric = "gold_max", goal = 100 * G, unit = "gold",
     title = "Erster Reichtum", desc = "Besitze 100 Gold.", icon = "INV_Misc_Coin_02" },
-  { id = "gold_digger",  cat = "economy",     tier = "normal", points = 10, metric = "gold_max",     goal = 1000 * G, unit = "gold",
+  { id = "gold_digger",  cat = "economy",     tier = "normal", points = 10, metric = "gold_max", goal = 1000 * G, unit = "gold",
     title = "Goldgräber", desc = "Besitze 1000 Gold.", icon = "INV_Misc_GemVariety_01" },
+  { id = "treasury",     cat = "economy",     tier = "hard",   points = 25, metric = "gold_max", goal = 5000 * G, unit = "gold",
+    title = "Schatzkammer", desc = "Besitze 5000 Gold.", icon = "INV_Misc_Coin_05" },
+  -- Persoenlich > PvP (Ehrenmeldungen)
+  { id = "honor_1",      cat = "pvp",         tier = "easy",   points = 5,  metric = "honor", goal = 1,
+    title = "Erster Ehrensieg", desc = "Erringe einen ehrenhaften Sieg.", icon = "INV_Jewelry_TrinketPVP_01" },
+  { id = "honor_50",     cat = "pvp",         tier = "normal", points = 10, metric = "honor", goal = 50,
+    title = "Kriegsveteran", desc = "Erringe 50 ehrenhafte Siege.", icon = "INV_Jewelry_TrinketPVP_02" },
+  -- Persoenlich > Abenteuer (besuchte Zonen)
+  { id = "explorer_5",   cat = "adventure",   tier = "easy",   points = 5,  metric = "zones", goal = 5,
+    title = "Entdecker", desc = "Besuche 5 verschiedene Zonen.", icon = "INV_Misc_Map_01" },
+  { id = "explorer_15",  cat = "adventure",   tier = "normal", points = 10, metric = "zones", goal = 15,
+    title = "Weltenbummler", desc = "Besuche 15 verschiedene Zonen.", icon = "INV_Misc_Map02" },
 }
 
 ns.ACH_BY_ID = {}

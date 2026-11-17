@@ -54,6 +54,10 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 34 | 0.4.2: Gildenruhm öffnen – Kategorie-Baum links **sofort** mit Beschriftung (vorher erst nach Größenwechsel) | | |
 | 35 | Einstellungen → Farbschema: alle Farben probieren, „Automatisch“ | Fenster, Schalter, Balken, Minimap-Symbol wechseln sofort die Farbe | |
 | 36 | Seitenleiste: Symbole sichtbar, Untertitel (Status, Punkte, Schema, Version) | | |
+| 37 | 0.4.3: Gegner mit **Ruf oder Ehre** töten; Info-Reiter prüfen | „Kill-Zeilen“ und „Kills gesehen“ steigen, bei Ruf/Ehre auch „gezählt“; unten steht das liefernde Chat-Ereignis | |
+| 38 | Gegner ohne Ruf töten, Einstellung „Nur Gegner mit Ruf oder Ehre zählen“ aus | jeder Kill zählt | |
+| 39 | `/gh log`, einen Gegner töten, Ausgabe notieren (Ereignisname + Text) | zeigt, über welches Ereignis die Kill-Zeile kommt | |
+| 40 | Fenstergröße-Regler ziehen, loslassen; `-`/`+` | Größe ändert sich beim Loslassen stufenlos (60–160 %) | |
 | 33 | Gemeinschafts-Erfolge bei 21 Mitgliedern | „Willkommen“ und „Gemeinschaft“ erreicht (nach Roster-Scan) | |
 
 ## Rückmeldung

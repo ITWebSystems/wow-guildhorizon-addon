@@ -604,7 +604,9 @@ do
   H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED")
   local r = env.GuildHorizonDB.progress["Player-6949-004ED940"]
   eq(r.kills, 0, "unter Mindeststufe keine Kills"); eq(r.gold_earned, 0, "unter Mindeststufe kein Gold")
-  eq(r.gold_max, 0, "unter Mindeststufe kein Besitz-Maximum"); eq(ns.count(env.GuildHorizonDB.ach_local), 0, "keine Erfolge")
+  eq(r.gold_max, 0, "unter Mindeststufe kein Besitz-Maximum")
+  check(env.GuildHorizonDB.ach_local.small_change == nil and env.GuildHorizonDB.ach_local.first_steps == nil, "keine Gold-/Kill-Erfolge")
+  eq(ns.count(r.zones), 0, "unter Mindeststufe keine Zonen"); eq(ns.count(r.days), 0, "unter Mindeststufe keine Spieltage")
   -- Reset: neue Epoche loescht Zaehler und Erfolge
   env.GuildHorizonDB.ach_local.small_change = 1
   local saved = env.GuildHorizonDB
@@ -651,7 +653,7 @@ do
   eq(list[1].cat, "community_s", "erst Gemeinsam > Gemeinschaft")
   eq(w.rows[1].icon.texture, "Interface\\Icons\\" .. list[1].icon, "Icon-Pfad")
   eq(w.rows[1].title:GetText(), list[1].title, "Titel der ersten Zeile")
-  check(w.pageText:GetText():find("Seite 1 / 2"), "Seitenanzeige: " .. tostring(w.pageText:GetText()))
+  check(w.pageText:GetText():find("Seite 1 / 6"), "Seitenanzeige: " .. tostring(w.pageText:GetText()))
   w.next:Click()
   eq(w.rows[1].title:GetText(), list[UI.ROWS_PER_PAGE + 1].title, "naechste Seite")
   w.pane.scripts.OnMouseWheel(w.pane, 1)
@@ -660,17 +662,18 @@ do
   eq(#w.tree, 1 + #ns.CATEGORIES + 9, "Baum: alle + 2 Haupt- + 9 Unterkategorien")
   UI.Select("shared")
   local shared = UI.Filtered("shared")
-  check(#shared == 5 and #UI.Filtered("personal") == 5, "Haupt-Kategorien: 5 gemeinsame, 5 persoenliche Erfolge")
+  check(#shared == 12 and #UI.Filtered("personal") == 15, "Haupt-Kategorien: 12 gemeinsame, 15 persoenliche Erfolge")
   eq(w.fameTitle:GetText(), "GEMEINSAM", "Titel Hauptkategorie (Ueberschrift in Grossbuchstaben)")
   UI.Select("economy")
   eq(w.fameTitle:GetText(), "PERSÖNLICH  ›  WIRTSCHAFT", "Titel Unterkategorie (Umlaute gross)")
-  eq(#UI.Filtered("economy"), 3, "Wirtschaft: 3 Erfolge")
-  check(not w.rows[4].frame:IsShown() and w.rows[3].frame:IsShown(), "nur 3 Zeilen sichtbar")
-  UI.Select("pvp")
-  check(w.empty:IsShown() and w.empty.text:GetText():find("PvP"), "leere Kategorie zeigt Hinweis")
+  eq(#UI.Filtered("economy"), 4, "Wirtschaft: 4 Erfolge")
+  check(not w.rows[5].frame:IsShown() and w.rows[4].frame:IsShown(), "nur 4 Zeilen sichtbar")
+  UI.Select("professions")
+  check(w.empty:IsShown() and w.empty.text:GetText():find("Berufserfolge"), "leere Kategorie zeigt Hinweis")
   UI.Select("classes")
-  local cr = w.rows[1]
-  check(cr.title:GetText() == "Meister aller Klassen" and cr.strip:IsShown(), "Klassen-Streifen sichtbar")
+  local cr
+  for i = 1, UI.ROWS_PER_PAGE do if w.rows[i].frame:IsShown() and w.rows[i].title:GetText() == "Meister aller Klassen" then cr = w.rows[i] end end
+  check(cr ~= nil and cr.strip:IsShown(), "Klassen-Streifen sichtbar")
   UI.Select(nil)
   -- Einstellungen
   UI.SelectTab(3)
@@ -679,20 +682,44 @@ do
   eq(env.GuildHorizonDB.settings.sync, true, "Sync standardmaessig an")
   w.byKey.notify:Click()
   eq(env.GuildHorizonDB.settings.notify, false, "Erfolgs-Meldungen aus")
-  w.scaleBtns[3]:Click()
-  eq(env.GuildHorizonDB.settings.scale, 1.15, "Fenstergroesse Gross"); check(UI.frame.scale == nil or true, "Skalierung gesetzt")
-  w.scaleBtns[1]:Click(); eq(env.GuildHorizonDB.settings.scale, 0.85, "Fenstergroesse Klein")
+  -- Skalierung: stufenloser Regler (+/- und Ziehen), Standard 1.0
+  eq(UI.CurrentScale(), 1, "Standardgroesse 100 %")
+  w.scalePlus:Click(); eq(env.GuildHorizonDB.settings.scale, 1.05, "+ erhoeht um 5 %")
+  w.scaleMinus:Click(); w.scaleMinus:Click(); eq(env.GuildHorizonDB.settings.scale, 0.95, "- verkleinert um 5 %")
+  for _ = 1, 30 do w.scaleMinus:Click() end
+  eq(env.GuildHorizonDB.settings.scale, 0.6, "untere Grenze 60 %")
+  for _ = 1, 40 do w.scalePlus:Click() end
+  eq(env.GuildHorizonDB.settings.scale, 1.6, "obere Grenze 160 %")
+  local sl = w.scaleSlider
+  eq(sl.ValueAt(0), 0.6, "Reglerposition links = Minimum"); eq(sl.ValueAt(240), 1.6, "rechts = Maximum")
+  eq(sl.ValueAt(120), 1.1, "Mitte = 110 %"); eq(sl.ValueAt(-50), 0.6, "ausserhalb wird begrenzt")
+  -- Ziehen: Cursor bei x = 100 (links der Spur) + 10 + 120 -> Mitte; Wert erst beim Loslassen
+  env.GuildHorizonDB.settings.scale = 1.0
+  sl.hit.scripts.OnMouseDown(sl.hit)
+  env.cursor = { 100 + 10 + 120, 300 }; env.mouseDown = true
+  sl.hit.scripts.OnUpdate(sl.hit, 0.1)
+  eq(env.GuildHorizonDB.settings.scale, 1.0, "waehrend des Ziehens noch unveraendert")
+  eq(w.scaleText:GetText(), "110 %", "Vorschau waehrend des Ziehens")
+  env.mouseDown = false
+  sl.hit.scripts.OnUpdate(sl.hit, 0.1)
+  eq(env.GuildHorizonDB.settings.scale, 1.1, "Loslassen setzt die Groesse")
+  eq(sl.dragging, false, "Ziehen beendet")
+  env.mouseDown = nil
+  -- Zaehl-Einstellung
+  eq(env.GuildHorizonDB.settings.kills_need_reward, true, "Nur Ruf/Ehre zaehlen: Standard an")
+  w.byKey.kills_need_reward:Click(); eq(env.GuildHorizonDB.settings.kills_need_reward, false, "Schalter fuer alle Gegner")
   w.btnReset:Click(); eq(env.GuildHorizonDB.ui, nil, "Fensterposition zurueckgesetzt")
   -- Info
   UI.SelectTab(4)
-  eq(w.apiRows[1].label:GetText(), "Kampflog (Gegner zählen)", "Info: Kampflog-Zeile")
-  eq(w.apiRows[1].value:GetText(), "per Funktion", "Info: Funktion vorhanden")
-  env.CombatLogGetCurrentEventInfo = nil; UI.RefreshInfo()
-  eq(w.apiRows[1].value:GetText(), "per Event-Argumente", "Info: Funktion fehlt (wie im Forever-Client)")
-  check(w.diagText:GetText():find("Kampf%-Diagnose"), "Info zeigt Kampf-Diagnose")
+  eq(w.apiRows[1].label:GetText(), "Kill-Meldungen im Chat", "Info: Kill-Zeile")
+  eq(w.apiRows[1].value:GetText(), "noch keine gesehen", "Info: noch keine Kill-Zeile gesehen")
+  eq(w.apiRows[3].value:GetText(), "keine (normal im Forever-Client)", "Info: Kampflog liefert nichts")
+  H.fire(env, "CHAT_MSG_COMBAT_SELF_HITS", "Euer Charakter besiegt Wolf."); UI.RefreshInfo()
+  check(w.apiRows[1].value:GetText():find("COMBAT_SELF_HITS"), "Info nennt das Ereignis der Kill-Zeile")
+  check(w.diagText:GetText():find("Kills gesehen 1") and w.diagText:GetText():find("COMBAT_SELF_HITS 1"), "Info zeigt Chat-Diagnose")
   -- Uebersicht mit Zaehlern
   UI.SelectTab(1)
-  eq(w.cKills:GetText(), "0", "Zaehler Gegner"); check(w.fameBig:GetText() ~= nil, "Ruhm-Punkte angezeigt")
+  eq(w.cKills:GetText(), "1", "Zaehler Gegner (alle Gegner zaehlen, Schalter aus)"); check(w.fameBig:GetText() ~= nil, "Ruhm-Punkte angezeigt")
   check(ns.state.lastError == nil, "UI ohne Addon-Fehler")
   env.printed = {}
   env.SlashCmdList.GUILDHORIZON("status")
@@ -711,6 +738,77 @@ do
   mt.__index = function(t, k) if k == "SetFont" then return setfont end return old(t, k) end
   env.SlashCmdList.GUILDHORIZON("show")
   eq(ns.UI.fontMode, "fallback", "Rueckfall auf ARIALN, wenn die eigene Schrift abgelehnt wird")
+end
+
+-- Kills ueber Chat-Zeilen (Forever-Client: kein Kampflog), neue Metriken (0.4.3)
+do
+  local env, ns = fresh({ level = 30 })
+  H.login(env, ns)
+  local me = "Player-6949-004ED940"
+  local function rec() return env.GuildHorizonDB.progress[me] end
+  for _, ev in ipairs({ "CHAT_MSG_COMBAT_SELF_HITS", "CHAT_MSG_SYSTEM", "CHAT_MSG_COMBAT_XP_GAIN" }) do
+    check(ns.state.chatEvents[ev], "Chat-Kandidat registriert: " .. ev)
+  end
+  local function chat(ev, txt) H.fire(env, ev, txt) end
+  -- Standard: Kill zaehlt nur mit Ruf/Ehre
+  chat("CHAT_MSG_COMBAT_SELF_HITS", "Euer Charakter besiegt Salzsteinkristallhaut.")
+  eq(rec().kills, 0, "Kill-Zeile ohne Ruf/Ehre zaehlt nicht (Standard)")
+  eq(ns.state.diag.killMsg, 1, "Kill-Meldung gesehen"); eq(ns.state.diag.killEvent, "CHAT_MSG_COMBAT_SELF_HITS", "Ereignis gemerkt")
+  eq(ns.state.diag.lastKill, "Salzsteinkristallhaut", "Name der Kreatur")
+  H.fire(env, "CHAT_MSG_COMBAT_FACTION_CHANGE")
+  eq(rec().kills, 1, "danach Ruf-Meldung: gezaehlt")
+  H.advance(env, 1)
+  H.fire(env, "CHAT_MSG_COMBAT_HONOR_GAIN"); chat("CHAT_MSG_SYSTEM", "Euer Charakter besiegt Wache Müller.")
+  eq(rec().kills, 2, "Ehre-Meldung davor: gezaehlt"); eq(rec().honor, 1, "Ehrenhafter Sieg gezaehlt")
+  -- andere Zeilen zaehlen nicht, Fehler (geschuetzter Text) werden verschluckt
+  H.advance(env, 1)
+  chat("CHAT_MSG_COMBAT_SELF_HITS", "Euer Schlag trifft Salzsteinkristallhaut 164 Körperlicher.")
+  chat("CHAT_MSG_COMBAT_SELF_HITS", nil)
+  check(pcall(function() chat("CHAT_MSG_COMBAT_SELF_HITS", setmetatable({}, { __tostring = function() error("secret") end })) end), "kein Absturz bei seltsamem Text")
+  eq(ns.state.lastError, nil, "kein Addon-Fehler dabei")
+  eq(ns.state.diag.killMsg, 2, "nur echte Kill-Zeilen")
+  -- Englisch und Standard-Globals
+  H.advance(env, 1)
+  env.SELFKILLOTHER = "Ihr habt %s getötet!"
+  ns.Progress.globalPatterns = nil
+  H.fire(env, "CHAT_MSG_COMBAT_FACTION_CHANGE"); chat("CHAT_MSG_COMBAT_XP_GAIN", "You have slain Defias Bandit!")
+  eq(rec().kills, 3, "englische Kill-Zeile")
+  -- Einstellung: alle Gegner zaehlen
+  env.GuildHorizonDB.settings.kills_need_reward = false
+  H.advance(env, 1)
+  chat("CHAT_MSG_COMBAT_SELF_HITS", "Euer Charakter besiegt Wolf.")
+  eq(rec().kills, 4, "ohne Ruf/Ehre-Bedingung zaehlt jeder Kill")
+  -- derselbe Kill ueber Kampflog UND Chat zaehlt einmal
+  H.advance(env, 1)
+  env.combat = { sub = "PARTY_KILL", src = me, dest = "Creature-0-1" }
+  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED"); chat("CHAT_MSG_COMBAT_SELF_HITS", "Euer Charakter besiegt Wolf.")
+  eq(rec().kills, 5, "Doppelmeldung ueber zwei Wege = ein Kill")
+  -- Protokoll
+  env.printed = {}
+  env.SlashCmdList.GUILDHORIZON("log")
+  chat("CHAT_MSG_SYSTEM", "Testzeile")
+  check(all_print(env):find("%[CHAT_MSG_SYSTEM%] Testzeile"), "/gh log zeigt Ereignisname und Text")
+  env.SlashCmdList.GUILDHORIZON("log"); env.printed = {}
+  chat("CHAT_MSG_SYSTEM", "Nach dem Ausschalten"); check(not all_print(env):find("Nach dem"), "/gh log aus")
+
+  -- neue Metriken: Spieltage, Zonen, Stufe
+  local m = ns.Progress.Metrics()
+  eq(m.max_level, 30, "hoechste Stufe"); eq(m.days_active, 1, "ein Spieltag"); eq(m.zones, 1, "eine Zone (Desolace)")
+  env.GetRealZoneText = function() return "Tanaris" end
+  H.fire(env, "ZONE_CHANGED_NEW_AREA")
+  env.GetRealZoneText = function() return "Hinterland" end
+  H.fire(env, "ZONE_CHANGED_NEW_AREA"); H.fire(env, "ZONE_CHANGED_NEW_AREA")
+  eq(ns.Progress.Metrics().zones, 3, "Zonen zaehlen je Name einmal")
+  env.clock = env.clock + 86400 * 2; ns.Progress.Touch()
+  eq(ns.Progress.Metrics().days_active, 2, "zweiter Spieltag")
+  ns.Progress.Evaluate()
+  check(env.GuildHorizonDB.ach_local.level_20 and not env.GuildHorizonDB.ach_local.level_40, "Stufen-Erfolge nach Stand")
+  check(env.GuildHorizonDB.ach_local.honor_1 and not env.GuildHorizonDB.ach_local.honor_50, "Ehren-Erfolge nach Stand")
+  -- Katalog: alle Stufen kommen vor
+  local seen = {}
+  for _, a in ipairs(ns.ACHIEVEMENTS) do seen[a.tier] = true end
+  check(seen.easy and seen.normal and seen.hard and seen.epic and seen.legendary, "alle fuenf Stufen im Katalog")
+  eq(#ns.ACHIEVEMENTS, 27, "27 Erfolge")
 end
 
 -- Farbschemata, Seitenleiste, Reflow (0.4.2)

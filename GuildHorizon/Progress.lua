@@ -14,6 +14,7 @@ ns.PROGRESS_EPOCH = 1
 P.INVITE_TTL = 3 * 86400
 P.INVITED_MAX = 500
 P.PENDING_MAX = 50
+P.SET_MAX = 400
 P.DEPOSIT_WAIT = 10
 
 local function S() return ns.state end
@@ -59,7 +60,8 @@ function P.Rec(guid)
   if not guid then return nil end
   local r = d.progress[guid]
   if type(r) ~= "table" then
-    r = { level = 0, kills = 0, gold_earned = 0, gold_max = 0, gold_now = 0, bank_deposit = 0, invites = 0, invited = {}, since = ns.now() }
+    r = { level = 0, kills = 0, gold_earned = 0, gold_max = 0, gold_now = 0, bank_deposit = 0, invites = 0, invited = {}, since = ns.now(),
+          honor = 0, days = {}, zones = {} }
     d.progress[guid] = r
   end
   return r
@@ -87,11 +89,35 @@ function P.Touch()
     r.gold_now = math.floor(money)
     if P.Eligible() and r.gold_now > (r.gold_max or 0) then r.gold_max = r.gold_now end
   end
+  if P.Eligible() then
+    r.days = r.days or {}
+    local day = math.floor(ns.now() / 86400)
+    if not r.days[day] and ns.count(r.days) < P.SET_MAX then r.days[day] = true end
+    P.OnZone()
+  end
+end
+
+-- Besuchte Zonen (Namen, je Charakter, begrenzt)
+function P.OnZone()
+  if not P.Eligible() then return end
+  local r = P.Rec()
+  if not r then return end
+  local ok, z = ns.call("GetRealZoneText")
+  if not ok or type(z) ~= "string" or z == "" then ok, z = ns.call("GetZoneText") end
+  if not ok or type(z) ~= "string" or z == "" then return end
+  z = ns.trunc(z, 64)
+  r.zones = r.zones or {}
+  if not r.zones[z] and ns.count(r.zones) < P.SET_MAX then
+    r.zones[z] = true
+    P.Evaluate()
+  end
 end
 
 -- ---------------------------------------------------------------- Metriken ueber alle Charaktere dieses Accounts
 function P.Metrics()
-  local m = { kills = 0, gold_earned = 0, gold_max = 0, bank_deposit = 0, invites = 0, classes = 0, class_set = {}, guild_size = 0 }
+  local m = { kills = 0, gold_earned = 0, gold_max = 0, bank_deposit = 0, invites = 0, classes = 0, class_set = {}, guild_size = 0,
+              max_level = 0, days_active = 0, zones = 0, honor = 0 }
+  local daySet, zoneSet = {}, {}
   local d = GuildHorizonDB
   if type(d) == "table" and type(d.guild_size) == "number" then m.guild_size = d.guild_size end
   if type(d) == "table" and type(d.progress) == "table" then
@@ -101,12 +127,17 @@ function P.Metrics()
         m.gold_earned = m.gold_earned + (r.gold_earned or 0)
         m.bank_deposit = m.bank_deposit + (r.bank_deposit or 0)
         m.invites = m.invites + (r.invites or 0)
+        m.honor = m.honor + (r.honor or 0)
+        if (r.level or 0) > m.max_level then m.max_level = r.level end
+        for d in pairs(r.days or {}) do daySet[d] = true end
+        for z in pairs(r.zones or {}) do zoneSet[z] = true end
         if (r.gold_max or 0) > m.gold_max then m.gold_max = r.gold_max end
         if r.class and (r.level or 0) >= ns.CLASS_LEVEL_GOAL then m.class_set[r.class] = true end
       end
     end
   end
   m.classes = ns.count(m.class_set)
+  m.days_active, m.zones = ns.count(daySet), ns.count(zoneSet)
   return m
 end
 
@@ -180,11 +211,54 @@ function P.OnLevel(level)
   P.Evaluate()
 end
 
--- Monster/Gegner zaehlen NUR, wenn der Kill Ruf oder Ehre gibt: PARTY_KILL des Spielers + eine Ruf-/Ehre-Meldung
--- im Abstand von hoechstens REWARD_WINDOW Sekunden (egal welche zuerst kommt). Die Kampflog-Argumente kommen je nach
--- Client als Event-Argumente oder ueber CombatLogGetCurrentEventInfo (im Forever-Client fehlt Letzteres, siehe 0.4.1).
--- Faellt die Ruf-/Ehre-Registrierung aus, zaehlen alle Kills (S.rewardFallback).
+-- Gegner zaehlen. Im Forever-Client kommt COMBAT_LOG_EVENT_UNFILTERED nicht an (Praxistest: 0 Ereignisse, auch
+-- CombatLogGetCurrentEventInfo fehlt). Darum werden Kills zusaetzlich (und vor allem) aus den Chat-Zeilen gelesen, z. B.
+-- "Euer Charakter besiegt Salzsteinkristallhaut." Welches Chat-Ereignis die Zeile liefert, ist unverified: es werden
+-- mehrere Kandidaten registriert und der Text geprueft; die Diagnose (Info-Reiter, /gh log) zeigt, woher sie kommt.
+-- Standard: Ein Kill zaehlt nur, wenn innerhalb REWARD_WINDOW Sekunden (vor oder nach dem Kill) eine Ruf- oder Ehre-Meldung
+-- kommt (Einstellung kills_need_reward). Fehlen beide Events oder ist die Einstellung aus, zaehlt jeder Kill.
 P.REWARD_WINDOW = 3
+P.DEDUP_WINDOW = 0.3
+P.KILL_PATTERNS = {
+  "^Euer Charakter besiegt (.+)%.$",
+  "^Ihr habt (.+) getötet[%.!]?$",
+  "^You have slain (.+)[%.!]$",
+  "^Your character defeats (.+)%.$",
+}
+
+local function fromGlobalString(g)
+  if type(g) ~= "string" or not string.find(g, "%%s") then return nil end
+  local pat = string.gsub(g, "([%(%)%.%%%+%-%*%?%[%^%$])", "%%%1")
+  pat = string.gsub(pat, "%%%%s", "(.+)")
+  return "^" .. pat .. "$"
+end
+
+function P.KillName(text)
+  if type(text) ~= "string" then return nil end
+  for _, pat in ipairs(P.KILL_PATTERNS) do
+    local n = string.match(text, pat)
+    if n then return n end
+  end
+  local g = P.globalPatterns
+  if not g then
+    g = {}
+    for _, key in ipairs({ "SELFKILLOTHER", "PARTYKILLOTHER" }) do
+      local gp = fromGlobalString(ns.api(key))
+      if gp then g[#g + 1] = gp end
+    end
+    P.globalPatterns = g
+  end
+  for _, pat in ipairs(g) do
+    local n = string.match(text, pat)
+    if n then return n end
+  end
+  return nil
+end
+
+function P.NeedReward()
+  local set = GuildHorizonDB and GuildHorizonDB.settings
+  return not (set and set.kills_need_reward == false) and not S().rewardFallback
+end
 
 function P.CountKill()
   local st = S()
@@ -196,6 +270,24 @@ function P.CountKill()
   P.Evaluate()
 end
 
+-- Ein eigener Kill wurde erkannt (aus dem Kampflog oder aus einer Chat-Zeile).
+function P.KillSeen(source)
+  local st = S()
+  local now = ns.clock()
+  -- derselbe Kill kann ueber Kampflog UND Chat gemeldet werden: nur wenn die Quelle wechselt, gilt das Fenster
+  if st.lastKillAt and st.lastKillSrc ~= source and now - st.lastKillAt < P.DEDUP_WINDOW then return end
+  st.lastKillAt, st.lastKillSrc = now, source
+  st.diag.kills = st.diag.kills + 1
+  if not P.NeedReward() then return P.CountKill() end
+  if st.lastReward and now - st.lastReward <= P.REWARD_WINDOW then
+    st.lastReward = nil
+    P.CountKill()
+  else
+    st.pendingKill = now
+  end
+end
+
+-- Kampflog-Weg (andere Clients): PARTY_KILL des Spielers. Argumente je Client als Event-Argumente oder per Funktion.
 function P.OnCombat(...)
   local st = S()
   local d = st.diag
@@ -212,22 +304,48 @@ function P.OnCombat(...)
   if type(a3) == "boolean" then src, dest = a4, a8 else src, dest = a3, a6 end
   if src ~= st.guid or type(dest) ~= "string" then return end
   if string.sub(dest, 1, 9) ~= "Creature-" and string.sub(dest, 1, 7) ~= "Player-" then return end
-  d.kills = d.kills + 1
-  if st.rewardFallback then return P.CountKill() end
-  local now = ns.clock()
-  if st.lastReward and now - st.lastReward <= P.REWARD_WINDOW then
-    st.lastReward = nil
-    P.CountKill()
-  else
-    st.pendingKill = now
+  P.KillSeen("combat")
+end
+
+-- Chat-Weg: Kandidaten-Ereignisse; Text auf eine Kill-Meldung pruefen (Fehler, z. B. geschuetzter Text, werden verschluckt).
+P.LOG_MAX = 60
+function P.OnChat(event, text)
+  local st = S()
+  local d = st.diag
+  d.chat[event] = (d.chat[event] or 0) + 1
+  if st.logChat and st.logCount < P.LOG_MAX then
+    st.logCount = st.logCount + 1
+    local okp, shown = pcall(tostring, text)
+    ns.say("[" .. event .. "] " .. (okp and shown or "?"))
+    if st.logCount == P.LOG_MAX then ns.say("Protokoll beendet (" .. P.LOG_MAX .. " Zeilen). Neu starten mit /gh log.") end
+  end
+  local ok, name = pcall(P.KillName, text)
+  if ok and name then
+    d.killMsg = d.killMsg + 1
+    d.killEvent = event
+    d.lastKill = name
+    P.KillSeen("chat")
   end
 end
 
--- Ruf- oder Ehre-Meldung: gehoert zu einem gerade erledigten Gegner (oder wartet auf dessen Kill).
-function P.OnReward()
+function P.ToggleLog(on)
+  local st = S()
+  if on == nil then on = not st.logChat end
+  st.logChat, st.logCount = on and true or false, 0
+  ns.say(on and ("Chat-Protokoll an: die nächsten " .. P.LOG_MAX .. " Kampf-/System-Zeilen erscheinen hier (Ereignisname + Text). Beende mit /gh log.")
+          or "Chat-Protokoll aus.")
+end
+
+-- Ruf- oder Ehre-Meldung: gehoert zu einem gerade erledigten Gegner (oder wartet auf dessen Kill). Ehre zaehlt zusaetzlich
+-- als ehrenhafter Sieg (PvP-Erfolge).
+function P.OnReward(kind)
   local st = S()
   st.diag.rewards = st.diag.rewards + 1
   local now = ns.clock()
+  if kind == "honor" and P.Eligible() then
+    local r = P.Rec()
+    if r then r.honor = (r.honor or 0) + 1; P.Evaluate() end
+  end
   if st.pendingKill and now - st.pendingKill <= P.REWARD_WINDOW then
     st.pendingKill = nil
     P.CountKill()
@@ -309,7 +427,8 @@ function P.Start()
   st.guid = myGuid()
   local fn = ns.api("CombatLogGetCurrentEventInfo")
   st.combatFn = type(fn) == "function" and fn or nil
-  st.diag = st.diag or { combat = 0, kills = 0, rewards = 0, counted = 0 }
+  st.diag = st.diag or {}
+  for k, v in pairs({ combat = 0, kills = 0, rewards = 0, counted = 0, killMsg = 0, chat = {} }) do if st.diag[k] == nil then st.diag[k] = v end end
   local ok, money = ns.call("GetMoney")
   if ok and type(money) == "number" then st.lastMoney = math.floor(money) end   -- Ausgangswert, zaehlt nichts
   P.InstallHooks()

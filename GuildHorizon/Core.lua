@@ -17,7 +17,19 @@ local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYE
 local COMBAT_EVENT = "COMBAT_LOG_EVENT_UNFILTERED"   -- hochfrequent: nur registriert, solange das Addon aktiv ist
 local REWARD_EVENTS = { "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_COMBAT_HONOR_GAIN" }   -- Ruf-/Ehre-Meldungen (Kills zaehlen nur damit)
 local ACTIVE_EVENTS = { COMBAT_EVENT, REWARD_EVENTS[1], REWARD_EVENTS[2] }
-S.diag = S.diag or { combat = 0, kills = 0, rewards = 0, counted = 0 }
+S.diag = S.diag or { combat = 0, kills = 0, rewards = 0, counted = 0, killMsg = 0, chat = {} }
+-- Kandidaten fuer die Chat-Zeile "Euer Charakter besiegt ..." (welches Ereignis sie liefert, ist unverified)
+local CHAT_EVENTS = {
+  "CHAT_MSG_COMBAT_SELF_HITS", "CHAT_MSG_COMBAT_SELF_MISSES", "CHAT_MSG_COMBAT_MISC_INFO", "CHAT_MSG_COMBAT_XP_GAIN",
+  "CHAT_MSG_COMBAT_HOSTILE_DEATH", "CHAT_MSG_COMBAT_FRIENDLY_DEATH", "CHAT_MSG_COMBAT_PARTY_HITS", "CHAT_MSG_COMBAT_PET_HITS",
+  "CHAT_MSG_COMBAT_CREATURE_VS_SELF_HITS", "CHAT_MSG_COMBAT_HOSTILEPLAYER_HITS", "CHAT_MSG_SPELL_SELF_DAMAGE", "CHAT_MSG_SPELL_SELF_BUFF",
+  "CHAT_MSG_SPELL_PERIODIC_SELF_DAMAGE", "CHAT_MSG_SPELL_PERIODIC_SELF_BUFFS", "CHAT_MSG_SPELL_PARTY_DAMAGE", "CHAT_MSG_SPELL_PET_DAMAGE",
+  "CHAT_MSG_SPELL_CREATURE_VS_SELF_DAMAGE", "CHAT_MSG_SYSTEM", "CHAT_MSG_MONSTER_EMOTE", "CHAT_MSG_TEXT_EMOTE",
+  "CHAT_MSG_LOOT", "CHAT_MSG_COMBAT_LOG", "CHAT_MSG_COMBAT_SELF_DEATH", "CHAT_MSG_SPELL_AURA_GONE_SELF",
+}
+local CHAT_SET = {}
+for _, ev in ipairs(CHAT_EVENTS) do CHAT_SET[ev] = true end
+S.chatEvents = S.chatEvents or {}
 ns.ACTIVE_CHECK = 5                                  -- s zwischen Pruefungen "in einer Gilde?"
 
 -- Das Addon arbeitet NUR, solange der Charakter in einer Gilde ist. Ohne Gilde: kein Scan, keine Zaehler, kein Snapshot.
@@ -32,6 +44,13 @@ local function setCombatEvent(on)
     else
       local ok = pcall(fn, f, ev)
       if on then S.events[ev] = ok and true or false end
+    end
+  end
+  for _, ev in ipairs(CHAT_EVENTS) do
+    if type(fn) ~= "function" then S.chatEvents[ev] = nil
+    else
+      local ok = pcall(fn, f, ev)
+      if on then S.chatEvents[ev] = ok and true or nil end
     end
   end
   if on then S.rewardFallback = not (S.events[REWARD_EVENTS[1]] or S.events[REWARD_EVENTS[2]]) end
@@ -77,6 +96,7 @@ function ns.InitDB()
   if db.settings.notify == nil then db.settings.notify = true end
   if db.settings.share_position == nil then db.settings.share_position = false end   -- Opt-in (Sync folgt in 0.5.0)
   if db.settings.sync == nil then db.settings.sync = true end
+  if db.settings.kills_need_reward == nil then db.settings.kills_need_reward = true end
   if type(db.snapshot) == "table" then db.snapshot.guild_roster = nil end -- Roster aus frueherer Sitzung nie wiederverwenden
   GuildHorizonDB = db
   if ns.Progress then ns.Progress.Init() end
@@ -191,7 +211,11 @@ local function handleEvent(event, arg1, ...)
   elseif event == COMBAT_EVENT then
     if ns.Progress then ns.Progress.OnCombat(arg1, ...) end
   elseif event == REWARD_EVENTS[1] or event == REWARD_EVENTS[2] then
-    if ns.Progress then ns.Progress.OnReward() end
+    if ns.Progress then ns.Progress.OnReward(event == REWARD_EVENTS[2] and "honor" or "rep") end
+  elseif CHAT_SET[event] then
+    if ns.Progress then ns.Progress.OnChat(event, arg1) end
+  elseif event == "ZONE_CHANGED_NEW_AREA" or event == "ZONE_CHANGED" then
+    if ns.Progress and S.active then ns.Progress.OnZone() end
   elseif event == "PLAYER_LOGOUT" then
     if GuildHorizonDB and S.active then ns.Commit("logout") end
   end

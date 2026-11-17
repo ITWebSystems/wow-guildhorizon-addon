@@ -1,6 +1,6 @@
 Die Schriften in diesem Ordner sind Teilmengen (Latin) und stehen unter der SIL Open Font License 1.1:
 
-- font.ttf, font_medium.ttf: Barlow Regular / SemiBold
+- font.ttf, font_medium.ttf: Barlow Medium / SemiBold
 - font_display.ttf: Cinzel Bold
 
 === Barlow ===
