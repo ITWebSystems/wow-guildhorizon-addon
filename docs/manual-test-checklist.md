@@ -51,6 +51,9 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 30 | 0.4.1: Fenster öffnen – modern, Schrift sauber (Info-Reiter nennt die Schrift), keine Überlappungen; Fenstergröße Klein/Groß | | |
 | 31 | Gildenruhm: Kategorien links anklicken, Mausrad, leere Kategorien (PvP) | Hinweistext | |
 | 32 | Einen Gegner töten, der **Ruf oder Ehre** gibt; `/gh probe` oder Info-Reiter: Kampf-Diagnose | „eigene Kills“ und „gezählt“ steigen; bei Gegnern ohne Ruf/Ehre nur „eigene Kills“ | |
+| 34 | 0.4.2: Gildenruhm öffnen – Kategorie-Baum links **sofort** mit Beschriftung (vorher erst nach Größenwechsel) | | |
+| 35 | Einstellungen → Farbschema: alle Farben probieren, „Automatisch“ | Fenster, Schalter, Balken, Minimap-Symbol wechseln sofort die Farbe | |
+| 36 | Seitenleiste: Symbole sichtbar, Untertitel (Status, Punkte, Schema, Version) | | |
 | 33 | Gemeinschafts-Erfolge bei 21 Mitgliedern | „Willkommen“ und „Gemeinschaft“ erreicht (nach Roster-Scan) | |
 
 ## Rückmeldung

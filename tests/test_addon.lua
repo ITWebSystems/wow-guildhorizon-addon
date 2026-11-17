@@ -645,7 +645,7 @@ do
   local UI, w = ns.UI, ns.UI.w
   eq(UI.tab, 2, "/gh ruhm oeffnet den Gildenruhm-Reiter"); check(UI.frame:IsShown(), "Fenster sichtbar")
   check(w.pages[2]:IsShown() and not w.pages[1]:IsShown(), "nur der gewaehlte Reiter ist sichtbar")
-  eq(UI.fontMode, "own", "eigene Schrift wird verwendet")
+  eq(UI.fontMode, "own", "eigene Schrift wird verwendet"); eq(UI.displayMode, "own", "Ueberschrift-Schrift (Cinzel) wird verwendet")
   local list = UI.Filtered(nil)
   eq(#list, #ns.ACHIEVEMENTS, "alle Erfolge gelistet")
   eq(list[1].cat, "community_s", "erst Gemeinsam > Gemeinschaft")
@@ -661,9 +661,9 @@ do
   UI.Select("shared")
   local shared = UI.Filtered("shared")
   check(#shared == 5 and #UI.Filtered("personal") == 5, "Haupt-Kategorien: 5 gemeinsame, 5 persoenliche Erfolge")
-  eq(w.fameTitle:GetText(), "Gemeinsam", "Titel Hauptkategorie")
+  eq(w.fameTitle:GetText(), "GEMEINSAM", "Titel Hauptkategorie (Ueberschrift in Grossbuchstaben)")
   UI.Select("economy")
-  eq(w.fameTitle:GetText(), "Persönlich  ›  Wirtschaft", "Titel Unterkategorie")
+  eq(w.fameTitle:GetText(), "PERSÖNLICH  ›  WIRTSCHAFT", "Titel Unterkategorie (Umlaute gross)")
   eq(#UI.Filtered("economy"), 3, "Wirtschaft: 3 Erfolge")
   check(not w.rows[4].frame:IsShown() and w.rows[3].frame:IsShown(), "nur 3 Zeilen sichtbar")
   UI.Select("pvp")
@@ -710,7 +710,47 @@ do
   local mt = getmetatable(w0); local old = mt.__index
   mt.__index = function(t, k) if k == "SetFont" then return setfont end return old(t, k) end
   env.SlashCmdList.GUILDHORIZON("show")
-  eq(ns.UI.fontMode, "arial", "Rueckfall auf ARIALN, wenn die eigene Schrift abgelehnt wird")
+  eq(ns.UI.fontMode, "fallback", "Rueckfall auf ARIALN, wenn die eigene Schrift abgelehnt wird")
+end
+
+-- Farbschemata, Seitenleiste, Reflow (0.4.2)
+do
+  local env, ns = fresh()
+  H.login(env, ns)
+  env.SlashCmdList.GUILDHORIZON("show")
+  local UI, w = ns.UI, ns.UI.w
+  eq(UI.themeId, "stonefield", "Standardschema: Stonefield (Rot, wie die Website)")
+  local c = UI.COLORS
+  check(c.accent[1] > 0.8 and c.accent[2] < 0.2, "Akzent ist Rot #e0262c")
+  eq(#w.nav, 4, "Seitenleiste mit 4 Eintraegen")
+  eq(w.nav[2].title:GetText(), "GILDENRUHM", "Eintrag in Grossbuchstaben")
+  check(w.nav[2].sub:GetText():find("Punkte"), "Untertitel zeigt Punkte")
+  check(w.nav[1].sub:GetText():find("Bereit") or w.nav[1].sub:GetText():find("Snapshot"), "Untertitel zeigt Status")
+  eq(w.guildName:GetText(), "Die Gilde", "Gildenname in der Seitenleiste")
+  -- Reflow: Text, der beim Erzeugen (versteckt) verloren ging, wird beim Anzeigen neu gesetzt
+  rawset(w.tree[2].label, "text", nil)
+  UI.SelectTab(2)
+  eq(w.tree[2].label:GetText(), "GEMEINSAM", "Baum-Beschriftung nach Seitenwechsel vorhanden")
+  rawset(w.tree[3].label, "text", nil); UI.Select("economy_s")
+  eq(w.tree[3].label:GetText(), "Gemeinschaft", "Baum-Beschriftung wird bei jeder Aktualisierung gesetzt")
+  -- Schemawechsel faerbt alles neu
+  UI.SelectTab(3)
+  local before = w.btnReset.surf.fill.parts[1].vertex
+  w.swatches[3].btn:Click()   -- Index 1 = auto, 2 = stonefield, 3 = gold
+  eq(env.GuildHorizonDB.settings.theme, "gold", "Schema gespeichert"); eq(UI.themeId, "gold", "Schema aktiv")
+  check(c.accent[1] > 0.9 and c.accent[2] > 0.6, "Akzent jetzt Gold")
+  w.swatches[5].btn:Click(); eq(UI.themeId, "emerald", "Smaragd")
+  w.swatches[1].btn:Click(); eq(UI.themeId, "alliance", "Automatisch: Mock-Charakter ist Allianz -> Blau")
+  w.swatches[2].btn:Click(); eq(UI.themeId, "stonefield", "zurueck auf Stonefield")
+  check(w.themeName:GetText():find("Stonefield"), "Name des Schemas angezeigt")
+  eq(ns.ResolveTheme("kaputt"), "stonefield", "unbekanntes Schema -> Standard")
+  -- gespeichertes Schema wird beim Erzeugen angewandt
+  local saved = env.GuildHorizonDB
+  saved.settings.theme = "violet"
+  local env2, ns2 = fresh({}, saved)
+  H.login(env2, ns2); env2.SlashCmdList.GUILDHORIZON("show")
+  eq(ns2.UI.themeId, "violet", "gespeichertes Schema beim Start")
+  check(ns.state.lastError == nil and ns2.state.lastError == nil, "keine Addon-Fehler")
 end
 
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))

@@ -92,6 +92,7 @@ Jeder Punkt ist per `pcall`/Existenzprüfung abgesichert; fehlt eine API, zählt
 | Gildengröße (gemeinsam) | Anzahl der Roster-Einträge | **ja** (Roster funktioniert) | Gemeinschafts-Erfolge bleiben offen |
 | Gilde erkennen | `IsInGuild()`, Event `PLAYER_GUILD_UPDATE`, Prüfung alle 5 s | **ja** (`IsInGuild`) / Event **nein** | Addon ruht |
 | Schrift | `Media\font.ttf`, `font_medium.ttf` (Noto Sans, OFL); `SetFont` muss Erfolg melden, sonst `Fonts\ARIALN.TTF`, sonst Vorlage | **nein** | Rückfallkette; Info-Reiter nennt die genutzte Schrift |
+| Glow-Kante | `Media\\glow.tga` (128×8, 32 Bit) mit `SetVertexColor` | **nein** | keine Leuchtlinie |
 | Abgerundete Flächen | `Media\round.tga` (64×64, 32 Bit) als 9-Teile-Textur mit `SetTexCoord`/`SetVertexColor` | **nein** | eckige/fehlende Flächen |
 | Klassen-Symbole | Textur `Interface\WorldStateFrame\ICONS-CLASSES` (4×4-Raster) | **nein** | falsche/fehlende Symbole |
 | Erfolgs-Symbole | `Interface\Icons\<Name>` (Namen aus thewowdb.com/icons) | **ja** (im Screenshot sichtbar) | Ersatz `INV_Misc_QuestionMark` |

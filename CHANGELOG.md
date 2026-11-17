@@ -2,6 +2,23 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.2] – 2026-11-17 (Stonefield-Design, Seitenleiste, Farbschemata)
+
+Auslöser: Screenshot neben dem „Forever Guide“ – Wunsch nach einem Design in diesem Stil, aber besser, im Look der Website (Stonefield Crusade, rot), mit wählbarer Farbe; außerdem waren die Kategorien im Gildenruhm erst nach einem Größenwechsel sichtbar.
+
+### Geändert
+- **Layout wie beim Forever Guide:** Seitenleiste mit Symbolen und Statuszeile je Eintrag (Übersicht, Gildenruhm, Einstellungen, Info) | Inhalt; im Gildenruhm zusätzlich der Kategorie-Baum als eigene Spalte. Gildenkarte unten in der Seitenleiste. Fenster 1000×640 (Größe Klein/Normal/Groß).
+- **Stil der Website:** warmes Schwarz, Rot `#e0262c`, Knochenweiß, rote Glow-Kante (`Media/glow.tga`) unter dem Kopf und an den Karten, Überschriften in **Cinzel** (GROSSBUCHSTABEN, Umlaute inklusive) und Text in **Barlow** – dieselben Schriften wie die Website (Latin-Teilmengen, SIL OFL 1.1, `Media/OFL-Fonts.txt`; löst Noto Sans aus 0.4.1 ab). Rückfall: `FRIZQT__` bzw. `ARIALN`.
+- **Farbschemata** (Einstellungen → Farbschema): Stonefield (Rot, Standard), Gold, Allianz (Blau), Smaragd (Grün), Arkan (Violett) und **Automatisch nach Fraktion** (Horde → Rot, Allianz → Blau). Wechsel wirkt sofort auf alles (Farbrollen und Registry in `Theme.lua`/`UI.lua`); gespeichert in `settings.theme`.
+- Symbole der Seitenleiste und Erfolge sind Spiel-Icons per Pfad; Minimap-Symbol folgt dem Farbschema.
+
+### Behoben
+- **Kategorien im Gildenruhm erst nach Größenwechsel sichtbar:** Texte mit fester Breite, die beim Erzeugen (Seite noch versteckt) gesetzt wurden, erschienen nicht. Jetzt werden alle Texte beim Anzeigen jeder Seite neu gesetzt (`UI.Reflow`), und die Baum-Beschriftungen bei jeder Aktualisierung. **Ursache aus dem Screenshot abgeleitet, im Client noch nicht bestätigt.**
+
+### Tests
+- `lua5.1 tests/test_addon.lua`: 318 Prüfungen bestanden (Lua 5.1, LuaJIT, 5.5), neu u. a. Schemawechsel (auch „Automatisch“), gespeichertes Schema beim Start, Seitenleiste, Reflow (verlorener Text wird wiederhergestellt), Großschreibung mit Umlauten.
+- **Nicht verifiziert:** Darstellung im echten Client (Schriften, `round.tga`, `glow.tga`, Symbole), ob der Reflow den Kategorie-Fehler behebt; luacheck nicht ausgeführt.
+
 ## [0.4.1] – 2026-11-17 (Oberfläche neu, Gegnerzähler, Kategorien)
 
 Auslöser: Praxistest mit Screenshot – Oberfläche wirkte altmodisch, Schriften überlappten, der Monsterzähler zählte nicht, „Wir sind eine Gemeinschaft“ stand bei 21 Mitgliedern auf 0/10.
