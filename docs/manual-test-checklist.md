@@ -48,6 +48,10 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 27 | Levelaufstieg | Level wird übernommen; Klassenübersicht | |
 | 28 | Einstellungen: Schalter umlegen, `/reload`, wieder öffnen | Zustand bleibt | |
 | 29 | Chat-Meldung bei neu freigeschaltetem Erfolg | Zeile „Erfolg freigeschaltet: …“ | |
+| 30 | 0.4.1: Fenster öffnen – modern, Schrift sauber (Info-Reiter nennt die Schrift), keine Überlappungen; Fenstergröße Klein/Groß | | |
+| 31 | Gildenruhm: Kategorien links anklicken, Mausrad, leere Kategorien (PvP) | Hinweistext | |
+| 32 | Einen Gegner töten, der **Ruf oder Ehre** gibt; `/gh probe` oder Info-Reiter: Kampf-Diagnose | „eigene Kills“ und „gezählt“ steigen; bei Gegnern ohne Ruf/Ehre nur „eigene Kills“ | |
+| 33 | Gemeinschafts-Erfolge bei 21 Mitgliedern | „Willkommen“ und „Gemeinschaft“ erreicht (nach Roster-Scan) | |
 
 ## Rückmeldung
 Bitte die Ausgabe von `/gh probe`, die Ergebnisse von 4/5 und die Datei (Namen/Notizen gerne anonymisiert) als `tests/fixtures/real-*.lua` (wird nicht committet, `.gitignore`) bereitstellen – damit werden Parser, Vertrag und die Tabelle „geprüft“ abgeglichen.

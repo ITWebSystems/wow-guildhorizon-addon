@@ -91,8 +91,9 @@ end
 
 -- ---------------------------------------------------------------- Metriken ueber alle Charaktere dieses Accounts
 function P.Metrics()
-  local m = { kills = 0, gold_earned = 0, gold_max = 0, bank_deposit = 0, invites = 0, classes = 0, class_set = {} }
+  local m = { kills = 0, gold_earned = 0, gold_max = 0, bank_deposit = 0, invites = 0, classes = 0, class_set = {}, guild_size = 0 }
   local d = GuildHorizonDB
+  if type(d) == "table" and type(d.guild_size) == "number" then m.guild_size = d.guild_size end
   if type(d) == "table" and type(d.progress) == "table" then
     for _, r in pairs(d.progress) do
       if type(r) == "table" then
@@ -179,18 +180,60 @@ function P.OnLevel(level)
   P.Evaluate()
 end
 
-function P.OnCombat()
+-- Monster/Gegner zaehlen NUR, wenn der Kill Ruf oder Ehre gibt: PARTY_KILL des Spielers + eine Ruf-/Ehre-Meldung
+-- im Abstand von hoechstens REWARD_WINDOW Sekunden (egal welche zuerst kommt). Die Kampflog-Argumente kommen je nach
+-- Client als Event-Argumente oder ueber CombatLogGetCurrentEventInfo (im Forever-Client fehlt Letzteres, siehe 0.4.1).
+-- Faellt die Ruf-/Ehre-Registrierung aus, zaehlen alle Kills (S.rewardFallback).
+P.REWARD_WINDOW = 3
+
+function P.CountKill()
   local st = S()
-  local fn = st.combatFn
-  if not fn then return end
-  local _, sub, _, src, _, _, _, dest = fn()
-  if sub ~= "PARTY_KILL" or src ~= st.guid then return end
-  if type(dest) ~= "string" or string.sub(dest, 1, 9) ~= "Creature-" then return end
   if not P.Eligible() then return end
   local r = P.Rec()
   if not r then return end
   r.kills = (r.kills or 0) + 1
+  st.diag.counted = st.diag.counted + 1
   P.Evaluate()
+end
+
+function P.OnCombat(...)
+  local st = S()
+  local d = st.diag
+  d.combat = d.combat + 1
+  local ts, sub, a3, a4, a5, a6, a7, a8
+  if (...) ~= nil then                -- Argumente kamen mit dem Event (Zeitstempel an erster Stelle)
+    ts, sub, a3, a4, a5, a6, a7, a8 = ...
+  elseif st.combatFn then
+    ts, sub, a3, a4, a5, a6, a7, a8 = st.combatFn()
+  end
+  if sub ~= "PARTY_KILL" then return end
+  -- Layout mit hideCaster (boolean an 3. Stelle): Quelle = 4., Ziel = 8.; altes Layout: Quelle = 3., Ziel = 6.
+  local src, dest
+  if type(a3) == "boolean" then src, dest = a4, a8 else src, dest = a3, a6 end
+  if src ~= st.guid or type(dest) ~= "string" then return end
+  if string.sub(dest, 1, 9) ~= "Creature-" and string.sub(dest, 1, 7) ~= "Player-" then return end
+  d.kills = d.kills + 1
+  if st.rewardFallback then return P.CountKill() end
+  local now = ns.clock()
+  if st.lastReward and now - st.lastReward <= P.REWARD_WINDOW then
+    st.lastReward = nil
+    P.CountKill()
+  else
+    st.pendingKill = now
+  end
+end
+
+-- Ruf- oder Ehre-Meldung: gehoert zu einem gerade erledigten Gegner (oder wartet auf dessen Kill).
+function P.OnReward()
+  local st = S()
+  st.diag.rewards = st.diag.rewards + 1
+  local now = ns.clock()
+  if st.pendingKill and now - st.pendingKill <= P.REWARD_WINDOW then
+    st.pendingKill = nil
+    P.CountKill()
+  else
+    st.lastReward = now
+  end
 end
 
 function P.OnDeposit(amount)
@@ -217,6 +260,7 @@ end
 
 -- Neu im Roster aufgetauchte, zuvor eingeladene Namen -> Aufnahme zaehlt fuer den Einladenden (einmal je Name).
 function P.OnRoster(entries)
+  entries = entries or {}
   local st = S()
   local keys = {}
   for _, e in ipairs(entries or {}) do
@@ -225,6 +269,7 @@ function P.OnRoster(entries)
   end
   st.rosterKeys = keys
   local d = GuildHorizonDB
+  if type(d) == "table" and #entries > 0 then d.guild_size = #entries end
   if type(d) ~= "table" or type(d.pending_invites) ~= "table" then return end
   local changed = false
   for pk, p in pairs(d.pending_invites) do
@@ -264,6 +309,7 @@ function P.Start()
   st.guid = myGuid()
   local fn = ns.api("CombatLogGetCurrentEventInfo")
   st.combatFn = type(fn) == "function" and fn or nil
+  st.diag = st.diag or { combat = 0, kills = 0, rewards = 0, counted = 0 }
   local ok, money = ns.call("GetMoney")
   if ok and type(money) == "number" then st.lastMoney = math.floor(money) end   -- Ausgangswert, zaehlt nichts
   P.InstallHooks()

@@ -54,7 +54,7 @@ def solve(w):
     return r
 
 
-frame = next(w for w in data if w["kind"] == "Frame" and w["w"] == 520)
+frame = next(w for w in data if w["kind"] == "Frame" and w["w"] == 880)
 fx, fy, fw, fh = solve(frame)
 img = Image.new("RGB", (int(fw * SCALE) + 40, int(fh * SCALE) + 40), (30, 32, 38))
 d = ImageDraw.Draw(img)
@@ -88,6 +88,16 @@ for layer in ("BACKGROUND", "BORDER", "ARTWORK", "OVERLAY"):
             if layer == "HIGHLIGHT" or (c[3] < 0.2 and c[0] > 0.9):
                 continue
             d.rectangle([x, y, x + ww, y + hh], fill=tuple(int(v * 255) for v in c[:3]))
+        elif w["tex"] and "round" in w["tex"] and w["vtx"]:
+            c = w["vtx"]
+            d.rectangle([x, y, x + ww, y + hh], fill=tuple(int(v * 255) for v in c[:3]))
+        elif w["tex"] and "Icons" in w["tex"]:
+            v = w["vtx"] or [1, 1, 1]
+            g = int(110 * v[0])
+            d.rectangle([x, y, x + ww, y + hh], fill=(g + 40, g + 20, g), outline=(20, 20, 20))
+        elif w["tex"] and "ICONS-CLASSES" in w["tex"]:
+            v = w["vtx"] or [1, 1, 1]
+            d.rectangle([x, y, x + ww, y + hh], fill=(int(160 * v[0]), int(120 * v[0]), int(60 * v[0])))
         elif w["tex"]:
             d.rectangle([x, y, x + ww, y + hh], outline=(255, 200, 80), width=2)
             d.text((x + ww / 2 - 18, y + hh / 2 - 8), "LOGO", fill=(255, 200, 80), font=ImageFont.truetype(FONT, 14))
@@ -114,10 +124,11 @@ for w in data:
     yy = y
     for ln in lines:
         tx = x
-        if w["points"] and w["points"][0][0] in ("TOPRIGHT", "RIGHT"):
-            tx = x - d.textlength(ln, font=font)
-        if w["points"] and w["points"][0][0] == "CENTER":
-            tx = x - d.textlength(ln, font=font) / 2
+        pt0 = w["points"][0][0] if w["points"] else "TOPLEFT"
+        if pt0 in ("TOPRIGHT", "RIGHT", "BOTTOMRIGHT"):
+            tx = x + ww - d.textlength(ln, font=font) if w["w"] else x - d.textlength(ln, font=font)
+        elif pt0 in ("CENTER", "TOP"):
+            tx = x + ww / 2 - d.textlength(ln, font=font) / 2 if w["w"] else x - d.textlength(ln, font=font) / 2
         d.text((tx, yy), ln, fill=col, font=font)
         yy += size * 1.25
 img.save(sys.argv[2])

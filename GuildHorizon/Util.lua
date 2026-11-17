@@ -5,7 +5,7 @@ local ADDON_NAME, ns = ...
 ns = ns or {}
 
 ns.ADDON_NAME = ADDON_NAME or "GuildHorizon"
-ns.VERSION = "0.4.0"        -- synchron mit ## Version in der .toc (Test prueft das)
+ns.VERSION = "0.4.1"        -- synchron mit ## Version in der .toc (Test prueft das)
 ns.DB_VERSION = 1           -- Format der SavedVariables (Companion erwartet db_version = 1)
 ns.SCHEMA_VERSION = 1       -- Datenvertrag v1
 
@@ -87,6 +87,13 @@ function ns.now()
   local tm = ns.api("time")
   if type(tm) == "function" then return tm() end
   return 0
+end
+
+-- Sekundenbruchteile fuer kurze Zeitfenster (GetTime), sonst Server-Sekunden.
+function ns.clock()
+  local ok, t = ns.call("GetTime")
+  if ok and type(t) == "number" then return t end
+  return ns.now()
 end
 
 function ns.random_id()

@@ -6,7 +6,7 @@
 
 Repo `wow-stonefield-addon` (Repo-Name wird später umgestellt). WoW-Addon `GuildHorizon` für World of Warcraft: Forever (Interface 16001 / Client 1.60.1). Lua 5.1, **kein Netzwerkzugriff**: Das Addon sammelt Daten in der SavedVariable `GuildHorizonDB`; der [Companion](https://github.com/ITWebSystems/wow-stonefield-companion) liest die Datei und lädt sie zur [API](https://github.com/ITWebSystems/wow-stonefield-api) hoch.
 
-**Version:** 0.4.0 (Gildenruhm lokal, Reiter-Oberfläche; Etappe 1 von 4; Addon ruht ohne Gilde). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
+**Version:** 0.4.1 (neue Oberfläche, Kategorien, Gegnerzähler mit Ruf/Ehre; Etappe 1 von 4; Addon ruht ohne Gilde). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
 
 ## Was es sammelt
 - eigener Charakter: Name, Klasse (Token), Level, Fraktion, GUID
@@ -20,7 +20,7 @@ Es gibt immer genau **einen** aktuellen Snapshot (kein Wachstum). Das Roster geh
 Das Addon arbeitet **ausschließlich in einer Gilde**. Ohne Gilde ruht es vollständig: kein Scan, keine Zähler, kein Kampflog, kein Snapshot.
 
 ## Gildenruhm (Erfolge, lokal; seit 0.4.0)
-Provisorischer Katalog mit Stufen **Leicht · Normal · Schwer · Episch · Legendär** und vorläufigen Punkten (`Achievements.lua`). Das Addon zählt je Charakter Monster, gesammeltes Gold (nur Zunahmen), Besitz, bestätigte Gildenbank-Einzahlungen, aufgenommene Mitglieder und Klasse/Level; der Fortschritt liegt in `GuildHorizonDB.progress` (nicht im Snapshot, Datenvertrag v1 bleibt). Die offizielle Wertung und der Gilden-Gesamtstand kommen später vom Server (Etappe 3). Mindeststufe: Testphase 1, zum Final-Release 60 (mit Reset). **Alle zugehörigen APIs sind im Client noch ungeprüft**, siehe [docs/api-compatibility.md](docs/api-compatibility.md).
+Provisorischer Katalog (Kategorien: **Gemeinsam** und **Persönlich** mit Unterkategorien wie Gemeinschaft, Klassen, Wirtschaft, Berufsfähigkeit, PvP, Abenteuer) mit Stufen **Leicht · Normal · Schwer · Episch · Legendär** und vorläufigen Punkten (`Achievements.lua`). Das Addon zählt je Charakter Gegner (nur Kills, die **Ruf oder Ehre** geben), gesammeltes Gold (nur Zunahmen), Besitz, bestätigte Gildenbank-Einzahlungen, aufgenommene Mitglieder und Klasse/Level; der Fortschritt liegt in `GuildHorizonDB.progress` (nicht im Snapshot, Datenvertrag v1 bleibt). Die offizielle Wertung und der Gilden-Gesamtstand kommen später vom Server (Etappe 3). Mindeststufe: Testphase 1, zum Final-Release 60 (mit Reset). **Alle zugehörigen APIs sind im Client noch ungeprüft**, siehe [docs/api-compatibility.md](docs/api-compatibility.md).
 
 ## Installation
 1. Ordner `GuildHorizon/` nach `<WoW>/_forever_/Interface/AddOns/` kopieren (Linux: im Wine-/Proton-Prefix).
@@ -29,8 +29,8 @@ Provisorischer Katalog mit Stufen **Leicht · Normal · Schwer · Episch · Lege
 4. Companion einrichten (GUI oder CLI), der die Datei `…/WTF/Account/<ACCOUNT>/SavedVariables/GuildHorizon.lua` hochlädt.
 
 ## Ingame-Fenster
-`/gh` (oder Klick auf das **Minimap-Symbol**) öffnet das Fenster mit vier Reitern: **Übersicht** (Status-Ampel in Klartext, Charakter, Gilde, Roster, Position, Snapshot, Gildenruhm), **Gildenruhm** (Erfolge mit Symbolen, Fortschrittsbalken, Stufenfarben, Klassenübersicht), **Einstellungen** (Minimap, Erfolgs-Meldungen, Position sammeln, öffentliche Notizen, Position mit Gilden-Addons teilen – Opt-in, Gilden-Sync) und **Info** (Verfügbarkeit der APIs, Befehle). Fenster ziehen = verschieben (wird gemerkt), `ESC` schließt. Minimap-Symbol: Linksklick Fenster, Rechtsklick scannen, ziehen = verschieben.
-Die Oberfläche nutzt **keine** Blizzard-Vorlagen (eigene Texturen/Schriften; Erfolgs-Symbole sind Spiel-Icons per Pfad), wird erst beim ersten Öffnen erzeugt und ist fehlergeschützt. **Im echten Client noch nicht gesehen** – Vorschau aus dem Mock: `TAB=2 lua5.1 tests/dump_ui.lua > ui.json && python3 tests/render_ui.py ui.json out.png` (grob, Schrift/Skalierung weichen ab).
+`/gh` (oder Klick auf das **Minimap-Symbol**) öffnet das Fenster mit vier Reitern: **Übersicht** (Status, Charakter, Gilde, Roster, Zähler, Gildenruhm), **Gildenruhm** (Kategorie-Baum links wie bei Blizzard, Erfolge rechts mit Symbolen, Fortschrittsbalken und Stufenfarben; Mausrad oder Pfeile blättern), **Einstellungen** (Schalter für Minimap, Erfolgs-Meldungen, Position sammeln, öffentliche Notizen, Position mit Gilden-Addons teilen – Opt-in, Gilden-Sync; Fenstergröße Klein/Normal/Groß) und **Info** (Verfügbarkeit der APIs, Kampf-Diagnose, Befehle). Fenster ziehen = verschieben (wird gemerkt), `ESC` schließt.
+Gestaltung: dunkel, abgerundet (`Media/round.tga`), Schrift Noto Sans (`Media/font*.ttf`, SIL OFL 1.1, siehe `Media/OFL-NotoSans.txt`; Rückfall `ARIALN`). Keine Blizzard-Vorlagen, Erzeugung beim ersten Öffnen, fehlergeschützt. **Im echten Client noch nicht gesehen** – Vorschau aus dem Mock: `TAB=2 lua5.1 tests/dump_ui.lua > ui.json && python3 tests/render_ui.py ui.json out.png` (grob: Frame-Ebenen und Rundungen werden nicht dargestellt).
 
 ## Befehle (`/gh` oder `/guildhorizon`)
 | Befehl | Wirkung |
@@ -56,6 +56,7 @@ Mock-Umgebung (`tests/harness.lua`, inkl. Fake-Widgets für die GUI) prüft u. a
 ## Kompatibilität
 | Addon | Datenvertrag | `db_version` | Companion | API |
 | --- | --- | --- | --- | --- |
+| 0.4.1 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.0 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.3.2 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.3.1 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |

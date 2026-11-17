@@ -11,7 +11,7 @@ ns.API_CANDIDATES = {
   -- Gildenruhm / Sync (0.4.0): jeweils im Client zu pruefen
   "GetMoney", "CombatLogGetCurrentEventInfo", "hooksecurefunc", "DepositGuildBankMoney", "GuildInvite", "C_GuildInfo.Invite",
   "SendAddonMessage", "C_ChatInfo.SendAddonMessage", "RegisterAddonMessagePrefix", "C_ChatInfo.RegisterAddonMessagePrefix",
-  "C_ChatInfo.IsAddonMessagePrefixRegistered", "SendChatMessage",
+  "C_ChatInfo.IsAddonMessagePrefixRegistered", "SendChatMessage", "C_Timer.NewTicker", "UnitIsPlayer",
 }
 
 function ns.CollectApiPresence()
@@ -20,6 +20,17 @@ function ns.CollectApiPresence()
     present[path] = type(ns.api(path)) == "function"
   end
   return present
+end
+
+-- Lange Listen in kurze Chat-Zeilen teilen (sonst werden sie am Fensterrand abgeschnitten).
+local function say_list(label, list, per)
+  per = per or 3
+  if #list == 0 then ns.say(label .. ": -") return end
+  for i = 1, #list, per do
+    local part = {}
+    for j = i, math.min(i + per - 1, #list) do part[#part + 1] = list[j] end
+    ns.say((i == 1 and (label .. ": ") or "   ") .. table.concat(part, ", "))
+  end
 end
 
 function ns.RunProbe()
@@ -34,13 +45,18 @@ function ns.RunProbe()
     GuildHorizonDB.meta.events_registered = ns.state and ns.state.events or nil
   end
   ns.say("API-Pruefung: " .. ok .. " von " .. #ns.API_CANDIDATES .. " vorhanden.")
-  if #missing > 0 then ns.say("Fehlt: " .. table.concat(missing, ", ")) end
+  if #missing > 0 then say_list("Fehlt", missing) end
   local ev, evbad = {}, {}
   for name, registered in pairs((ns.state and ns.state.events) or {}) do
     if registered then ev[#ev + 1] = name else evbad[#evbad + 1] = name end
   end
   table.sort(ev); table.sort(evbad)
-  ns.say("Events registriert: " .. (#ev > 0 and table.concat(ev, ", ") or "-"))
-  if #evbad > 0 then ns.say("Event NICHT akzeptiert: " .. table.concat(evbad, ", ")) end
+  say_list("Events registriert", ev)
+  if #evbad > 0 then say_list("Event NICHT akzeptiert", evbad) end
+  local d = ns.state and ns.state.diag
+  if d then
+    ns.say("Kampf-Diagnose: Ereignisse " .. d.combat .. ", eigene Kills " .. d.kills .. ", Ruf/Ehre-Meldungen " .. d.rewards
+           .. ", gezaehlt " .. d.counted .. (ns.state.rewardFallback and " (Ruf/Ehre-Events fehlen: alle Kills zaehlen)" or ""))
+  end
   return present
 end

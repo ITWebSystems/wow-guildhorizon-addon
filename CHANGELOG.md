@@ -2,6 +2,28 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.1] – 2026-11-17 (Oberfläche neu, Gegnerzähler, Kategorien)
+
+Auslöser: Praxistest mit Screenshot – Oberfläche wirkte altmodisch, Schriften überlappten, der Monsterzähler zählte nicht, „Wir sind eine Gemeinschaft“ stand bei 21 Mitgliedern auf 0/10.
+
+### Geändert
+- **Oberfläche komplett neu** (880×620, dunkel, modern): abgerundete Flächen (`Media/round.tga` als 9-Teile-Textur), Schrift **Noto Sans** (`Media/font.ttf`, `font_medium.ttf`, Latin-Teilmenge, OFL 1.1, Lizenztext `Media/OFL-NotoSans.txt`) mit Rückfall auf `Fonts\ARIALN.TTF`; die Serifenschrift kam bisher von der Vorlage `GameFontNormal`. Schalter statt Häkchen, Tabs als Schaltflächen, Texte mit fester Breite (keine Überlappung mehr, zu lange Texte werden gekürzt), Mausrad blättert, **Fenstergröße** Klein/Normal/Groß (Einstellung `scale`).
+- **Gildenruhm mit Kategorie-Baum** wie bei Blizzard: Gemeinsam (Gemeinschaft, Wirtschaft, Abenteuer) und Persönlich (Gemeinschaft, Klassen, Wirtschaft, Berufsfähigkeit, PvP, Abenteuer); je Kategorie Fortschritt n/m, Punkte und Fortschrittsbalken; leere Kategorien (Berufe, PvP, Dungeons/Raids) zeigen einen Hinweis. Neue Erfolge brauchen nur einen Katalogeintrag.
+- **Gegner zählen nur mit Ruf oder Ehre:** Ein eigener Kill (`PARTY_KILL`) zählt nur, wenn innerhalb von 3 s (vor oder nach dem Kill) eine Ruf- oder Ehre-Meldung kommt. Fallen beide Events weg, zählen alle Kills (im Info-Reiter sichtbar).
+- „Willkommen in der Gilde“ (5) und „Wir sind eine Gemeinschaft“ (10) zählen jetzt die **Gildengröße** aus dem Roster (gemeinsamer Erfolg). Bisher zählten nur über das Spiel eingeladene Mitglieder, die schon vorhandenen fehlten. Die eigenen Einladungen zählen im neuen persönlichen Erfolg **Anwerber** (5 Aufnahmen).
+- „Erste Schritte“: Beschreibung angepasst („Gegner, die Ruf oder Ehre geben“).
+
+### Behoben
+- **Gegnerzähler:** `CombatLogGetCurrentEventInfo` fehlt im Forever-Client (Praxistest). Das Addon liest die Kampflog-Argumente jetzt direkt aus dem Event (Layout mit und ohne `hideCaster`) und nutzt die Funktion nur, wenn sie existiert.
+- `/gh probe` gibt lange Listen in kurzen Zeilen aus (am Fensterrand abgeschnitten); neue Kampf-Diagnose (Ereignisse, Kills, Ruf/Ehre-Meldungen, gezählt) auch im Info-Reiter.
+
+### Verifiziert (Nutzertest 2026-11-17)
+- Gold besitzen (Kleingeld-Erfolg) und Gildenbank-Einzahlung funktionieren; Erfolgs-Symbole werden angezeigt.
+
+### Tests
+- `lua5.1 tests/test_addon.lua`: 298 Prüfungen bestanden (Lua 5.1, LuaJIT, 5.5), u. a. beide Kampflog-Layouts, Ruf/Ehre-Fenster (davor/danach/zu spät), Kategorie-Filter, Mausrad, Schrift-Rückfall, Fenstergröße.
+- **Nicht verifiziert:** Darstellung der neuen Oberfläche, Schrift- und Textur-Laden (`round.tga`, `font*.ttf`), Kampflog-Argumentlayout, Ruf/Ehre-Events und Klassen-Symbole im echten Client; luacheck nicht ausgeführt.
+
 ## [0.4.0] – 2026-11-17 (Gildenruhm, neue Oberfläche) – Etappe 1
 
 ### Hinzugefügt

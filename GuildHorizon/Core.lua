@@ -15,6 +15,9 @@ ns.SCAN_FALLBACK = 8          -- s: nach /gh scan notfalls ohne Event auslesen
 local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "GUILD_ROSTER_UPDATE",
                  "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_GUILD_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_MONEY" }
 local COMBAT_EVENT = "COMBAT_LOG_EVENT_UNFILTERED"   -- hochfrequent: nur registriert, solange das Addon aktiv ist
+local REWARD_EVENTS = { "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_COMBAT_HONOR_GAIN" }   -- Ruf-/Ehre-Meldungen (Kills zaehlen nur damit)
+local ACTIVE_EVENTS = { COMBAT_EVENT, REWARD_EVENTS[1], REWARD_EVENTS[2] }
+S.diag = S.diag or { combat = 0, kills = 0, rewards = 0, counted = 0 }
 ns.ACTIVE_CHECK = 5                                  -- s zwischen Pruefungen "in einer Gilde?"
 
 -- Das Addon arbeitet NUR, solange der Charakter in einer Gilde ist. Ohne Gilde: kein Scan, keine Zaehler, kein Snapshot.
@@ -24,9 +27,14 @@ local function setCombatEvent(on)
   local f = ns.frame
   if not f then return end
   local fn = on and f.RegisterEvent or f.UnregisterEvent
-  if type(fn) ~= "function" then S.events[COMBAT_EVENT] = false return end
-  local ok = pcall(fn, f, COMBAT_EVENT)
-  if on then S.events[COMBAT_EVENT] = ok and true or false end
+  for _, ev in ipairs(ACTIVE_EVENTS) do
+    if type(fn) ~= "function" then S.events[ev] = false
+    else
+      local ok = pcall(fn, f, ev)
+      if on then S.events[ev] = ok and true or false end
+    end
+  end
+  if on then S.rewardFallback = not (S.events[REWARD_EVENTS[1]] or S.events[REWARD_EVENTS[2]]) end
 end
 
 function ns.OnActivate()
@@ -159,7 +167,7 @@ function ns.Fail(where, err)
   end
 end
 
-local function handleEvent(event, arg1)
+local function handleEvent(event, arg1, ...)
   if event == "ADDON_LOADED" then
     if arg1 == ns.ADDON_NAME then ns.InitDB() end
   elseif event == "PLAYER_LOGIN" then
@@ -181,15 +189,17 @@ local function handleEvent(event, arg1)
   elseif event == "PLAYER_MONEY" then
     if ns.Progress then ns.Progress.OnMoney() end
   elseif event == COMBAT_EVENT then
-    if ns.Progress then ns.Progress.OnCombat() end
+    if ns.Progress then ns.Progress.OnCombat(arg1, ...) end
+  elseif event == REWARD_EVENTS[1] or event == REWARD_EVENTS[2] then
+    if ns.Progress then ns.Progress.OnReward() end
   elseif event == "PLAYER_LOGOUT" then
     if GuildHorizonDB and S.active then ns.Commit("logout") end
   end
   -- PLAYER_ENTERING_WORLD / ZONE_CHANGED*: Position wird beim naechsten Commit frisch gelesen (kein eigener Zustand noetig).
 end
 
-local function onEvent(_, event, arg1)
-  local ok, err = pcall(handleEvent, event, arg1)
+local function onEvent(_, event, ...)
+  local ok, err = pcall(handleEvent, event, ...)
   if not ok then ns.Fail(event, err) end
 end
 ns.OnEvent = onEvent

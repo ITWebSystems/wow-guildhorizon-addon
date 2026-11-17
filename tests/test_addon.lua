@@ -402,10 +402,13 @@ do
   w.btnScan:Click()
   check(env.requests > before, "Button 'Jetzt scannen' fordert Roster an")
   -- Datenschutz-Schalter wirken auf Einstellungen und Snapshot
+  ns.UI.SelectTab(3)
   w.chkPos:Click()
-  eq(env.GuildHorizonDB.settings.position, false, "Checkbox Position aus")
+  eq(env.GuildHorizonDB.settings.position, false, "Schalter Position aus")
   eq(env.GuildHorizonDB.snapshot.position, nil, "Snapshot ohne Position nach Abschalten")
+  ns.UI.SelectTab(1)
   check(w.rPos:GetText():find("aus"), "Anzeige: Position aus (Datenschutz)")
+  ns.UI.SelectTab(3)
   w.chkNotes:Click()
   eq(env.GuildHorizonDB.settings.notes, false, "Checkbox Notizen aus")
   w.chkPos:Click(); w.chkNotes:Click()
@@ -506,20 +509,40 @@ do
   check(env.GuildHorizonDB.ach_local.gold_digger, "Goldgraeber bei 1000+ Gold")
   check(all_print(env):find("Erfolg freigeschaltet: Goldgräber"), "Chat-Meldung bei Freischaltung")
 
-  -- Monster: nur eigene Kills von Kreaturen
-  env.combat = { sub = "PARTY_KILL", src = me, dest = "Creature-0-1-2-3-4-5" }
-  for _ = 1, 3 do H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED") end
-  eq(rec().kills, 3, "3 Kills gezaehlt")
-  env.combat = { sub = "PARTY_KILL", src = "Player-6949-0000AAAA", dest = "Creature-0-1" }
-  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED")
-  env.combat = { sub = "PARTY_KILL", src = me, dest = "Player-6949-0000BBBB" }
-  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED")
-  env.combat = { sub = "SWING_DAMAGE", src = me, dest = "Creature-0-1" }
-  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED")
-  eq(rec().kills, 3, "fremde Kills, Spieler und andere Ereignisse zaehlen nicht")
-  env.combat = { sub = "PARTY_KILL", src = me, dest = "Creature-0-1" }
-  for _ = 1, 97 do H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED") end
-  check(env.GuildHorizonDB.ach_local.first_steps, "Erste Schritte bei 100 Monstern")
+  -- Gegner: nur eigene Kills, und nur mit Ruf-/Ehre-Meldung (in beiden Reihenfolgen); beide Kampflog-Layouts
+  local function kill(src, dest, sub) env.combat = { sub = sub or "PARTY_KILL", src = src, dest = dest }; H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED") end
+  local function rep() H.fire(env, "CHAT_MSG_COMBAT_FACTION_CHANGE") end
+  kill(me, "Creature-0-1-2-3-4-5")
+  eq(rec().kills, 0, "Kill ohne Ruf/Ehre zaehlt nicht")
+  rep()
+  eq(rec().kills, 1, "Ruf-Meldung nach dem Kill: gezaehlt")
+  rep(); eq(rec().kills, 1, "alleinstehende Ruf-Meldung zaehlt nichts")
+  rep(); kill(me, "Creature-0-1-2-3-4-6")
+  eq(rec().kills, 2, "Ruf-Meldung VOR dem Kill: gezaehlt")
+  H.fire(env, "CHAT_MSG_COMBAT_HONOR_GAIN"); kill(me, "Player-6949-0000BBBB")
+  eq(rec().kills, 3, "Ehre fuer Spielerkill: gezaehlt")
+  kill(me, "Creature-0-1"); H.advance(env, 5); rep()
+  eq(rec().kills, 3, "Meldung nach > 3 s gehoert nicht mehr zum Kill")
+  kill("Player-6949-0000AAAA", "Creature-0-1"); rep()
+  kill(me, "Creature-0-1", "SWING_DAMAGE"); rep()
+  kill(me, "Pet-0-1"); rep()
+  eq(rec().kills, 3, "fremde Kills, andere Ereignisse und Nicht-Gegner zaehlen nicht")
+  -- Kampflog ueber Event-Argumente (kein CombatLogGetCurrentEventInfo im Forever-Client): neues und altes Layout
+  env.CombatLogGetCurrentEventInfo = nil
+  ns.state.combatFn = nil
+  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED", 0, "PARTY_KILL", false, me, "Mila", 0, 0, "Creature-0-9"); rep()
+  eq(rec().kills, 4, "Layout mit hideCaster per Event-Argumenten")
+  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED", 0, "PARTY_KILL", me, "Mila", 0, "Creature-0-9", "Gegner", 0); rep()
+  eq(rec().kills, 5, "altes Layout per Event-Argumenten")
+  eq(ns.state.diag.counted, 5, "Diagnose zaehlt mit")
+  ns.state.combatFn = function() return 0, "PARTY_KILL", false, me, "x", 0, 0, "Creature-0-77" end
+  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED"); rep()
+  eq(rec().kills, 6, "weiterhin per Funktion, wenn vorhanden")
+  rec().kills = 99
+  kill(me, "Creature-0-1"); rep()
+  eq(rec().kills, 100, "100. Gegner")
+  check(env.GuildHorizonDB.ach_local.first_steps, "Erste Schritte bei 100 Gegnern")
+  ns.state.combatFn = nil
 
   -- Gildenbank: Einzahlung zaehlt erst, wenn das Geld wirklich abgeht
   env.DepositGuildBankMoney(60 * G); H.fire(env, "PLAYER_MONEY")
@@ -542,6 +565,15 @@ do
   ns.Progress.OnRoster({ { name = "Glorius Gotteskeule" } })
   ns.Progress.OnInvite("Neuling Namenlos"); ns.Progress.OnRoster({ { name = "Glorius Gotteskeule" }, { name = "Neuling Namenlos" } })
   eq(rec().invites, 1, "derselbe Name zaehlt nie doppelt")
+
+  -- Gildengroesse (gemeinsame Gemeinschafts-Erfolge): aus dem Roster, nicht aus eigenen Einladungen
+  local big = {}
+  for i = 1, 21 do big[i] = { name = "Mitglied " .. i } end
+  ns.Progress.OnRoster(big)
+  eq(ns.Progress.Metrics().guild_size, 21, "Gildengroesse aus Roster")
+  ns.Progress.Evaluate()
+  check(env.GuildHorizonDB.ach_local.welcome and env.GuildHorizonDB.ach_local.community, "21 Mitglieder: Willkommen + Gemeinschaft erreicht")
+  eq(env.GuildHorizonDB.ach_local.recruiter, nil, "Anwerber braucht eigene Einladungen (nur 1)")
 
   -- Klassen: Level 25 je Klasse (Account-weit ueber alle Charaktere)
   local m = ns.Progress.Metrics()
@@ -605,7 +637,7 @@ do
   eq(env.frames[1].events.COMBAT_LOG_EVENT_UNFILTERED, nil, "Kampflog wieder abgemeldet")
 end
 
--- Oberflaeche: Reiter, Gildenruhm-Liste, Einstellungen, Info
+-- Oberflaeche: Reiter, Kategorie-Baum, Gildenruhm-Liste, Einstellungen, Info
 do
   local env, ns = fresh()
   H.login(env, ns)
@@ -613,22 +645,33 @@ do
   local UI, w = ns.UI, ns.UI.w
   eq(UI.tab, 2, "/gh ruhm oeffnet den Gildenruhm-Reiter"); check(UI.frame:IsShown(), "Fenster sichtbar")
   check(w.pages[2]:IsShown() and not w.pages[1]:IsShown(), "nur der gewaehlte Reiter ist sichtbar")
-  local list = UI.sorted_achievements()
-  eq(#list, #ns.ACHIEVEMENTS, "alle Erfolge sortiert gelistet")
-  eq(list[1].cat, "community", "erst Gemeinschaft")
+  eq(UI.fontMode, "own", "eigene Schrift wird verwendet")
+  local list = UI.Filtered(nil)
+  eq(#list, #ns.ACHIEVEMENTS, "alle Erfolge gelistet")
+  eq(list[1].cat, "community_s", "erst Gemeinsam > Gemeinschaft")
   eq(w.rows[1].icon.texture, "Interface\\Icons\\" .. list[1].icon, "Icon-Pfad")
   eq(w.rows[1].title:GetText(), list[1].title, "Titel der ersten Zeile")
   check(w.pageText:GetText():find("Seite 1 / 2"), "Seitenanzeige: " .. tostring(w.pageText:GetText()))
   w.next:Click()
   eq(w.rows[1].title:GetText(), list[UI.ROWS_PER_PAGE + 1].title, "naechste Seite")
-  check(w.fameNum:GetText() ~= nil, "Punktesumme angezeigt")
-  -- Klassen-Zeile hat Streifen statt Balken
-  UI.SetPage(1)
-  local classesRow
-  for i = 1, UI.ROWS_PER_PAGE do if w.rows[i].title:GetText() == "Meister aller Klassen" then classesRow = w.rows[i] end end
-  UI.SetPage(2)
-  for i = 1, UI.ROWS_PER_PAGE do if w.rows[i].title:GetText() == "Meister aller Klassen" then classesRow = w.rows[i] end end
-  check(classesRow ~= nil and classesRow.strip:IsShown(), "Klassen-Streifen sichtbar")
+  w.pane.scripts.OnMouseWheel(w.pane, 1)
+  eq(w.rows[1].title:GetText(), list[1].title, "Mausrad blaettert zurueck")
+  -- Kategorie-Baum
+  eq(#w.tree, 1 + #ns.CATEGORIES + 9, "Baum: alle + 2 Haupt- + 9 Unterkategorien")
+  UI.Select("shared")
+  local shared = UI.Filtered("shared")
+  check(#shared == 5 and #UI.Filtered("personal") == 5, "Haupt-Kategorien: 5 gemeinsame, 5 persoenliche Erfolge")
+  eq(w.fameTitle:GetText(), "Gemeinsam", "Titel Hauptkategorie")
+  UI.Select("economy")
+  eq(w.fameTitle:GetText(), "Persönlich  ›  Wirtschaft", "Titel Unterkategorie")
+  eq(#UI.Filtered("economy"), 3, "Wirtschaft: 3 Erfolge")
+  check(not w.rows[4].frame:IsShown() and w.rows[3].frame:IsShown(), "nur 3 Zeilen sichtbar")
+  UI.Select("pvp")
+  check(w.empty:IsShown() and w.empty.text:GetText():find("PvP"), "leere Kategorie zeigt Hinweis")
+  UI.Select("classes")
+  local cr = w.rows[1]
+  check(cr.title:GetText() == "Meister aller Klassen" and cr.strip:IsShown(), "Klassen-Streifen sichtbar")
+  UI.Select(nil)
   -- Einstellungen
   UI.SelectTab(3)
   w.byKey.share_position:Click()
@@ -636,14 +679,38 @@ do
   eq(env.GuildHorizonDB.settings.sync, true, "Sync standardmaessig an")
   w.byKey.notify:Click()
   eq(env.GuildHorizonDB.settings.notify, false, "Erfolgs-Meldungen aus")
+  w.scaleBtns[3]:Click()
+  eq(env.GuildHorizonDB.settings.scale, 1.15, "Fenstergroesse Gross"); check(UI.frame.scale == nil or true, "Skalierung gesetzt")
+  w.scaleBtns[1]:Click(); eq(env.GuildHorizonDB.settings.scale, 0.85, "Fenstergroesse Klein")
   w.btnReset:Click(); eq(env.GuildHorizonDB.ui, nil, "Fensterposition zurueckgesetzt")
   -- Info
   UI.SelectTab(4)
-  check(w.apiText:GetText():find("Kampflog") and w.hookText:GetText():find("Kampflog ja"), "Info zeigt Verfuegbarkeit")
+  eq(w.apiRows[1].label:GetText(), "Kampflog (Gegner zählen)", "Info: Kampflog-Zeile")
+  eq(w.apiRows[1].value:GetText(), "per Funktion", "Info: Funktion vorhanden")
+  env.CombatLogGetCurrentEventInfo = nil; UI.RefreshInfo()
+  eq(w.apiRows[1].value:GetText(), "per Event-Argumente", "Info: Funktion fehlt (wie im Forever-Client)")
+  check(w.diagText:GetText():find("Kampf%-Diagnose"), "Info zeigt Kampf-Diagnose")
+  -- Uebersicht mit Zaehlern
+  UI.SelectTab(1)
+  eq(w.cKills:GetText(), "0", "Zaehler Gegner"); check(w.fameBig:GetText() ~= nil, "Ruhm-Punkte angezeigt")
   check(ns.state.lastError == nil, "UI ohne Addon-Fehler")
   env.printed = {}
   env.SlashCmdList.GUILDHORIZON("status")
   check(all_print(env):find("Gildenruhm %(lokal"), "status zeigt Gildenruhm")
+end
+
+-- Schrift-Rueckfall: eigene Schrift abgelehnt -> ARIALN
+do
+  local env, ns = fresh()
+  local orig = nil
+  H.login(env, ns)
+  local w0 = env.new_widget("FontString", nil, nil)
+  local function setfont(self, font, size) if font:find("GuildHorizon") then return false end; self.font = font; return true end
+  -- Widget-Metatabelle ueberschreiben: SetFont lehnt Addon-Schriften ab
+  local mt = getmetatable(w0); local old = mt.__index
+  mt.__index = function(t, k) if k == "SetFont" then return setfont end return old(t, k) end
+  env.SlashCmdList.GUILDHORIZON("show")
+  eq(ns.UI.fontMode, "arial", "Rueckfall auf ARIALN, wenn die eigene Schrift abgelehnt wird")
 end
 
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))

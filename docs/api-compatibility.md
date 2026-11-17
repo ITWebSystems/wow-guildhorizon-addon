@@ -77,21 +77,25 @@ Alles unten ist im Addon **implementiert und mit Mock-Tests (Lua 5.1/LuaJIT/5.5)
 
 Offene Fragen, die der Praxistest klärt: Liefert `UnitName("player")` den vollen Namen „Vorname Nachname“ (sonst nimmt das Addon den Namen aus dem Roster per GUID)? Was liefert `GetRealmName()` bei nur einem Realm? Wird `GUILD_ROSTER_UPDATE` nach der Anfrage gefeuert? Mit `/gh probe` zeigt das Addon Existenz der APIs und die akzeptierten Events direkt im Chat.
 
-## Addon 0.4.0: Gildenruhm (alles UNVERIFIED im Client, per Mock getestet)
+## Addon 0.4.0/0.4.1: Gildenruhm (Stand Nutzertest 2026-11-17)
 
 Jeder Punkt ist per `pcall`/Existenzprüfung abgesichert; fehlt eine API, zählt nur die betroffene Metrik nicht. Im Fenster (Reiter „Info“) und mit `/gh probe` zeigt das Addon, was im Client vorhanden ist.
 
 | Metrik / Funktion | Verwendet | Status | Wirkung bei Fehlen |
 | --- | --- | --- | --- |
-| Monster zählen | Event `COMBAT_LOG_EVENT_UNFILTERED` (nur registriert, solange das Addon aktiv ist), `CombatLogGetCurrentEventInfo()` → Unterereignis `PARTY_KILL`, Quelle = eigene GUID, Ziel beginnt mit `Creature-` | **nein** | „Monster“-Zähler bleibt 0 |
-| Gold besitzen / sammeln | `GetMoney()`, Event `PLAYER_MONEY` (nur Zunahmen werden addiert) | **nein** | Gold-Zähler bleiben 0 |
+| Gold besitzen / sammeln | `GetMoney()`, Event `PLAYER_MONEY` (nur Zunahmen werden addiert) | **ja** (Kleingeld-Erfolg im Spiel erreicht) | Gold-Zähler bleiben 0 |
+| Gildenbank-Einzahlung | `hooksecurefunc("DepositGuildBankMoney", …)`; gezählt erst, wenn `PLAYER_MONEY` die Abnahme bestätigt | **ja** (Einzahlung wurde gezählt) | Einzahlungs-Zähler bleibt 0 |
+| Gegner zählen: Kampflog | Event `COMBAT_LOG_EVENT_UNFILTERED` (Registrierung akzeptiert). **`CombatLogGetCurrentEventInfo` fehlt im Client** (Praxistest); ab 0.4.1 werden die Argumente direkt aus dem Event gelesen (beide Layouts: mit/ohne `hideCaster`), Unterereignis `PARTY_KILL`, Quelle = eigene GUID, Ziel `Creature-…`/`Player-…` | **offen** (Argumentlayout im Client ungeprüft) | „Gegner“-Zähler bleibt 0 |
+| Gegner zählen: Ruf/Ehre | Events `CHAT_MSG_COMBAT_FACTION_CHANGE`, `CHAT_MSG_COMBAT_HONOR_GAIN`; ein Kill zählt nur, wenn innerhalb 3 s (vor oder nach dem Kill) eine solche Meldung kommt | **nein** | werden beide Events abgelehnt, zählen alle Kills („Info“-Reiter zeigt das) |
 | Levelaufstieg, Klasse | Event `PLAYER_LEVEL_UP`, `UnitLevel`, `UnitClass` | **nein** | Klassenerfolg zählt nur über Stufe beim Snapshot |
-| Gildenbank-Einzahlung | `hooksecurefunc("DepositGuildBankMoney", …)`; gezählt erst, wenn ein `PLAYER_MONEY`-Ereignis die Abnahme bestätigt | **nein** | Einzahlungs-Zähler bleibt 0 |
-| Mitglieder aufnehmen | `hooksecurefunc("GuildInvite"` bzw. `C_GuildInfo.Invite`, …); gezählt, sobald der Name im Roster auftaucht (einmal je Name) | **nein** | Aufnahme-Zähler bleibt 0 |
-| Gilde erkennen | `IsInGuild()`, Event `PLAYER_GUILD_UPDATE`, Prüfung alle 5 s | **nein** | Addon ruht |
+| Mitglieder aufnehmen (persönlich) | `hooksecurefunc("GuildInvite"` bzw. `C_GuildInfo.Invite`, …); gezählt, sobald der Name im Roster auftaucht (einmal je Name) | **nein** | Anwerber-Zähler bleibt 0 |
+| Gildengröße (gemeinsam) | Anzahl der Roster-Einträge | **ja** (Roster funktioniert) | Gemeinschafts-Erfolge bleiben offen |
+| Gilde erkennen | `IsInGuild()`, Event `PLAYER_GUILD_UPDATE`, Prüfung alle 5 s | **ja** (`IsInGuild`) / Event **nein** | Addon ruht |
+| Schrift | `Media\font.ttf`, `font_medium.ttf` (Noto Sans, OFL); `SetFont` muss Erfolg melden, sonst `Fonts\ARIALN.TTF`, sonst Vorlage | **nein** | Rückfallkette; Info-Reiter nennt die genutzte Schrift |
+| Abgerundete Flächen | `Media\round.tga` (64×64, 32 Bit) als 9-Teile-Textur mit `SetTexCoord`/`SetVertexColor` | **nein** | eckige/fehlende Flächen |
 | Klassen-Symbole | Textur `Interface\WorldStateFrame\ICONS-CLASSES` (4×4-Raster) | **nein** | falsche/fehlende Symbole |
-| Erfolgs-Symbole | `Interface\Icons\<Name>` (Namen aus thewowdb.com/icons) | **nein** | grünes/leeres Quadrat; Ersatz `INV_Misc_QuestionMark` |
-| Addon-Nachrichten (für Etappe 2) | `C_ChatInfo.SendAddonMessage`, `RegisterAddonMessagePrefix`, … | **nein** (nur Existenzprüfung, wird noch nicht benutzt) | Sync nicht möglich |
+| Erfolgs-Symbole | `Interface\Icons\<Name>` (Namen aus thewowdb.com/icons) | **ja** (im Screenshot sichtbar) | Ersatz `INV_Misc_QuestionMark` |
+| Addon-Nachrichten (für Etappe 2) | `C_ChatInfo.SendAddonMessage`, `RegisterAddonMessagePrefix`, … | **teilweise**: `SendAddonMessage` und `RegisterAddonMessagePrefix` (global) fehlen laut Probe; `C_ChatInfo.*` ungeprüft (nur Existenzprüfung, wird noch nicht benutzt) | Sync nicht möglich |
 
 Bekannte Ungenauigkeiten (provisorisch): Jede Goldzunahme zählt, auch Entnahmen aus der Gildenbank oder Post; Kills ohne Todesstoß des Spielers zählen nicht.
 
