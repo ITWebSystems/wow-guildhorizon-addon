@@ -82,7 +82,10 @@ local function text(parent, size, role, justify, weight)
     raw(self, (display and str ~= nil) and upperDE(str) or str)
   end
   UI.texts[#UI.texts + 1] = { page = UI.buildPage, apply = function()
-    if stored ~= nil then raw(fs, display and upperDE(stored) or stored) end
+    if stored ~= nil then
+      raw(fs, "")   -- erst leeren: ein identischer Text wird sonst uebersprungen und das Layout nicht neu berechnet
+      raw(fs, display and upperDE(stored) or stored)
+    end
   end }
   if type(role) == "table" then fs:SetTextColor(role[1], role[2], role[3])
   else reg(function() local c = C[role or "text"]; fs:SetTextColor(c[1], c[2], c[3]) end) end
@@ -772,7 +775,6 @@ local function buildFame(p, w)
     b.bar.surf = surface(b.bar, "accentHi", 1.5)
     b.label = text(b, nd.main and 11 or 12, nd.main and "text" or "muted", "LEFT", nd.main and "display" or nil)
     b.label:SetPoint("LEFT", b, "LEFT", 16 + nd.level * 14, 0); b.label:SetWidth(TW - 16 - 16 - nd.level * 14 - 46)
-    b.label:SetText(nd.label)
     b.count = text(b, 12, "muted", "RIGHT"); b.count:SetPoint("RIGHT", b, "RIGHT", -10, 0); b.count:SetWidth(44)
     b:SetScript("OnEnter", function() if not b.on then b.surf:SetRole("hover") end end)
     b:SetScript("OnLeave", function() b.surf:SetRole(b.on and "panel2" or "panel") end)

@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.6] – 2026-11-21 (Kategorie-Beschriftungen)
+
+### Behoben
+- Im Gildenruhm fehlten die Namen im Kategorie-Baum (nur die Zähler waren sichtbar) bis zu einer Größenänderung. Ursache vermutet: ein beim Erzeugen gesetzter Text wird bei identischem erneutem `SetText` nicht neu berechnet. Jetzt wird beim Anzeigen jeder Seite der Text erst geleert und dann neu gesetzt; der Baum setzt seine Namen nur noch beim Aktualisieren. **Im Client nicht bestätigt.**
+
 ## [0.4.5] – 2026-11-21 (Würfel-Übersicht: echter Wortlaut)
 
 ### Behoben
