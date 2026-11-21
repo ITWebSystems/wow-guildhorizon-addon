@@ -851,5 +851,55 @@ do
   check(ns.state.lastError == nil and ns2.state.lastError == nil, "keine Addon-Fehler")
 end
 
+
+-- Wuerfel-Uebersicht (Bedarf/Gier)
+do
+  local env, ns = fresh({ level = 30 })
+  local hooked = {}
+  local function mkbtn(id) return { HookScript = function(_, ev, fn) hooked[id] = { ev = ev, fn = fn } end } end
+  env.GroupLootFrame1 = { rollID = 7, NeedButton = mkbtn("need"), GreedButton = mkbtn("greed"), PassButton = mkbtn("pass") }
+  local link = "|cffa335ee|Hitem:12345::::::::30:|h[Wilder Gladiatorenkettenpanzer]|h|r"
+  env.GetLootRollItemLink = function(id) if id == 7 then return link end end
+  env.LOOT_ROLL_NEED = "%s hat für %s Bedarf gewählt."
+  env.LOOT_ROLL_ROLLED_NEED = "Bedarf - %d für %s von %s"
+  H.login(env, ns)
+  H.fire(env, "START_LOOT_ROLL", 7)
+  check(ns.state.rolls.diag.hooks >= 3, "Haken auf die Wuerfel-Schaltflaechen gesetzt")
+  eq(hooked.need.ev, "OnEnter", "OnEnter gehakt")
+  local function chat(t) H.fire(env, "CHAT_MSG_LOOT", t) end
+  chat("Arthas hat für " .. link .. " Bedarf gewählt.")
+  chat("Jaina hat für " .. link .. " Gier gewählt.")
+  chat("Thrall hat für " .. link .. " gepasst.")
+  chat("Ihr habt für " .. link .. " Bedarf gewählt.")
+  chat("Bedarf - 87 für " .. link .. " von Arthas")
+  chat("Bedarf - 23 für " .. link .. " von Glorius")
+  local lines = ns.Rolls.Lines(link)
+  check(lines[1]:find("Bedarf %(2%)") and lines[1]:find("Arthas %(87%), Glorius %(23%)"), "Bedarf sortiert nach Wurf: " .. tostring(lines[1]))
+  check(lines[2]:find("Gier %(1%)") and lines[2]:find("Jaina"), "Gier")
+  check(lines[3]:find("Gepasst") and lines[3]:find("Thrall"), "Gepasst")
+  chat("Arthas hat " .. link .. " gewonnen.")
+  check(ns.Rolls.Lines(link)[4]:find("Gewonnen"), "Gewinner (Fallback-Muster)")
+  hooked.need.fn()
+  local tip = env.GameTooltip.lines
+  check(tip and #tip >= 4, "Tooltip bekommt Zeilen")
+  check(tip[2] and tip[2]:find("Wer hat gewählt"), "Tooltip-Titel")
+  -- abgeschlossener Wurf, gleicher Gegenstand erneut -> neuer Eintrag
+  chat("Jaina hat für " .. link .. " Bedarf gewählt.")
+  eq(#ns.Rolls.Items(), 2, "zweiter Wurf getrennt")
+  -- Schalter aus: keine Auswertung
+  env.GuildHorizonDB.settings.roll_overview = false
+  chat("Mira hat für [Anderes] Gier gewählt.")
+  eq(#ns.Rolls.Items(), 2, "Schalter aus: nichts erfasst")
+  env.printed = {}
+  env.SlashCmdList.GUILDHORIZON("wuerfel")
+  check(all_print(env):find("Bedarf"), "/gh wuerfel gibt Wuerfe aus")
+  -- ohne Gilde nichts
+  local env3, ns3 = fresh({ level = 30, not_in_guild = true })
+  H.login(env3, ns3)
+  H.fire(env3, "CHAT_MSG_LOOT", "Arthas hat für [X] Bedarf gewählt.")
+  eq(ns3.state.rolls, nil, "ohne Gilde: nichts erfasst")
+  check(ns.state.lastError == nil, "keine Addon-Fehler")
+end
+
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))
 os.exit(failures == 0 and 0 or 1)

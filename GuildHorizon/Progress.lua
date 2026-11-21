@@ -432,6 +432,7 @@ function P.Start()
   local ok, money = ns.call("GetMoney")
   if ok and type(money) == "number" then st.lastMoney = math.floor(money) end   -- Ausgangswert, zaehlt nichts
   P.InstallHooks()
+  if ns.Rolls then pcall(ns.Rolls.InstallHooks) end
   P.Touch()
   P.Evaluate(true)
 end

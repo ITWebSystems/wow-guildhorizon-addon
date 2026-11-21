@@ -113,3 +113,11 @@ Pfade variieren je Setup (Wine-Prefix, Proton `compatdata/<appid>/pfx`, Lutris, 
 - https://github.com/Atraeau/WoW-Addons
 
 In Phase 0 wurden diese Quellen **nicht** online abgerufen; Inhalte sind nicht Grundlage der Tabelle.
+
+## 0.4.4 – Würfel-Übersicht (alles unverified)
+| API / Ereignis | Zweck | Status |
+| --- | --- | --- |
+| `CHAT_MSG_LOOT`, `CHAT_MSG_SYSTEM` | Roll-Zeilen (Kandidaten, bereits registriert) | unverified |
+| Global-Strings `LOOT_ROLL_NEED/GREED/DISENCHANT/PASSED/ROLLED_*/WON/…` | Muster der Zeilen; Fallback deutsch/englisch | unverified |
+| `START_LOOT_ROLL`, `GetLootRollItemLink(rollID)` | rollID → Gegenstand | unverified |
+| `GroupLootFrame1–4` (`NeedButton`, `GreedButton`, `DisenchantButton`, `PassButton`, `IconFrame`, `.rollID`), `HookScript("OnEnter")`, `GameTooltip:AddLine` | Tooltip-Haken | unverified |

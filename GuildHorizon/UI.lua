@@ -660,6 +660,8 @@ function UI.RefreshInfo()
   end
   w.diagText:SetText("Kills gesehen " .. d.kills .. "  ·  gezählt " .. d.counted .. "  ·  Kill-Zeilen " .. d.killMsg
                      .. "\nChat-Ereignisse: " .. (#evText > 0 and table.concat(evText, ", ") or "noch keine")
+                     .. "\nWürfe: " .. (ns.Rolls and (ns.Rolls.Items() and #ns.Rolls.Items() or 0) or 0) .. " Gegenstände, Zeilen "
+                     .. ((ns.state.rolls and ns.state.rolls.diag.lines) or 0) .. ", Haken " .. ((ns.state.rolls and ns.state.rolls.diag.hooks) or 0)
                      .. "\nSchrift: " .. (UI.fontMode == "own" and "GuildHorizon (Barlow/Cinzel)" or tostring(UI.fontMode)))
 end
 
@@ -892,6 +894,7 @@ local function buildSettings(p, w)
     b:SetScript("OnLeave", function() UI.RefreshSwatches() end)
     w.swatches[i] = { id = e.id, name = e.name, btn = b }
   end
+  option(c1, -410, "Würfel-Übersicht (Bedarf/Gier)", "roll_overview", true, "Maus über Bedarf, Gier oder das Symbol: wer hat was gewählt.")
   w.btnReset = UI.Button(c1, "Fensterposition zurücksetzen", 250, 32, false, function() UI.ResetPosition() end)
   w.btnReset:SetPoint("BOTTOMLEFT", c1, "BOTTOMLEFT", 18, 18)
 

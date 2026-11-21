@@ -16,7 +16,7 @@ local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYE
                  "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_GUILD_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_MONEY" }
 local COMBAT_EVENT = "COMBAT_LOG_EVENT_UNFILTERED"   -- hochfrequent: nur registriert, solange das Addon aktiv ist
 local REWARD_EVENTS = { "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_COMBAT_HONOR_GAIN" }   -- Ruf-/Ehre-Meldungen (Kills zaehlen nur damit)
-local ACTIVE_EVENTS = { COMBAT_EVENT, REWARD_EVENTS[1], REWARD_EVENTS[2] }
+local ACTIVE_EVENTS = { COMBAT_EVENT, REWARD_EVENTS[1], REWARD_EVENTS[2], "START_LOOT_ROLL" }
 S.diag = S.diag or { combat = 0, kills = 0, rewards = 0, counted = 0, killMsg = 0, chat = {} }
 -- Kandidaten fuer die Chat-Zeile "Euer Charakter besiegt ..." (welches Ereignis sie liefert, ist unverified)
 local CHAT_EVENTS = {
@@ -96,6 +96,7 @@ function ns.InitDB()
   if db.settings.notify == nil then db.settings.notify = true end
   if db.settings.share_position == nil then db.settings.share_position = false end   -- Opt-in (Sync folgt in 0.5.0)
   if db.settings.sync == nil then db.settings.sync = true end
+  if db.settings.roll_overview == nil then db.settings.roll_overview = true end
   if db.settings.kills_need_reward == nil then db.settings.kills_need_reward = true end
   if type(db.snapshot) == "table" then db.snapshot.guild_roster = nil end -- Roster aus frueherer Sitzung nie wiederverwenden
   GuildHorizonDB = db
@@ -214,6 +215,9 @@ local function handleEvent(event, arg1, ...)
     if ns.Progress then ns.Progress.OnReward(event == REWARD_EVENTS[2] and "honor" or "rep") end
   elseif CHAT_SET[event] then
     if ns.Progress then ns.Progress.OnChat(event, arg1) end
+    if ns.Rolls then ns.Rolls.OnChat(event, arg1) end
+  elseif event == "START_LOOT_ROLL" then
+    if ns.Rolls and S.active then ns.Rolls.OnStart(arg1) end
   elseif event == "ZONE_CHANGED_NEW_AREA" or event == "ZONE_CHANGED" then
     if ns.Progress and S.active then ns.Progress.OnZone() end
   elseif event == "PLAYER_LOGOUT" then

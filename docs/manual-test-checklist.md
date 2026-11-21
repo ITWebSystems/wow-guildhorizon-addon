@@ -59,6 +59,8 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 39 | `/gh log`, einen Gegner töten, Ausgabe notieren (Ereignisname + Text) | zeigt, über welches Ereignis die Kill-Zeile kommt | |
 | 40 | Fenstergröße-Regler ziehen, loslassen; `-`/`+` | Größe ändert sich beim Loslassen stufenlos (60–160 %) | |
 | 33 | Gemeinschafts-Erfolge bei 21 Mitgliedern | „Willkommen“ und „Gemeinschaft“ erreicht (nach Roster-Scan) | |
+| 41 | In einer Gruppe mit Bedarf/Gier-Beute: Maus über Bedarf/Gier/Symbol im Würfelfenster, nachdem andere gewählt haben | Tooltip zeigt zusätzlich „GuildHorizon · Wer hat gewählt?“ mit Namen je Wahl | |
+| 42 | Danach `/gh wuerfel`; bei Fehlschlag `/gh log` während eines Wurfs (Ereignisname + Text der Roll-Zeilen notieren) | Würfe gelistet; sonst liefert das Protokoll den Wortlaut | |
 
 ## Rückmeldung
 Bitte die Ausgabe von `/gh probe`, die Ergebnisse von 4/5 und die Datei (Namen/Notizen gerne anonymisiert) als `tests/fixtures/real-*.lua` (wird nicht committet, `.gitignore`) bereitstellen – damit werden Parser, Vertrag und die Tabelle „geprüft“ abgeglichen.

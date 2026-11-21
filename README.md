@@ -6,7 +6,7 @@
 
 Repo `wow-stonefield-addon` (Repo-Name wird später umgestellt). WoW-Addon `GuildHorizon` für World of Warcraft: Forever (Interface 16001 / Client 1.60.1). Lua 5.1, **kein Netzwerkzugriff**: Das Addon sammelt Daten in der SavedVariable `GuildHorizonDB`; der [Companion](https://github.com/ITWebSystems/wow-stonefield-companion) liest die Datei und lädt sie zur [API](https://github.com/ITWebSystems/wow-stonefield-api) hoch.
 
-**Version:** 0.4.3 (Kills über Chat, stufenloser Skalierungsregler, 27 Test-Erfolge; Etappe 1 von 4; Addon ruht ohne Gilde). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
+**Version:** 0.4.4 (Würfel-Übersicht Bedarf/Gier per Tooltip; zuvor 0.4.3: Kills über Chat, stufenloser Skalierungsregler, 27 Test-Erfolge; Etappe 1 von 4; Addon ruht ohne Gilde). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
 
 ## Was es sammelt
 - eigener Charakter: Name, Klasse (Token), Level, Fraktion, GUID
@@ -21,6 +21,9 @@ Das Addon arbeitet **ausschließlich in einer Gilde**. Ohne Gilde ruht es vollst
 
 ## Gildenruhm (Erfolge, lokal; seit 0.4.0)
 Provisorischer Katalog (Kategorien: **Gemeinsam** und **Persönlich** mit Unterkategorien wie Gemeinschaft, Klassen, Wirtschaft, Berufsfähigkeit, PvP, Abenteuer) mit Stufen **Leicht · Normal · Schwer · Episch · Legendär** und vorläufigen Punkten (`Achievements.lua`). Das Addon zählt je Charakter Gegner (Kills werden aus den Chat-Zeilen „Euer Charakter besiegt …“ erkannt; Standard: nur Gegner, die **Ruf oder Ehre** geben – abschaltbar), gesammeltes Gold (nur Zunahmen), Besitz, bestätigte Gildenbank-Einzahlungen, aufgenommene Mitglieder und Klasse/Level; der Fortschritt liegt in `GuildHorizonDB.progress` (nicht im Snapshot, Datenvertrag v1 bleibt). Die offizielle Wertung und der Gilden-Gesamtstand kommen später vom Server (Etappe 3). Mindeststufe: Testphase 1, zum Final-Release 60 (mit Reset). **Alle zugehörigen APIs sind im Client noch ungeprüft**, siehe [docs/api-compatibility.md](docs/api-compatibility.md).
+
+## Würfel-Übersicht (seit 0.4.4)
+Maus über Bedarf/Gier/Entzaubern/Passen oder das Gegenstandssymbol im Würfelfenster: der Tooltip zeigt zusätzlich, wer was gewählt hat (Würfe sortiert, Gewinner). Quelle sind die Chat-Zeilen; abschaltbar in den Einstellungen. **Im Client nicht verifiziert.**
 
 ## Installation
 1. Ordner `GuildHorizon/` nach `<WoW>/_forever_/Interface/AddOns/` kopieren (Linux: im Wine-/Proton-Prefix).
@@ -39,6 +42,7 @@ Gestaltung: Stil der Website (warmes Schwarz, Rot, Glow-Kante), Schriften **Cinz
 | `/gh status` | Zustand: letzter Snapshot, Roster-Anzahl, Position, Datenschutz |
 | `/gh ruhm` | Gildenruhm-Reiter öffnen |
 | `/gh log` | Kill-/Kampfzeilen mit Ereignisnamen im Chat protokollieren (Fehlersuche, 60 Zeilen) |
+| `/gh wuerfel` | letzte Bedarf/Gier-Würfe im Chat (Übersicht auch als Tooltip am Würfelfenster) |
 | `/gh scan` | Roster anfragen und Snapshot jetzt erstellen (Datei erst nach `/reload`) |
 | `/gh privacy [position\|notes] [on\|off]` | Position / öffentliche Notizen sammeln ein/aus (Standard: an – **gesendet** wird erst, wenn der Companion es erlaubt; dort ist die Position standardmäßig aus) |
 | `/gh minimap [on\|off]` | Minimap-Symbol ein/aus |
@@ -57,6 +61,7 @@ Mock-Umgebung (`tests/harness.lua`, inkl. Fake-Widgets für die GUI) prüft u. a
 ## Kompatibilität
 | Addon | Datenvertrag | `db_version` | Companion | API |
 | --- | --- | --- | --- | --- |
+| 0.4.4 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.3 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.2 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.1 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |

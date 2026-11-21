@@ -2,6 +2,18 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.4] – 2026-11-21 (Würfel-Übersicht Bedarf/Gier)
+
+Wunsch: beim Bedarf/Gier-Würfeln auf einen Blick sehen, wer was gewählt hat – per Maus-Hover.
+
+### Hinzugefügt
+- **Würfel-Übersicht:** Das Addon liest die Loot-Roll-Zeilen aus dem Chat (Bedarf, Gier, Entzaubern, Gepasst, Würfe, Gewinner; Wortlaut aus den Spiel-Texten `LOOT_ROLL_*`, mit deutschem/englischem Fallback) und hängt im Tooltip des Würfelfensters (`GroupLootFrame1–4`: Maus über Bedarf, Gier, Entzaubern, Passen oder das Gegenstandssymbol) eine Übersicht an: je Wahl die Namen, Bedarf/Gier nach Wurf sortiert, Gewinner. Rein lokal, nichts wird gespeichert oder gesendet; nur in einer Gilde aktiv.
+- Einstellung **„Würfel-Übersicht (Bedarf/Gier)“** (Standard an), Befehl `/gh wuerfel` (letzte Würfe im Chat, falls der Tooltip-Haken nicht greift), Info-Reiter zeigt Zeilen/Haken.
+- Tests: Parser, Sortierung, Gewinner, erneuter Wurf desselben Gegenstands, Schalter, Tooltip-Haken (390 Prüfungen).
+
+### Nicht verifiziert (Forever-Client)
+Chat-Ereignis der Roll-Zeilen (`CHAT_MSG_LOOT`/`CHAT_MSG_SYSTEM` als Kandidaten), Wortlaut der `LOOT_ROLL_*`-Texte, Existenz von `GroupLootFrame1–4` samt Schaltflächen, `GetLootRollItemLink`, Ereignis `START_LOOT_ROLL`. Wer noch nicht gewählt hat, wird nicht angezeigt (Gruppenliste nicht verwendet).
+
 ## [0.4.3] – 2026-11-17 (Kills über Chat, lesbarer, stufenloser Skalierungsregler, mehr Erfolge)
 
 Auslöser: Praxistest mit Chat-Screenshot – die Kampfzeile „Euer Charakter besiegt Salzsteinkristallhaut.“ erscheint im Chat, die Diagnose zeigte aber **0 Kampflog-Ereignisse**; die Schrift war schwer lesbar; Wunsch nach einheitlichen Größen und einem Skalierungsregler statt fester Größen sowie nach weiteren Test-Erfolgen.
