@@ -235,6 +235,9 @@ end
 
 function P.KillName(text)
   if type(text) ~= "string" then return nil end
+  text = string.gsub(text, "|c%x%x%x%x%x%x%x%x", "")
+  text = string.gsub(text, "|r", "")
+  text = string.gsub(text, "^%s*%[%d+:%d+[:%d]*%]%s*", "")   -- Zeitstempel eines Chat-Addons
   for _, pat in ipairs(P.KILL_PATTERNS) do
     local n = string.match(text, pat)
     if n then return n end
@@ -328,6 +331,25 @@ function P.OnChat(event, text)
   end
 end
 
+-- Dritter Weg: fertig formatierte Zeilen der Chatfenster (der Kampflog-Reiter erzeugt "Euer Charakter besiegt X." selbst aus dem
+-- Kampflog, es gibt dafuer kein Chat-Ereignis). Kein Protokollieren hier (ns.say loest AddMessage aus -> Endlosschleife).
+function P.OnLine(text)
+  local st = S()
+  if st.inLine or not ns.Active() or type(text) ~= "string" then return end
+  st.inLine = true
+  local ok, name = pcall(P.KillName, text)
+  st.inLine = false
+  local d = st.diag
+  d.lines = (d.lines or 0) + 1
+  if ok and name then
+    d.killMsg = d.killMsg + 1
+    d.killEvent = d.killEvent or "AddMessage"
+    d.lastKill = name
+    d.viaLine = (d.viaLine or 0) + 1
+    P.KillSeen("line")
+  end
+end
+
 function P.ToggleLog(on)
   local st = S()
   if on == nil then on = not st.logChat end
@@ -409,9 +431,15 @@ end
 function P.InstallHooks()
   local st = S()
   if st.hooks then return end
-  st.hooks = { deposit = false, invite = false }
+  st.hooks = { deposit = false, invite = false, lines = 0 }
   local hs = ns.api("hooksecurefunc")
   if type(hs) ~= "function" then return end
+  for i = 1, 10 do
+    local cf = ns.api("ChatFrame" .. i)
+    if type(cf) == "table" and type(cf.AddMessage) == "function" then
+      if pcall(hs, cf, "AddMessage", function(_, text) P.OnLine(text) end) then st.hooks.lines = st.hooks.lines + 1 end
+    end
+  end
   if type(ns.api("DepositGuildBankMoney")) == "function" then
     st.hooks.deposit = pcall(hs, "DepositGuildBankMoney", function(amount) pcall(P.OnDeposit, amount) end)
   end

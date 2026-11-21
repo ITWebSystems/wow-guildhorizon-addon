@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.8] – 2026-11-21 (Kills aus dem Kampflog-Reiter)
+
+Auslöser: Screenshot – „Euer Charakter besiegt Zenturio von Krol'dok.“ steht im **Kampflog-Reiter**, der Zähler stieg nicht.
+
+### Behoben
+- Der Kampflog-Reiter erzeugt diese Zeile vermutlich selbst aus dem Kampflog (kein Chat-Ereignis, das das Addon sah). Neuer dritter Weg: das Addon hakt `AddMessage` der Chatfenster 1–10 (`hooksecurefunc`) und erkennt die fertige Zeile (Farbcodes und Zeitstempel eines Chat-Addons werden entfernt). Derselbe Kill über mehrere Wege zählt weiter einmal. Info-Reiter: „Zeilen-Haken“ und per Zeile erkannte Kills.
+- **Hinweis:** Mit „Nur Gegner mit Ruf oder Ehre zählen“ (Standard) zählen Gegner ohne Ruf/Ehre (z. B. Eichhörnchen, evtl. Quest-Gegner) bewusst nicht. **Nicht verifiziert im Client.**
+
 ## [0.4.7] – 2026-11-21 (sauberere Ränder, 54 Erfolge)
 
 ### Geändert

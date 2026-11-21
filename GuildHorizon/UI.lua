@@ -665,6 +665,7 @@ function UI.RefreshInfo()
     row.value:SetTextColor(c[1], c[2], c[3])
   end
   w.diagText:SetText("Kills gesehen " .. d.kills .. "  ·  gezählt " .. d.counted .. "  ·  Kill-Zeilen " .. d.killMsg
+                     .. "  ·  Zeilen-Haken " .. ((st.hooks and st.hooks.lines) or 0) .. " (" .. (d.viaLine or 0) .. " Kills)"
                      .. "\nChat-Ereignisse: " .. (#evText > 0 and table.concat(evText, ", ") or "noch keine")
                      .. "\nWürfe: " .. (ns.Rolls and (ns.Rolls.Items() and #ns.Rolls.Items() or 0) or 0) .. " Gegenstände, Zeilen "
                      .. ((ns.state.rolls and ns.state.rolls.diag.lines) or 0) .. ", Haken " .. ((ns.state.rolls and ns.state.rolls.diag.hooks) or 0)

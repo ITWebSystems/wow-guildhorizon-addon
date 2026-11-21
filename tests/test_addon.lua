@@ -925,5 +925,22 @@ do
   check(ns.state.rolls.diag.unmatched and #ns.state.rolls.diag.unmatched == 1, "nicht erkannte Zeile gemerkt")
 end
 
+
+-- Kill ueber die Chatfenster-Zeile (Kampflog-Reiter, kein Chat-Ereignis)
+do
+  local cf = { AddMessage = function() end }
+  local env, ns = fresh({ level = 30 })
+  env.ChatFrame1 = cf
+  H.login(env, ns)
+  local me = "Player-6949-004ED940"
+  env.GuildHorizonDB.settings.kills_need_reward = false
+  cf.AddMessage(cf, "|cffffff00[18:31:05] Euer Charakter besiegt Zenturio von Krol'dok.|r")
+  eq(env.GuildHorizonDB.progress[me].kills, 1, "Kill ueber AddMessage-Zeile (mit Farbcode/Zeitstempel)")
+  H.advance(env, 1)
+  cf.AddMessage(cf, "Euer Schlag trifft Oberanführer Mugg 146 Körperlicher.")
+  eq(env.GuildHorizonDB.progress[me].kills, 1, "Schadenszeile zaehlt nicht")
+  check(ns.state.hooks.lines == 1, "Haken auf ChatFrame1")
+end
+
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))
 os.exit(failures == 0 and 0 or 1)
