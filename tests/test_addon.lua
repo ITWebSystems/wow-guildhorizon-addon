@@ -653,7 +653,7 @@ do
   eq(list[1].cat, "community_s", "erst Gemeinsam > Gemeinschaft")
   eq(w.rows[1].icon.texture, "Interface\\Icons\\" .. list[1].icon, "Icon-Pfad")
   eq(w.rows[1].title:GetText(), list[1].title, "Titel der ersten Zeile")
-  check(w.pageText:GetText():find("Seite 1 / 11"), "Seitenanzeige: " .. tostring(w.pageText:GetText()))
+  check(w.pageText:GetText():find("Seite 1 / 13"), "Seitenanzeige: " .. tostring(w.pageText:GetText()))
   w.next:Click()
   eq(w.rows[1].title:GetText(), list[UI.ROWS_PER_PAGE + 1].title, "naechste Seite")
   w.pane.scripts.OnMouseWheel(w.pane, 1)
@@ -662,7 +662,7 @@ do
   eq(#w.tree, 1 + #ns.CATEGORIES + 9, "Baum: alle + 2 Haupt- + 9 Unterkategorien")
   UI.Select("shared")
   local shared = UI.Filtered("shared")
-  check(#shared == 21 and #UI.Filtered("personal") == 33, "Haupt-Kategorien: 21 gemeinsame, 33 persoenliche Erfolge")
+  check(#shared == 21 and #UI.Filtered("personal") == 43, "Haupt-Kategorien: 21 gemeinsame, 43 persoenliche Erfolge")
   eq(w.fameTitle:GetText(), "GEMEINSAM", "Titel Hauptkategorie (Ueberschrift in Grossbuchstaben)")
   UI.Select("economy")
   eq(w.fameTitle:GetText(), "PERSÖNLICH  ›  WIRTSCHAFT", "Titel Unterkategorie (Umlaute gross)")
@@ -670,7 +670,7 @@ do
   check(w.rows[5].frame:IsShown(), "volle Seite (5 Zeilen)")
   w.next:Click(); check(w.rows[1].frame:IsShown() and not w.rows[2].frame:IsShown(), "Seite 2: nur eine Zeile")
   UI.Select("professions")
-  check(w.empty:IsShown() and w.empty.text:GetText():find("Berufserfolge"), "leere Kategorie zeigt Hinweis")
+  eq(#UI.Filtered("professions"), 10, "Berufsfaehigkeit: 10 Erfolge"); check(not w.empty:IsShown(), "keine leere Kategorie mehr")
   UI.Select("classes")
   local cr
   for _ = 1, 2 do
@@ -812,7 +812,7 @@ do
   local seen = {}
   for _, a in ipairs(ns.ACHIEVEMENTS) do seen[a.tier] = true end
   check(seen.easy and seen.normal and seen.hard and seen.epic and seen.legendary, "alle fuenf Stufen im Katalog")
-  eq(#ns.ACHIEVEMENTS, 54, "54 Erfolge")
+  eq(#ns.ACHIEVEMENTS, 64, "64 Erfolge")
 end
 
 -- Farbschemata, Seitenleiste, Reflow (0.4.2)
@@ -940,6 +940,29 @@ do
   cf.AddMessage(cf, "Euer Schlag trifft Oberanführer Mugg 146 Körperlicher.")
   eq(env.GuildHorizonDB.progress[me].kills, 1, "Schadenszeile zaehlt nicht")
   check(ns.state.hooks.lines == 1, "Haken auf ChatFrame1")
+end
+
+
+-- Berufe
+do
+  local env, ns = fresh({ level = 30 })
+  local lines = { { "Kampffertigkeiten", true }, { "Schmiedekunst", false, true, 160 }, { "Bergbau", false, true, 80 },
+                  { "Kochkunst", false, true, 100 }, { "Waffenkunde", false, true, 200 } }
+  env.GetNumSkillLines = function() return #lines end
+  env.GetSkillLineInfo = function(i) local l = lines[i]; return l[1], l[2], l[3], l[4] end
+  H.login(env, ns)
+  H.advance(env, 7)
+  local me = "Player-6949-004ED940"
+  local r = env.GuildHorizonDB.progress[me]
+  eq(r.skills["Schmiedekunst"], 160, "Hauptberuf gelesen"); eq(r.skills["Kochkunst"], 100, "Nebenberuf gelesen")
+  eq(r.skills["Waffenkunde"], nil, "Waffenkunde ist kein Beruf")
+  local m = ns.Progress.Metrics()
+  eq(m.prof_max, 160, "hoechste Berufsstufe"); eq(m.prof_n, 2, "zwei Hauptberufe"); eq(m.prof_sec, 100, "Nebenberuf")
+  check(env.GuildHorizonDB.ach_local.prof_150 and env.GuildHorizonDB.ach_local.prof_two and env.GuildHorizonDB.ach_local.sec_75, "Berufs-Erfolge freigeschaltet")
+  check(not env.GuildHorizonDB.ach_local.prof_225, "225 noch nicht")
+  lines[2][4] = 300; H.advance(env, 6); H.fire(env, "SKILL_LINES_CHANGED")
+  eq(ns.Progress.Metrics().prof_masters, 1, "ein Meisterberuf"); check(env.GuildHorizonDB.ach_local.prof_300, "Meister freigeschaltet")
+  check(ns.state.lastError == nil, "keine Addon-Fehler")
 end
 
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))

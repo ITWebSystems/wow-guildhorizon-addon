@@ -121,3 +121,9 @@ In Phase 0 wurden diese Quellen **nicht** online abgerufen; Inhalte sind nicht G
 | Global-Strings `LOOT_ROLL_NEED/GREED/DISENCHANT/PASSED/ROLLED_*/WON/…` | Muster der Zeilen; Fallback deutsch/englisch | unverified |
 | `START_LOOT_ROLL`, `GetLootRollItemLink(rollID)` | rollID → Gegenstand | unverified |
 | `GroupLootFrame1–4` (`NeedButton`, `GreedButton`, `DisenchantButton`, `PassButton`, `IconFrame`, `.rollID`), `HookScript("OnEnter")`, `GameTooltip:AddLine` | Tooltip-Haken | unverified |
+
+## 0.4.9 – Berufe (unverified)
+| API / Ereignis | Zweck | Status |
+| --- | --- | --- |
+| `GetNumSkillLines()`, `GetSkillLineInfo(i)` (Name, Überschrift?, aufgeklappt?, Stufe) | Berufsstufen für die Berufs-Erfolge | unverified |
+| `SKILL_LINES_CHANGED` | Neu lesen bei Berufsfortschritt | unverified |

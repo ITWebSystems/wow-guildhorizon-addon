@@ -89,12 +89,52 @@ function P.Touch()
     r.gold_now = math.floor(money)
     if P.Eligible() and r.gold_now > (r.gold_max or 0) then r.gold_max = r.gold_now end
   end
+  P.ScanSkills()
   if P.Eligible() then
     r.days = r.days or {}
     local day = math.floor(ns.now() / 86400)
     if not r.days[day] and ns.count(r.days) < P.SET_MAX then r.days[day] = true end
     P.OnZone()
   end
+end
+
+-- Berufe: Namen (deutsch/englisch, kleingeschrieben) der Haupt- und Nebenberufe. Andere Sprachen werden nicht erkannt.
+P.PRIMARY = {}
+for _, n in ipairs({ "alchemie", "alchemy", "schmiedekunst", "blacksmithing", "verzauberkunst", "enchanting", "ingenieurskunst", "engineering",
+                     "kräuterkunde", "herbalism", "lederverarbeitung", "leatherworking", "bergbau", "mining", "kürschnerei", "skinning",
+                     "schneiderei", "tailoring", "juwelenschleifen", "jewelcrafting", "inschriftenkunde", "inscription" }) do P.PRIMARY[n] = true end
+P.SECONDARY = {}
+for _, n in ipairs({ "angeln", "fishing", "kochkunst", "cooking", "erste hilfe", "first aid", "archäologie", "archaeology" }) do P.SECONDARY[n] = true end
+
+-- Berufsstufen des aktuellen Charakters lesen (GetNumSkillLines/GetSkillLineInfo, UNVERIFIED im Forever-Client). Zugeklappte
+-- Fertigkeits-Ueberschriften koennen Eintraege verbergen; das Fenster wird dafuer nicht veraendert.
+function P.ScanSkills()
+  if not ns.Active() then return end
+  local r = P.Rec()
+  if not r then return end
+  local okn, n = ns.call("GetNumSkillLines")
+  if not okn or type(n) ~= "number" then return end
+  local found, changed = {}, false
+  for i = 1, math.min(n, 80) do
+    local ok, name, header, _, rank = ns.call("GetSkillLineInfo", i)
+    if ok and type(name) == "string" and not header and type(rank) == "number" then
+      local low = string.lower(name)
+      if P.PRIMARY[low] or P.SECONDARY[low] then found[ns.trunc(name, 40)] = math.floor(rank) end
+    end
+  end
+  r.skills = type(r.skills) == "table" and r.skills or {}
+  for name, rank in pairs(found) do
+    if (r.skills[name] or 0) < rank then r.skills[name] = rank; changed = true end   -- nur Zunahmen (Verlernen aendert nichts)
+  end
+  if changed then P.Evaluate() end
+end
+
+function P.OnSkills()
+  local st = S()
+  local now = ns.clock()
+  if st.lastSkillScan and now - st.lastSkillScan < 5 then return end
+  st.lastSkillScan = now
+  P.ScanSkills()
 end
 
 -- Besuchte Zonen (Namen, je Charakter, begrenzt)
@@ -116,8 +156,8 @@ end
 -- ---------------------------------------------------------------- Metriken ueber alle Charaktere dieses Accounts
 function P.Metrics()
   local m = { kills = 0, gold_earned = 0, gold_max = 0, bank_deposit = 0, invites = 0, classes = 0, class_set = {}, guild_size = 0,
-              max_level = 0, days_active = 0, zones = 0, honor = 0 }
-  local daySet, zoneSet = {}, {}
+              max_level = 0, days_active = 0, zones = 0, honor = 0, prof_max = 0, prof_sec = 0, prof_n = 0, prof_masters = 0 }
+  local daySet, zoneSet, masterSet = {}, {}, {}
   local d = GuildHorizonDB
   if type(d) == "table" and type(d.guild_size) == "number" then m.guild_size = d.guild_size end
   if type(d) == "table" and type(d.progress) == "table" then
@@ -132,11 +172,26 @@ function P.Metrics()
         for d in pairs(r.days or {}) do daySet[d] = true end
         for z in pairs(r.zones or {}) do zoneSet[z] = true end
         if (r.gold_max or 0) > m.gold_max then m.gold_max = r.gold_max end
+        if type(r.skills) == "table" then
+          local n = 0
+          for name, rank in pairs(r.skills) do
+            if type(rank) == "number" then
+              local low = string.lower(tostring(name))
+              if P.PRIMARY[low] then
+                if rank >= 1 then n = n + 1 end
+                if rank > m.prof_max then m.prof_max = rank end
+                if rank >= 300 then masterSet[low] = true end
+              elseif P.SECONDARY[low] and rank > m.prof_sec then m.prof_sec = rank end
+            end
+          end
+          if n > m.prof_n then m.prof_n = n end
+        end
         if r.class and (r.level or 0) >= ns.CLASS_LEVEL_GOAL then m.class_set[r.class] = true end
       end
     end
   end
   m.classes = ns.count(m.class_set)
+  m.prof_masters = ns.count(masterSet)
   m.days_active, m.zones = ns.count(daySet), ns.count(zoneSet)
   return m
 end

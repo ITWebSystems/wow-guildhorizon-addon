@@ -1,7 +1,7 @@
 -- Katalog des Gildenruhms (Erfolge). Die Punkte sind PROVISORISCH (Excel-Liste folgt). Massgeblich ist spaeter der
 -- Server; hier wird nur lokal angezeigt, wie weit dieser Account ist. Neue Erfolge: einfach hier ergaenzen.
 -- Metriken (siehe Progress.lua): kills, gold_earned, gold_max, bank_deposit (Kupfer bei Gold), invites, guild_size, classes,
--- max_level, days_active, zones, honor.
+-- max_level, days_active, zones, honor, prof_max, prof_sec, prof_n, prof_masters (Berufe: GetSkillLineInfo, unverified).
 -- Icons: Spiel-Icons per Pfad (Interface\Icons\<Name>), Namen aus thewowdb.com/icons. UNVERIFIED im Forever-Client.
 local _, ns = ...
 
@@ -27,7 +27,7 @@ ns.CATEGORIES = {
     { id = "community_p", name = "Gemeinschaft" },
     { id = "classes",     name = "Stufen & Klassen" },
     { id = "economy",     name = "Wirtschaft" },
-    { id = "professions", name = "Berufsfähigkeit", soon = "Berufserfolge kommen nach und nach dazu." },
+    { id = "professions", name = "Berufsfähigkeit" },
     { id = "pvp",         name = "PvP" },
     { id = "adventure",   name = "Abenteuer" },
   } },
@@ -148,6 +148,27 @@ ns.ACHIEVEMENTS = {
     title = "Schlachtenlenker", desc = "Erringe 1000 ehrenhafte Siege.", icon = "INV_Misc_Token_ArgentDawn" },
   { id = "honor_5000", cat = "pvp", tier = "legendary", points = 100, metric = "honor", goal = 5000,
     title = "Geißel der Gegner", desc = "Erringe 5000 ehrenhafte Siege.", icon = "INV_Misc_Head_Dragon_01" },
+  -- Persoenlich > Berufsfaehigkeit (Hauptberufe: prof_max/prof_n/prof_masters, Nebenberufe: prof_sec)
+  { id = "prof_first", cat = "professions", tier = "easy", points = 5, metric = "prof_n", goal = 1,
+    title = "Erster Beruf", desc = "Lerne einen Hauptberuf.", icon = "INV_Misc_Note_01" },
+  { id = "prof_two", cat = "professions", tier = "normal", points = 10, metric = "prof_n", goal = 2,
+    title = "Zwei Berufe", desc = "Beherrsche zwei Hauptberufe mit einem Charakter.", icon = "INV_Hammer_20" },
+  { id = "prof_75", cat = "professions", tier = "easy", points = 5, metric = "prof_max", goal = 75,
+    title = "Lehrling", desc = "Erreiche 75 in einem Hauptberuf.", icon = "INV_Misc_Gear_01" },
+  { id = "prof_150", cat = "professions", tier = "normal", points = 10, metric = "prof_max", goal = 150,
+    title = "Geselle", desc = "Erreiche 150 in einem Hauptberuf.", icon = "INV_Misc_Gear_02" },
+  { id = "prof_225", cat = "professions", tier = "hard", points = 25, metric = "prof_max", goal = 225,
+    title = "Experte", desc = "Erreiche 225 in einem Hauptberuf.", icon = "INV_Misc_Gear_03" },
+  { id = "prof_300", cat = "professions", tier = "epic", points = 50, metric = "prof_max", goal = 300,
+    title = "Meister seines Fachs", desc = "Erreiche 300 in einem Hauptberuf.", icon = "INV_Misc_Gear_08" },
+  { id = "prof_masters", cat = "professions", tier = "legendary", points = 100, metric = "prof_masters", goal = 2,
+    title = "Doppelmeister", desc = "Meistere (300) zwei verschiedene Hauptberufe – auch mit verschiedenen Charakteren.", icon = "INV_Misc_Book_09" },
+  { id = "sec_75", cat = "professions", tier = "easy", points = 5, metric = "prof_sec", goal = 75,
+    title = "Hobby", desc = "Erreiche 75 in Angeln, Kochkunst oder Erster Hilfe.", icon = "INV_Misc_Fish_02" },
+  { id = "sec_150", cat = "professions", tier = "normal", points = 10, metric = "prof_sec", goal = 150,
+    title = "Leidenschaft", desc = "Erreiche 150 in einem Nebenberuf.", icon = "INV_Misc_Fish_05" },
+  { id = "sec_300", cat = "professions", tier = "hard", points = 25, metric = "prof_sec", goal = 300,
+    title = "Alleskönner", desc = "Erreiche 300 in einem Nebenberuf.", icon = "INV_Misc_Fish_08" },
   -- Persoenlich > Abenteuer (besuchte Zonen)
   { id = "explorer_5",   cat = "adventure",   tier = "easy",   points = 5,  metric = "zones", goal = 5,
     title = "Entdecker", desc = "Besuche 5 verschiedene Zonen.", icon = "INV_Misc_Map_01" },

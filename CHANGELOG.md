@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.9] – 2026-11-21 (Berufs-Erfolge)
+
+### Hinzugefügt
+- Kategorie **Persönlich › Berufsfähigkeit** ist nicht mehr leer: 10 neue Erfolge (insgesamt 64): Erster Beruf, Zwei Berufe, Lehrling/Geselle/Experte/Meister (75/150/225/300 in einem Hauptberuf), Doppelmeister (zwei Hauptberufe auf 300, auch mit verschiedenen Charakteren), Hobby/Leidenschaft/Alleskönner (Nebenberuf 75/150/300). Punkte provisorisch.
+- Das Addon liest die Berufsstufen per `GetNumSkillLines`/`GetSkillLineInfo` (beim Einloggen, bei Snapshots und bei `SKILL_LINES_CHANGED`, gedrosselt, nur Zunahmen). Erkannt werden deutsche und englische Berufsnamen; Daten je Charakter in `GuildHorizonDB.progress[...].skills` (nicht im Snapshot).
+- Hinweis: „Berufsquests“ gibt es als Zähler noch nicht (kein Quest-Zähler); hier zählen Berufsstufen. **Nicht verifiziert im Client** (API, Ereignis, Namen; zugeklappte Fertigkeits-Überschriften könnten Einträge verbergen).
+
 ## [0.4.8] – 2026-11-21 (Kills aus dem Kampflog-Reiter)
 
 Auslöser: Screenshot – „Euer Charakter besiegt Zenturio von Krol'dok.“ steht im **Kampflog-Reiter**, der Zähler stieg nicht.

@@ -13,7 +13,7 @@ ns.ROSTER_EVENT_MIN = 60      -- s: ungefragte GUILD_ROSTER_UPDATE-Events hoechs
 ns.SCAN_FALLBACK = 8          -- s: nach /gh scan notfalls ohne Event auslesen
 
 local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "GUILD_ROSTER_UPDATE",
-                 "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_GUILD_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_MONEY" }
+                 "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_GUILD_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_MONEY", "SKILL_LINES_CHANGED" }
 local COMBAT_EVENT = "COMBAT_LOG_EVENT_UNFILTERED"   -- hochfrequent: nur registriert, solange das Addon aktiv ist
 local REWARD_EVENTS = { "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_COMBAT_HONOR_GAIN" }   -- Ruf-/Ehre-Meldungen (Kills zaehlen nur damit)
 local ACTIVE_EVENTS = { COMBAT_EVENT, REWARD_EVENTS[1], REWARD_EVENTS[2], "START_LOOT_ROLL" }
@@ -207,6 +207,8 @@ local function handleEvent(event, arg1, ...)
     ns.RefreshActive()
   elseif event == "PLAYER_LEVEL_UP" then
     if ns.Progress then ns.Progress.OnLevel(arg1) end
+  elseif event == "SKILL_LINES_CHANGED" then
+    if ns.Progress and S.active then ns.Progress.OnSkills() end
   elseif event == "PLAYER_MONEY" then
     if ns.Progress then ns.Progress.OnMoney() end
   elseif event == COMBAT_EVENT then
