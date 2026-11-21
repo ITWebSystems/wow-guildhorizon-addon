@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.5] – 2026-11-21 (Würfel-Übersicht: echter Wortlaut)
+
+### Behoben
+- Die Würfel-Zeilen wurden nicht erkannt: der Forever-Client schreibt „X hat für [Item] Gier **ausgewählt**“, „Ihr habt „Gier“ ausgewählt für: [Item]“, „Wurf für eigenen Bedarf: 57 für [Item] von X“, „Gewonnen von X: [Item]“ bzw. „X bekommt Beute: [Item].“ (Chat-Screenshot). Diese Muster sind jetzt eingebaut (Präfix „[Beute]:“ und Spieler-Links werden entfernt, Item-Namen ohne Link werden akzeptiert).
+- `/gh wuerfel` listet nicht erkannte Beute-/Würfel-Zeilen (zur Fehlersuche). „Gepasst“-Zeilen sind geraten und nicht verifiziert.
+
 ## [0.4.4] – 2026-11-21 (Würfel-Übersicht Bedarf/Gier)
 
 Wunsch: beim Bedarf/Gier-Würfeln auf einen Blick sehen, wer was gewählt hat – per Maus-Hover.

@@ -901,5 +901,25 @@ do
   check(ns.state.lastError == nil, "keine Addon-Fehler")
 end
 
+
+-- Wuerfel: echter Wortlaut aus dem Client
+do
+  local env, ns = fresh({ level = 30 })
+  H.login(env, ns)
+  local it = "[Whitemanes Zylinder]"
+  local function chat(t) H.fire(env, "CHAT_MSG_LOOT", t) end
+  chat("Elin Rèn hat für " .. it .. " Bedarf ausgewählt")
+  chat("Oryon Sniper hat für " .. it .. " Gier ausgewählt")
+  chat("Ihr habt \"Gier\" ausgewählt für: " .. it)
+  chat("Wurf für eigenen Bedarf: 57 für " .. it .. " von Elin Rèn")
+  chat("[Beute]: Gewonnen von Elin Rèn: " .. it)
+  local l = ns.Rolls.Lines(it)
+  check(l[1] and l[1]:find("Bedarf %(1%)") and l[1]:find("Elin Rèn %(57%)"), "Bedarf mit Wurf: " .. tostring(l[1]))
+  check(l[2] and l[2]:find("Gier %(2%)") and l[2]:find("Oryon Sniper") and l[2]:find("Glorius"), "Gier inkl. eigener Wahl: " .. tostring(l[2]))
+  check(l[3] and l[3]:find("Gewonnen") and l[3]:find("Elin"), "Gewinner")
+  chat("Irgendwas mit Beute das keiner kennt")
+  check(ns.state.rolls.diag.unmatched and #ns.state.rolls.diag.unmatched == 1, "nicht erkannte Zeile gemerkt")
+end
+
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))
 os.exit(failures == 0 and 0 or 1)

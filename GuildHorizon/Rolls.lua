@@ -83,7 +83,37 @@ function R.Patterns()
   return list
 end
 
-local function isItem(s) return type(s) == "string" and (string.find(s, "|H", 1, true) ~= nil or string.find(s, "^|c") ~= nil) end
+local function isItem(s)
+  return type(s) == "string" and (string.find(s, "|H", 1, true) ~= nil or string.find(s, "^|c") ~= nil or string.find(s, "^%[.*%]$") ~= nil)
+end
+
+-- Wortlaut aus dem echten Client (Chat-Screenshot 2026-11-21): "X hat für [Item] Gier ausgewählt", 'Ihr habt "Gier" ausgewählt für: [Item]',
+-- "Wurf für eigenen Bedarf: 57 für [Item] von X", "Gewonnen von X: [Item]", "X bekommt Beute: [Item]."
+local function kindOf(word)
+  word = string.lower(tostring(word or ""))
+  if string.find(word, "bedarf", 1, true) then return "need" end
+  if string.find(word, "gier", 1, true) then return "greed" end
+  if string.find(word, "entzaub", 1, true) then return "disenchant" end
+  if string.find(word, "pass", 1, true) then return "pass" end
+  return nil
+end
+local function stripDot(x) return (string.gsub(x, "%.$", "")) end
+local EXTRA = {
+  { "^(.-) hat für (.+) (%a+) ausgewählt%.?$", function(a, b, c) return { player = a, item = b, kind = kindOf(c) } end },
+  { "^Ihr habt \"(.-)\" ausgewählt für: (.+)$", function(a, b) return { self = true, item = stripDot(b), kind = kindOf(a) } end },
+  { "^Wurf für (.-): (%d+) für (.+) von (.+)$", function(a, b, c, d) return { kind = kindOf(a), roll = tonumber(b), item = c, player = d } end },
+  { "^Gewonnen von (.-): (.+)$", function(a, b) return { won = true, player = a, item = stripDot(b) } end },
+  { "^(.-) bekommt Beute: (.+)$", function(a, b) return { won = true, player = a, item = stripDot(b) } end },
+  { "^(.-) hat für (.+) gepasst%.?$", function(a, b) return { player = a, item = b, kind = "pass" } end },
+  { "^(.-) hat bei (.+) gepasst%.?$", function(a, b) return { player = a, item = b, kind = "pass" } end },
+  { "^Alle haben auf (.+) gepasst%.?$", function(a) return { item = a, allpassed = true } end },
+}
+
+local function normalize(text)
+  text = string.gsub(text, "^%[Beute%]:%s*", "")
+  text = string.gsub(text, "|Hplayer:[^|]*|h%[?([^|%]]*)%]?|h", "%1")
+  return text
+end
 
 local function myName()
   local ok, n = ns.call("UnitName", "player")
@@ -93,6 +123,7 @@ end
 -- Zeile -> { kind, player, item, roll, won, allpassed } oder nil
 function R.Parse(text)
   if type(text) ~= "string" or text == "" then return nil end
+  text = normalize(text)
   for _, p in ipairs(R.Patterns()) do
     local caps = { string.match(text, p.pat) }
     if caps[1] ~= nil then
@@ -112,6 +143,16 @@ function R.Parse(text)
       end
       if p.self then player = player or myName() end
       if item then return { kind = p.kind, player = player, item = item, roll = roll, won = p.won, allpassed = p.allpassed, self = p.self } end
+    end
+  end
+  for _, e in ipairs(EXTRA) do
+    local caps = { string.match(text, e[1]) }
+    if caps[1] ~= nil then
+      local r = e[2]((unpack or table.unpack)(caps))
+      if r and r.item and (r.kind or r.won or r.allpassed) then
+        if r.self then r.player = myName() end
+        return r
+      end
     end
   end
   return nil
@@ -163,8 +204,15 @@ end
 
 function R.Feed(text, event)
   local r = R.Parse(text)
-  if not r then return false end
   local d = store().diag
+  if not r then
+    if type(text) == "string" and (string.find(text, "Beute", 1, true) or string.find(text, "Bedarf", 1, true) or string.find(text, "Gier", 1, true) or string.find(text, "Wurf", 1, true)) then
+      d.unmatched = d.unmatched or {}
+      d.unmatched[#d.unmatched + 1] = string.sub(text, 1, 160)
+      while #d.unmatched > 5 do table.remove(d.unmatched, 1) end
+    end
+    return false
+  end
   d.lines = d.lines + 1
   d.event = event or d.event
   local it = entry(r.item)
@@ -277,6 +325,11 @@ end
 
 -- /gh wuerfel: letzte Wuerfe im Chat
 function R.Print()
+  local d = store().diag
+  if d.unmatched then
+    ns.say("Nicht erkannte Zeilen (bitte melden):")
+    for _, l in ipairs(d.unmatched) do ns.say("  " .. l) end
+  end
   local items = R.Items()
   if #items == 0 then return ns.say("Noch keine Würfe gesehen (Bedarf/Gier-Zeilen kommen über den Chat).") end
   for i = #items, 1, -1 do
