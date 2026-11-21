@@ -653,7 +653,7 @@ do
   eq(list[1].cat, "community_s", "erst Gemeinsam > Gemeinschaft")
   eq(w.rows[1].icon.texture, "Interface\\Icons\\" .. list[1].icon, "Icon-Pfad")
   eq(w.rows[1].title:GetText(), list[1].title, "Titel der ersten Zeile")
-  check(w.pageText:GetText():find("Seite 1 / 6"), "Seitenanzeige: " .. tostring(w.pageText:GetText()))
+  check(w.pageText:GetText():find("Seite 1 / 11"), "Seitenanzeige: " .. tostring(w.pageText:GetText()))
   w.next:Click()
   eq(w.rows[1].title:GetText(), list[UI.ROWS_PER_PAGE + 1].title, "naechste Seite")
   w.pane.scripts.OnMouseWheel(w.pane, 1)
@@ -662,17 +662,21 @@ do
   eq(#w.tree, 1 + #ns.CATEGORIES + 9, "Baum: alle + 2 Haupt- + 9 Unterkategorien")
   UI.Select("shared")
   local shared = UI.Filtered("shared")
-  check(#shared == 12 and #UI.Filtered("personal") == 15, "Haupt-Kategorien: 12 gemeinsame, 15 persoenliche Erfolge")
+  check(#shared == 21 and #UI.Filtered("personal") == 33, "Haupt-Kategorien: 21 gemeinsame, 33 persoenliche Erfolge")
   eq(w.fameTitle:GetText(), "GEMEINSAM", "Titel Hauptkategorie (Ueberschrift in Grossbuchstaben)")
   UI.Select("economy")
   eq(w.fameTitle:GetText(), "PERSÖNLICH  ›  WIRTSCHAFT", "Titel Unterkategorie (Umlaute gross)")
-  eq(#UI.Filtered("economy"), 4, "Wirtschaft: 4 Erfolge")
-  check(not w.rows[5].frame:IsShown() and w.rows[4].frame:IsShown(), "nur 4 Zeilen sichtbar")
+  eq(#UI.Filtered("economy"), 6, "Wirtschaft: 6 Erfolge")
+  check(w.rows[5].frame:IsShown(), "volle Seite (5 Zeilen)")
+  w.next:Click(); check(w.rows[1].frame:IsShown() and not w.rows[2].frame:IsShown(), "Seite 2: nur eine Zeile")
   UI.Select("professions")
   check(w.empty:IsShown() and w.empty.text:GetText():find("Berufserfolge"), "leere Kategorie zeigt Hinweis")
   UI.Select("classes")
   local cr
-  for i = 1, UI.ROWS_PER_PAGE do if w.rows[i].frame:IsShown() and w.rows[i].title:GetText() == "Meister aller Klassen" then cr = w.rows[i] end end
+  for _ = 1, 2 do
+    for i = 1, UI.ROWS_PER_PAGE do if w.rows[i].frame:IsShown() and w.rows[i].title:GetText() == "Meister aller Klassen" then cr = w.rows[i] end end
+    if not cr then w.next:Click() end
+  end
   check(cr ~= nil and cr.strip:IsShown(), "Klassen-Streifen sichtbar")
   UI.Select(nil)
   -- Einstellungen
@@ -808,7 +812,7 @@ do
   local seen = {}
   for _, a in ipairs(ns.ACHIEVEMENTS) do seen[a.tier] = true end
   check(seen.easy and seen.normal and seen.hard and seen.epic and seen.legendary, "alle fuenf Stufen im Katalog")
-  eq(#ns.ACHIEVEMENTS, 27, "27 Erfolge")
+  eq(#ns.ACHIEVEMENTS, 54, "54 Erfolge")
 end
 
 -- Farbschemata, Seitenleiste, Reflow (0.4.2)

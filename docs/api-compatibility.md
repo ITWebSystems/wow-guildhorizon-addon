@@ -94,7 +94,7 @@ Jeder Punkt ist per `pcall`/Existenzprüfung abgesichert; fehlt eine API, zählt
 | Gilde erkennen | `IsInGuild()`, Event `PLAYER_GUILD_UPDATE`, Prüfung alle 5 s | **ja** (`IsInGuild`) / Event **nein** | Addon ruht |
 | Schrift | `Media\font.ttf`, `font_medium.ttf` (Noto Sans, OFL); `SetFont` muss Erfolg melden, sonst `Fonts\ARIALN.TTF`, sonst Vorlage | **nein** | Rückfallkette; Info-Reiter nennt die genutzte Schrift |
 | Glow-Kante | `Media\\glow.tga` (128×8, 32 Bit) mit `SetVertexColor` | **nein** | keine Leuchtlinie |
-| Abgerundete Flächen | `Media\round.tga` (64×64, 32 Bit) als 9-Teile-Textur mit `SetTexCoord`/`SetVertexColor` | **nein** | eckige/fehlende Flächen |
+| Abgerundete Flächen | `Media\r2–r15.tga` (64×64, 32 Bit, je Radius) als 9-Teile-Textur mit `SetTexCoord`/`SetVertexColor` | **nein** | eckige/fehlende Flächen |
 | Klassen-Symbole | Textur `Interface\WorldStateFrame\ICONS-CLASSES` (4×4-Raster) | **nein** | falsche/fehlende Symbole |
 | Erfolgs-Symbole | `Interface\Icons\<Name>` (Namen aus thewowdb.com/icons) | **ja** (im Screenshot sichtbar) | Ersatz `INV_Misc_QuestionMark` |
 | Addon-Nachrichten (für Etappe 2) | `C_ChatInfo.SendAddonMessage`, `RegisterAddonMessagePrefix`, … | **teilweise**: `SendAddonMessage` und `RegisterAddonMessagePrefix` (global) fehlen laut Probe; `C_ChatInfo.*` ungeprüft (nur Existenzprüfung, wird noch nicht benutzt) | Sync nicht möglich |

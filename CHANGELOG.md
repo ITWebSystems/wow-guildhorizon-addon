@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.7] – 2026-11-21 (sauberere Ränder, 54 Erfolge)
+
+### Geändert
+- **Ränder/Rundungen:** statt einer Textur (Ecke 24 px, dabei 3:1+ verkleinert, ohne Mipmaps ungleichmäßig) gibt es jetzt je Radius 2–15 eine eigene Textur `Media/r<R>.tga` (2 Texel je Einheit, 2:1-Verkleinerung); erzeugt mit `tools/make_round.py`. `round.tga` entfällt. Radien werden auf ganze Einheiten gerundet. **Im Client nicht bestätigt** – bei nicht ganzzahligem Interface-Maßstab bleibt ein 1-Einheiten-Rand physikalisch ungleich dick.
+### Hinzugefügt
+- **27 weitere Test-Erfolge (jetzt 54)** auf den vorhandenen Zählern, u. a. Gildengröße 30/75/100, Bank 10/5000 Gold, Gegner 500/5000/50.000, Aufnahmen 1/15, Spieltage 7/30/100, Level 10/30/50, 3/6 Klassen (Lv 25), Besitz 20.000/50.000 Gold, Ehrensiege 10/250/1000/5000, Zonen 30/50. Punkte weiter provisorisch.
+
 ## [0.4.6] – 2026-11-21 (Kategorie-Beschriftungen)
 
 ### Behoben

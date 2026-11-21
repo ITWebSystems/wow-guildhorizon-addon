@@ -88,7 +88,7 @@ for layer in ("BACKGROUND", "BORDER", "ARTWORK", "OVERLAY"):
             if layer == "HIGHLIGHT" or (c[3] < 0.2 and c[0] > 0.9):
                 continue
             d.rectangle([x, y, x + ww, y + hh], fill=tuple(int(v * 255) for v in c[:3]))
-        elif w["tex"] and "round" in w["tex"] and w["vtx"]:
+        elif w["tex"] and ("round" in w["tex"] or "\\r" in w["tex"]) and w["vtx"]:
             c = w["vtx"]
             d.rectangle([x, y, x + ww, y + hh], fill=tuple(int(v * 255) for v in c[:3]))
         elif w["tex"] and "Icons" in w["tex"]:

@@ -1,7 +1,7 @@
 -- Ingame-Oberflaeche (Lua 5.1). Layout nach Vorbild "Forever Guide": Seitenleiste mit Symbolen | Inhalt, im Gildenruhm
 -- zusaetzlich ein Kategorie-Baum. Stil der Website (Stonefield Crusade): warmes Schwarz, Rot, Cinzel-Ueberschriften,
 -- Barlow-Text, rote Glow-Kante unten an Karten. Farbschemata (Theme.lua) sind in den Einstellungen waehlbar.
--- Technik: abgerundete Flaechen aus Media/round.tga (9 Teile, per Vertexfarbe eingefaerbt), Farben nur ueber Rollen
+-- Technik: abgerundete Flaechen aus Media/r2-r15.tga (tools/make_round.py) (9 Teile, per Vertexfarbe eingefaerbt), Farben nur ueber Rollen
 -- (C[rolle]) und eine Registry, damit ein Schemawechsel alles neu einfaerbt. BEWUSST ohne Blizzard-Vorlagen
 -- (Template-Namen im Forever-Client unverified); lazy erzeugt und pcall-geschuetzt.
 local _, ns = ...
@@ -116,14 +116,17 @@ local function rect(parent, layer, c, alpha)
 end
 
 -- Abgerundete Flaeche aus 9 Texturen (Ecken fest, Kanten/Mitte gedehnt). Radius <= halbe kleinste Seite.
-local TC = 0.375   -- Eckanteil in round.tga (24 von 64 px)
+-- Je Radius eine eigene Textur Media/r<R>.tga (64x64, Eckanteil 2R Texel = 2 Texel je Einheit): saubere 2:1-Verkleinerung.
 local function nine(frame, layer, c, R, inset)
   local o = { parts = {} }
   local i = inset or 0
-  local c0, c1 = TC, 1 - TC
+  R = math.max(2, math.min(15, math.floor(R + 0.0001)))
+  local tex = media("r" .. R)
+  local c0 = 2 * R / 64
+  local c1 = 1 - c0
   local function piece(tc, w, h, p1, x1, y1, p2, x2, y2)
     local t = frame:CreateTexture(nil, layer)
-    t:SetTexture(media("round"))
+    t:SetTexture(tex)
     t:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
     if w then t:SetWidth(w) end
     if h then t:SetHeight(h) end
