@@ -1102,5 +1102,31 @@ do
   check(ns.state.lastError == nil, "keine Addon-Fehler")
 end
 
+-- Erfahrungs-Zeile: Gegnername nicht noetig, XP-Summe, Chat-Meldung optional
+do
+  local env, ns = fresh()
+  H.login(env, ns)
+  local r = (function() for _, v in pairs(env.GuildHorizonDB.progress) do return v end end)()
+  local k0 = r.kills or 0
+  env.GuildHorizonDB.settings.kills_need_reward = true
+  H.advance(env, 2)
+  H.fire(env, "CHAT_MSG_COMBAT_XP_GAIN", "Ihr erhaltet 120 Erfahrung (+24 Ruhebonus).")
+  eq(r.kills, k0 + 1, "XP-Zeile ohne Gegnername zaehlt als Kill"); eq(r.xp, 120, "XP-Summe")
+  H.advance(env, 2)
+  H.fire(env, "CHAT_MSG_COMBAT_XP_GAIN", "Wolf stirbt, Ihr erhaltet 80 Erfahrung.")
+  eq(r.kills, k0 + 2, "benannte XP-Zeile zaehlt"); eq(r.xp, 200, "XP-Summe addiert")
+  H.advance(env, 2)
+  H.fire(env, "CHAT_MSG_COMBAT_XP_GAIN", "Desolace entdeckt: 250 Erfahrung gewonnen.")
+  eq(r.kills, k0 + 2, "Entdeckungs-XP zaehlt nicht als Kill"); eq(r.xp, 200, "Entdeckungs-XP nicht in der Summe")
+  eq(env.GuildHorizonDB.settings.kill_chat, false, "Chat-Meldung standardmaessig aus")
+  env.printed = {}
+  H.advance(env, 2); H.fire(env, "CHAT_MSG_COMBAT_XP_GAIN", "Bär stirbt, Ihr erhaltet 50 Erfahrung.")
+  check(not all_print(env):find("Gegner:"), "ohne Schalter keine Chat-Meldung")
+  env.GuildHorizonDB.settings.kill_chat = true
+  H.advance(env, 2); H.fire(env, "CHAT_MSG_COMBAT_XP_GAIN", "Bär stirbt, Ihr erhaltet 50 Erfahrung.")
+  check(all_print(env):find("Gegner: " .. r.kills), "mit Schalter eine Chat-Meldung")
+  check(ns.state.lastError == nil, "keine Addon-Fehler")
+end
+
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))
 os.exit(failures == 0 and 0 or 1)

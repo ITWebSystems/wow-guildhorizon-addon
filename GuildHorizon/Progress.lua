@@ -179,7 +179,7 @@ end
 
 -- ---------------------------------------------------------------- Metriken ueber alle Charaktere dieses Accounts
 function P.Metrics()
-  local m = { kills = 0, gold_earned = 0, gold_max = 0, bank_deposit = 0, invites = 0, classes = 0, class_set = {}, guild_size = 0,
+  local m = { xp = 0, kills = 0, gold_earned = 0, gold_max = 0, bank_deposit = 0, invites = 0, classes = 0, class_set = {}, guild_size = 0,
               max_level = 0, days_active = 0, zones = 0, honor = 0, prof_max = 0, prof_sec = 0, prof_n = 0, prof_masters = 0, class_lv = {}, classes_45 = 0, classes_60 = 0 }
   local daySet, zoneSet, masterSet = {}, {}, {}
   local d = GuildHorizonDB
@@ -188,6 +188,7 @@ function P.Metrics()
     for _, r in pairs(d.progress) do
       if type(r) == "table" then
         m.kills = m.kills + (r.kills or 0)
+        m.xp = m.xp + (r.xp or 0)
         m.gold_earned = m.gold_earned + (r.gold_earned or 0)
         m.bank_deposit = m.bank_deposit + (r.bank_deposit or 0)
         m.invites = m.invites + (r.invites or 0)
@@ -379,14 +380,31 @@ function P.XpName(text)
   return nil
 end
 
+-- Zeilen mit Erfahrung, die KEIN Gegner-Kill sind (Entdeckung, Quest): zaehlen nicht
+P.XP_NONKILL = { "entdeckt", "discovered", "Quest", "Aufgabe", "abgeschlossen", "completed" }
+
+-- Erfahrungs-Zeile (CHAT_MSG_COMBAT_XP_GAIN bzw. dieselbe Zeile im Chatfenster). Genuegt "<Zahl> Erfahrung": der Gegnername
+-- wird nur zur Doppelerkennung genutzt, nicht mehr vorausgesetzt (Wortlaut-Varianten, Gruppen-/Ruhebonus).
 function P.XpLine(text)
-  local name = P.XpName(text)
-  if not name then return false end
+  if type(text) ~= "string" then return false end
+  local clean_text = clean(text)
+  local xp = string.match(clean_text, "(%d+)%s+[Ee]rfahrung") or string.match(clean_text, "(%d+)%s+[Ee]xperience")
+  if not xp then return false end
+  for _, w in ipairs(P.XP_NONKILL) do
+    if string.find(clean_text, w, 1, true) then return false end
+  end
   local st = S()
   local now = ns.clock()
-  if st.lastXp and st.lastXp.name == name and now - st.lastXp.at < 1 then return true end   -- dieselbe Zeile ueber zwei Wege
-  st.lastXp = { name = name, at = now }
+  -- dieselbe Zeile ueber zwei Wege (Ereignis + Chatfenster) im selben Augenblick
+  if st.lastXp and st.lastXp.text == clean_text and now - st.lastXp.at < 0.25 then return true end
+  st.lastXp = { text = clean_text, at = now }
+  local name = P.XpName(clean_text)
   st.diag.xp = (st.diag.xp or 0) + 1
+  if not name then st.diag.xpUnnamed = (st.diag.xpUnnamed or 0) + 1 end
+  if P.Eligible() then
+    local r = P.Rec()
+    if r then r.xp = (r.xp or 0) + (tonumber(xp) or 0) end   -- Erfahrung aus Gegnern, je Charakter
+  end
   P.KillSeen("xp", name)
   P.OnReward("xp")
   return true
@@ -405,6 +423,10 @@ function P.CountKill()
   r.kills = (r.kills or 0) + 1
   st.diag.counted = st.diag.counted + 1
   P.Evaluate()
+  local set = GuildHorizonDB and GuildHorizonDB.settings
+  if set and set.kill_chat == true then
+    ns.say("Gegner: " .. r.kills .. "  ·  Erfahrung: " .. (r.xp or 0))
+  end
 end
 
 -- Ein eigener Kill wurde erkannt (aus dem Kampflog oder aus einer Chat-Zeile).

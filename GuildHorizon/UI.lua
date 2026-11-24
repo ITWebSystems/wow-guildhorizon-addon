@@ -1266,6 +1266,7 @@ local function buildSettings(p, w)
     b:SetScript("OnLeave", function() UI.RefreshSwatches() end)
     w.swatches[i] = { id = e.id, name = e.name, btn = b }
   end
+  option(c1, -410, "Chat-Meldung bei Gegnern", "kill_chat", false, "Eine Zeile pro gezähltem Gegner (Anzahl und Erfahrung). Standard: aus.")
   w.btnReset = UI.Button(c1, "Fensterposition zurücksetzen", 250, 32, false, function() UI.ResetPosition() end)
   w.btnReset:SetPoint("BOTTOMLEFT", c1, "BOTTOMLEFT", 18, 18)
 

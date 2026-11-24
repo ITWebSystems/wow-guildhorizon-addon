@@ -103,6 +103,7 @@ function ns.InitDB()
   if db.settings.roll_feed == nil then db.settings.roll_feed = true end
   if db.settings.roll_history == nil then db.settings.roll_history = true end
   if type(db.roll_history) ~= "table" then db.roll_history = {} end
+  if db.settings.kill_chat == nil then db.settings.kill_chat = false end   -- Chat-Meldung je Gegner: Standard aus
   if db.settings.kills_need_reward == nil then db.settings.kills_need_reward = true end
   if type(db.snapshot) == "table" then db.snapshot.guild_roster = nil end -- Roster aus frueherer Sitzung nie wiederverwenden
   GuildHorizonDB = db

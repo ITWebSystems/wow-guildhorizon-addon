@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.5.1] – 2026-11-24 (Gegner über Erfahrungszeile robuster)
+
+### Geändert
+- **Gegner zählen über `CHAT_MSG_COMBAT_XP_GAIN`:** Es genügt jetzt „<Zahl> Erfahrung“ in der Zeile (wie im Vorschlag des Nutzers); der Gegnername wird nicht mehr vorausgesetzt (Wortlaut-Varianten, Gruppen-/Ruhebonus). Entdeckungs- und Quest-Erfahrung („entdeckt“, „Quest“, „abgeschlossen“) zählt nicht. Dieselbe Zeile über Ereignis und Chatfenster zählt einmal.
+- Neu: **Erfahrung aus Gegnern** wird je Charakter summiert (`progress[...].xp`, Metrik `xp`).
+- Neu: Einstellung **„Chat-Meldung bei Gegnern“** (Standard **aus**): eine Zeile pro gezähltem Gegner mit Anzahl und Erfahrung.
+- Info-Diagnose zählt XP-Zeilen ohne erkannten Namen (`xpUnnamed`). Nicht im Client verifiziert.
+
 ## [0.5.0] – 2026-11-24 (Banner, Würfel-Feed und -Verlauf, „Fast geschafft“)
 
 ### Hinzugefügt
