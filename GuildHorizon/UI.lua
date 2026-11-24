@@ -1022,7 +1022,8 @@ local function buildSettings(p, w)
   local function setter(key)
     return function(v)
       if GuildHorizonDB and GuildHorizonDB.settings then GuildHorizonDB.settings[key] = v and true or false end
-      if key == "minimap" then UI.UpdateMinimapVisibility() elseif key == "position" or key == "notes" then pcall(ns.Commit, "privacy") end
+      if key == "minimap" then UI.UpdateMinimapVisibility() elseif key == "bg_image" then UI.ApplyBackground()
+      elseif key == "position" or key == "notes" then pcall(ns.Commit, "privacy") end
     end
   end
   local colW = 374
@@ -1083,6 +1084,7 @@ local function buildSettings(p, w)
   option(c2, -214, "Position mit Gilden-Addons teilen", "share_position", false,
          "Freiwillig, standardmäßig aus. Wirkt mit dem Gilden-Sync (kommende Version); auf der Website sehen es nur Administratoren.")
   option(c2, -298, "Gilden-Sync", "sync", true, "Austausch mit anderen GuildHorizon-Addons deiner Gilde (kommende Version).")
+  option(c2, -454, "Hintergrundbild", "bg_image", true, "Dunkle Landschaft hinter dem Fenster. Aus = einfarbig.")
   option(c2, -376, "Nur Gegner mit Ruf, Ehre oder Erfahrung zählen", "kills_need_reward", true,
          "Aus: jeder besiegte Gegner zählt. An: nur Gegner, die Ruf, Ehre oder Erfahrung geben (keine Kritter).")
   local nt = wrap(text(c2, 12, "muted", "LEFT"), colW - 36, 40); nt:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -470)
@@ -1120,6 +1122,13 @@ local function buildInfo(p, w)
   w.btnProbe:SetPoint("BOTTOMLEFT", i2, "BOTTOMLEFT", 18, 18)
 end
 
+function UI.ApplyBackground()
+  local t = UI.bgTex
+  if not t then return end
+  local on = not (GuildHorizonDB and GuildHorizonDB.settings and GuildHorizonDB.settings.bg_image == false)
+  if on then t:Show() else t:Hide() end
+end
+
 function UI.Create()
   local parent = ns.api("UIParent")
   UI.ApplyTokens(UI.CurrentThemeSetting())
@@ -1134,6 +1143,12 @@ function UI.Create()
   local pos = (GuildHorizonDB and GuildHorizonDB.ui) or {}
   f:SetPoint(pos.point or "CENTER", parent, pos.rel or "CENTER", pos.x or 0, pos.y or 0)
   f.surf = surface(f, "bg", 14, "accentDim")
+  -- Hintergrundbild (Media/bg.tga, Ecken bereits ausmaskiert); abschaltbar, liegt hinter allen Karten
+  local bgt = f:CreateTexture(nil, "ARTWORK")
+  bgt:SetTexture(media("bg"))
+  bgt:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1); bgt:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
+  UI.bgTex = bgt
+  UI.ApplyBackground()
   f:SetScript("OnDragStart", function(self) self:StartMoving() end)
   f:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()

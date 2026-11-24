@@ -6,7 +6,7 @@
 
 Repo `wow-stonefield-addon` (Repo-Name wird später umgestellt). WoW-Addon `GuildHorizon` für World of Warcraft: Forever (Interface 16001 / Client 1.60.1). Lua 5.1, **kein Netzwerkzugriff**: Das Addon sammelt Daten in der SavedVariable `GuildHorizonDB`; der [Companion](https://github.com/ITWebSystems/wow-stonefield-companion) liest die Datei und lädt sie zur [API](https://github.com/ITWebSystems/wow-stonefield-api) hoch.
 
-**Version:** 0.4.12 (Übersicht repariert; zuvor 0.4.11: Erfolge anklickbar mit Detailansicht, „Errungen am“-Datum, Filter Alle/Errungen/Offen; zuvor 0.4.10: 88 Erfolge mit Klassen-Meilensteinen 25/45/60, Berufe über GetProfessions, Kills auch über Erfahrungszeile; zuvor 0.4.9: Berufs-Erfolge, 64 Erfolge; zuvor 0.4.8: Kills auch aus dem Kampflog-Reiter; zuvor 0.4.7: 54 Test-Erfolge, sauberere Ränder; zuvor 0.4.6: Würfel-Übersicht Bedarf/Gier per Tooltip; zuvor 0.4.3: Kills über Chat, stufenloser Skalierungsregler, 27 Test-Erfolge; Etappe 1 von 4; Addon ruht ohne Gilde). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
+**Version:** 0.4.13 (Hintergrundbild, abschaltbar; zuvor 0.4.12: Übersicht repariert; zuvor 0.4.11: Erfolge anklickbar mit Detailansicht, „Errungen am“-Datum, Filter Alle/Errungen/Offen; zuvor 0.4.10: 88 Erfolge mit Klassen-Meilensteinen 25/45/60, Berufe über GetProfessions, Kills auch über Erfahrungszeile; zuvor 0.4.9: Berufs-Erfolge, 64 Erfolge; zuvor 0.4.8: Kills auch aus dem Kampflog-Reiter; zuvor 0.4.7: 54 Test-Erfolge, sauberere Ränder; zuvor 0.4.6: Würfel-Übersicht Bedarf/Gier per Tooltip; zuvor 0.4.3: Kills über Chat, stufenloser Skalierungsregler, 27 Test-Erfolge; Etappe 1 von 4; Addon ruht ohne Gilde). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
 
 ## Was es sammelt
 - eigener Charakter: Name, Klasse (Token), Level, Fraktion, GUID
@@ -33,7 +33,7 @@ Maus über Bedarf/Gier/Entzaubern/Passen oder das Gegenstandssymbol im Würfelfe
 
 ## Ingame-Fenster
 `/gh` (oder Klick auf das **Minimap-Symbol**) öffnet das Fenster im Aufbau des „Forever Guide“: **Seitenleiste** (Übersicht, Gildenruhm, Einstellungen, Info – je mit Symbol und Statuszeile, unten die Gildenkarte) und rechts der Inhalt. Im **Gildenruhm** steht zusätzlich der Kategorie-Baum (Gemeinsam/Persönlich mit Unterkategorien) neben der Erfolgsliste mit Symbolen, Fortschrittsbalken und Stufenfarben; Mausrad oder Pfeile blättern; **Klick auf einen Erfolg** öffnet die Detailansicht (inkl. „Errungen am“ mit Datum/Uhrzeit), Filter Alle/Errungen/Offen. **Einstellungen:** Schalter (Minimap, Erfolgs-Meldungen, Position sammeln, öffentliche Notizen, Position mit Gilden-Addons teilen – Opt-in, Gilden-Sync), stufenloser Regler für die Fenstergröße (60–160 %) und **Farbschema**: Stonefield (Rot, wie die Website), Gold, Allianz, Smaragd, Arkan oder automatisch nach Fraktion. **Info:** Verfügbarkeit der APIs, Kampf-Diagnose, Befehle. Fenster ziehen = verschieben (wird gemerkt), `ESC` schließt.
-Gestaltung: Stil der Website (warmes Schwarz, Rot, Glow-Kante), Schriften **Cinzel** (Überschriften) und **Barlow** (Text) – Latin-Teilmengen unter SIL OFL 1.1, siehe `Media/OFL-Fonts.txt`; abgerundete Flächen aus `Media/r2–r15.tga` (`tools/make_round.py`). Keine Blizzard-Vorlagen, Erzeugung beim ersten Öffnen, fehlergeschützt. **Im echten Client noch nicht gesehen** – Vorschau aus dem Mock: `TAB=2 lua5.1 tests/dump_ui.lua > ui.json && python3 tests/render_ui.py ui.json out.png` (grob: Frame-Ebenen, Rundungen und Glow werden nicht dargestellt).
+Gestaltung: Stil der Website (warmes Schwarz, Rot, Glow-Kante), Schriften **Cinzel** (Überschriften) und **Barlow** (Text) – Latin-Teilmengen unter SIL OFL 1.1, siehe `Media/OFL-Fonts.txt`; abgerundete Flächen aus `Media/r2–r15.tga` (`tools/make_round.py`), Hintergrundbild `Media/bg.tga` (`tools/make_bg.py`, in den Einstellungen abschaltbar). Keine Blizzard-Vorlagen, Erzeugung beim ersten Öffnen, fehlergeschützt. **Im echten Client noch nicht gesehen** – Vorschau aus dem Mock: `TAB=2 lua5.1 tests/dump_ui.lua > ui.json && python3 tests/render_ui.py ui.json out.png` (grob: Frame-Ebenen, Rundungen und Glow werden nicht dargestellt).
 
 ## Befehle (`/gh` oder `/guildhorizon`)
 | Befehl | Wirkung |
@@ -61,6 +61,7 @@ Mock-Umgebung (`tests/harness.lua`, inkl. Fake-Widgets für die GUI) prüft u. a
 ## Kompatibilität
 | Addon | Datenvertrag | `db_version` | Companion | API |
 | --- | --- | --- | --- | --- |
+| 0.4.13 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.12 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.11 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.10 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |

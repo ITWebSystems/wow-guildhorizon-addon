@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.13] – 2026-11-24 (Hintergrundbild)
+
+### Hinzugefügt
+- **Hintergrundbild** im Fenster (`Media/bg.tga`, 1024×1024, 32 Bit, aus `guild_bg_addon.png`): rechtsbündig auf das Fensterverhältnis 17:11 zugeschnitten, Ecken passend zur Fensterrundung ausmaskiert, liegt hinter allen Karten. Neue Einstellung **„Hintergrundbild“** (Standard an).
+- `tools/make_bg.py` erzeugt die Textur aus dem Quellbild (Workspace-Ordner `assets/img`).
+- Nicht im Client verifiziert (Darstellung, Textur-Ladbarkeit, Lesbarkeit der Texte auf dem Bild).
+
 ## [0.4.12] – 2026-11-24 (Übersicht repariert)
 
 ### Behoben

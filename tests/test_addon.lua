@@ -712,6 +712,9 @@ do
   eq(env.GuildHorizonDB.settings.sync, true, "Sync standardmaessig an")
   w.byKey.notify:Click()
   eq(env.GuildHorizonDB.settings.notify, false, "Erfolgs-Meldungen aus")
+  eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg", "Hintergrundbild-Textur"); check(UI.bgTex:IsShown(), "Hintergrundbild standardmaessig an")
+  w.byKey.bg_image:Click(); eq(env.GuildHorizonDB.settings.bg_image, false, "Hintergrundbild abschaltbar"); check(not UI.bgTex:IsShown(), "Hintergrundbild aus")
+  w.byKey.bg_image:Click(); check(UI.bgTex:IsShown(), "Hintergrundbild wieder an")
   -- Skalierung: stufenloser Regler (+/- und Ziehen), Standard 1.0
   eq(UI.CurrentScale(), 1, "Standardgroesse 100 %")
   w.scalePlus:Click(); eq(env.GuildHorizonDB.settings.scale, 1.05, "+ erhoeht um 5 %")

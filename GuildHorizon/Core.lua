@@ -97,6 +97,7 @@ function ns.InitDB()
   if db.settings.share_position == nil then db.settings.share_position = false end   -- Opt-in (Sync folgt in 0.5.0)
   if db.settings.sync == nil then db.settings.sync = true end
   if db.settings.roll_overview == nil then db.settings.roll_overview = true end
+  if db.settings.bg_image == nil then db.settings.bg_image = true end
   if db.settings.kills_need_reward == nil then db.settings.kills_need_reward = true end
   if type(db.snapshot) == "table" then db.snapshot.guild_roster = nil end -- Roster aus frueherer Sitzung nie wiederverwenden
   GuildHorizonDB = db
