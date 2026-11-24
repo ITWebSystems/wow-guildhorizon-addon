@@ -28,6 +28,7 @@ function H.new_env(opts)
   env.SlashCmdList = {}
   env.print = function(msg) env.printed[#env.printed + 1] = msg end
   env.time = function() return env.clock end
+  env.date = os.date             -- WoW-Global date()
   env.GetServerTime = function() return env.clock end
   env.GetTime = function() return env.gt end
   -- Generische Fake-Widgets: bekannte Methoden werden aufgezeichnet, unbekannte sind harmlose No-Ops.

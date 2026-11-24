@@ -344,6 +344,29 @@ function UI.Filtered(sel)
   return out
 end
 
+-- Datum/Zeit eines Zeitstempels ("24.11.2026" bzw. mit Uhrzeit); date() ist im Client vorhanden
+function UI.FormatDate(t, withTime)
+  if type(t) ~= "number" then return nil end
+  local fn = type(date) == "function" and date or nil   -- WoW-Global date()
+  if not fn then return nil end
+  local ok, s = pcall(fn, withTime and "%d.%m.%Y um %H:%M Uhr" or "%d.%m.%Y", t)
+  return ok and s or nil
+end
+
+-- Filter der Liste: "all" | "done" | "open" (wirkt nur auf die Anzeige, nicht auf die Zaehlung)
+UI.filter = "all"
+function UI.View(sel)
+  local list = UI.Filtered(sel)
+  if UI.filter == "all" then return list end
+  local done = (GuildHorizonDB and GuildHorizonDB.ach_local) or {}
+  local out = {}
+  for _, a in ipairs(list) do
+    local d = done[a.id] ~= nil
+    if (UI.filter == "done") == d then out[#out + 1] = a end
+  end
+  return out
+end
+
 function UI.Stats(sel)
   local done = (GuildHorizonDB and GuildHorizonDB.ach_local) or {}
   local total, got, pts, ptsAll = 0, 0, 0, 0
@@ -441,6 +464,7 @@ end
 
 -- ---------------------------------------------------------------- Gildenruhm
 function UI.FillRow(row, a, m, done)
+  row.ach, row.done = a, done and true or false
   local tier = ns.TIERS[a.tier]
   local tc = tier.color
   row.icon:SetTexture(iconPath(a.icon))
@@ -453,7 +477,7 @@ function UI.FillRow(row, a, m, done)
   local pc = done and C.accentHi or C.muted
   row.pts:SetTextColor(pc[1], pc[2], pc[3])
   row.tier:SetText(tier.name); row.tier:SetTextColor(tc[1], tc[2], tc[3])
-  row.state:SetText(done and "Erreicht" or "")
+  row.state:SetText(done and (UI.FormatDate(type(done) == "number" and done or nil) or "Erreicht") or "")
   local v = m[a.metric] or 0
   local frac = math.min(1, v / a.goal)
   local shown = math.min(v, a.goal)
@@ -478,7 +502,8 @@ end
 function UI.RefreshFame()
   local w = UI.w
   local sel = UI.sel
-  local list = UI.Filtered(sel)
+  local list = UI.View(sel)
+  UI.viewList = list
   local pages = math.max(1, math.ceil(#list / UI.ROWS_PER_PAGE))
   if (UI.page or 1) > pages then UI.page = pages end
   if (UI.page or 1) < 1 then UI.page = 1 end
@@ -512,20 +537,115 @@ function UI.RefreshFame()
   -- Zeilen
   local m = ns.Progress.Metrics()
   local done = (GuildHorizonDB and GuildHorizonDB.ach_local) or {}
+  for k, fb in pairs(w.filterBtns) do fb:SetActive(k == UI.filter) end
+  local detail = UI.detail and ns.ACH_BY_ID[UI.detail]
+  if not detail then UI.detail = nil end
   for i = 1, UI.ROWS_PER_PAGE do
     local a = list[(page - 1) * UI.ROWS_PER_PAGE + i]
     local row = w.rows[i]
-    if a then row.frame:Show(); UI.FillRow(row, a, m, done[a.id] ~= nil) else row.frame:Hide() end
+    if a and not detail then row.frame:Show(); UI.FillRow(row, a, m, done[a.id]) else row.frame:Hide() end
   end
+  if detail then
+    w.empty:Hide(); w.prev:Hide(); w.next:Hide(); w.pageText:SetText("")
+    w.detail:Show()
+    UI.FillDetail(detail, m, done[detail.id])
+    return
+  end
+  w.detail:Hide()
   if #list == 0 then
     local soon = c and c.soon
-    w.empty.text:SetText(soon or "Hier gibt es noch keine Erfolge.")
+    local msg = "Hier gibt es noch keine Erfolge."
+    if UI.filter == "done" then msg = "In dieser Auswahl hast du noch nichts errungen."
+    elseif UI.filter == "open" then msg = "Alles errungen – in dieser Auswahl ist nichts mehr offen." end
+    w.empty.text:SetText(soon or msg)
     w.empty:Show()
   else
     w.empty:Hide()
   end
   w.pageText:SetText(pages > 1 and ("Seite " .. page .. " / " .. pages) or "")
   if pages > 1 then w.prev:Show(); w.next:Show() else w.prev:Hide(); w.next:Hide() end
+end
+
+-- Detailansicht eines Erfolgs
+function UI.FillDetail(a, m, doneTs)
+  local d = UI.w.detail
+  local done = doneTs ~= nil
+  local tier = ns.TIERS[a.tier]
+  local tc = tier.color
+  d.icon:SetTexture(iconPath(a.icon))
+  if done then d.icon:SetVertexColor(1, 1, 1) else d.icon:SetVertexColor(0.5, 0.5, 0.55) end
+  d.ring:SetColor(tc, done and 1 or 0.55)
+  d.title:SetText(a.title)
+  local cat = ns.CAT_BY_ID[a.cat]
+  local main = ns.MAIN_OF[a.cat] and ns.CAT_BY_ID[ns.MAIN_OF[a.cat]]
+  d.tier:SetText(tier.name .. "  ·  " .. (main and (main.name .. " › ") or "") .. (cat and cat.name or ""))
+  d.tier:SetTextColor(tc[1], tc[2], tc[3])
+  d.pts:SetText(a.points .. " P.")
+  local pc = done and C.accentHi or C.muted
+  d.pts:SetTextColor(pc[1], pc[2], pc[3])
+  d.desc:SetText(a.desc)
+  d.box.surf:SetRole(done and "doneBg" or "panel2")
+  local v = m[a.metric] or 0
+  if done then
+    local when = UI.FormatDate(type(doneTs) == "number" and doneTs or nil, true)
+    d.status:SetText(when and ("Errungen am " .. when) or "Errungen")
+    d.status:SetTextColor(C.ok[1], C.ok[2], C.ok[3])
+    d.sub:SetText("Gutschrift: " .. a.points .. " Punkte (vorläufig)")
+  else
+    d.status:SetText("Noch nicht errungen")
+    d.status:SetTextColor(C.text[1], C.text[2], C.text[3])
+    local left = math.max(0, a.goal - v)
+    d.sub:SetText(a.classes and "Es fehlen noch Klassen – siehe unten." or ("Noch " .. ns.Progress.FormatValue(a, left) .. (a.unit == "gold" and " Gold" or "") .. " bis zum Ziel."))
+  end
+  d.missing:SetText("")
+  if a.classes then
+    d.bar:Hide(); d.strip:Show()
+    local lvl = a.level or ns.CLASS_LEVEL_GOAL
+    local miss = {}
+    for i, c in ipairs(ns.CLASSES) do
+      if (m.class_lv[c.token] or 0) >= lvl then d.classIcons[i]:SetVertexColor(1, 1, 1)
+      else d.classIcons[i]:SetVertexColor(0.28, 0.28, 0.30); miss[#miss + 1] = c.name end
+    end
+    d.count:SetText(#miss == 0 and ("Alle 9 Klassen auf Level " .. lvl) or (9 - #miss .. " von 9 Klassen auf Level " .. lvl))
+    d.missing:SetText(#miss > 0 and ("Fehlt noch: " .. table.concat(miss, ", ")) or "")
+  else
+    d.strip:Hide(); d.bar:Show()
+    d.bar:SetValue(math.min(1, v / a.goal), done and C.ok or nil)
+    d.count:SetText(ns.Progress.FormatValue(a, math.min(v, a.goal)) .. " / " .. ns.Progress.FormatValue(a, a.goal) .. (a.unit == "gold" and " Gold" or ""))
+  end
+  local list, idx = UI.viewList or {}, nil
+  for i, x in ipairs(list) do if x.id == a.id then idx = i end end
+  d.nav:SetText(idx and (idx .. " von " .. #list) or "")
+end
+
+function UI.OpenDetail(a)
+  if not a then return end
+  UI.detail = a.id
+  UI.RefreshFame()
+end
+
+function UI.CloseDetail()
+  UI.detail = nil
+  UI.RefreshFame()
+end
+
+-- Schritt im Detail zum vorherigen/naechsten Erfolg der aktuellen Liste
+function UI.StepDetail(dir)
+  local list = UI.viewList or {}
+  for i, x in ipairs(list) do
+    if x.id == UI.detail then
+      local n = list[i + dir]
+      if n then UI.detail = n.id; UI.page = math.ceil((i + dir) / UI.ROWS_PER_PAGE); UI.RefreshFame() end
+      return
+    end
+  end
+end
+
+function UI.SetFilter(f)
+  UI.filter = f
+  UI.page = 1
+  UI.detail = nil
+  UI.RefreshFame()
 end
 
 function UI.SetPage(p)
@@ -536,6 +656,7 @@ end
 function UI.Select(id)
   UI.sel = id
   UI.page = 1
+  UI.detail = nil
   UI.RefreshFame()
 end
 
@@ -795,10 +916,18 @@ local function buildFame(p, w)
   local pane = create("Frame", nil, p)
   pane:SetSize(PW, UI.BODY_H); pane:SetPoint("TOPLEFT", p, "TOPLEFT", x0, 0)
   if pane.EnableMouseWheel then pane:EnableMouseWheel(true) end
-  pane:SetScript("OnMouseWheel", function(_, delta) UI.SetPage((UI.page or 1) + (delta > 0 and -1 or 1)) end)
+  pane:SetScript("OnMouseWheel", function(_, delta)
+    if UI.detail then UI.StepDetail(delta > 0 and -1 or 1) else UI.SetPage((UI.page or 1) + (delta > 0 and -1 or 1)) end
+  end)
   w.pane = pane
   local hd = card(pane, 0, 0, PW, 92)
-  w.fameTitle = text(hd, 16, "bone", "LEFT", "display"); w.fameTitle:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -14); w.fameTitle:SetWidth(PW - 36)
+  w.fameTitle = text(hd, 16, "bone", "LEFT", "display"); w.fameTitle:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -14); w.fameTitle:SetWidth(PW - 36 - 240)
+  w.filterBtns = {}
+  for i, f in ipairs({ { "all", "Alle" }, { "done", "Errungen" }, { "open", "Offen" } }) do
+    local b = UI.Button(hd, f[2], 74, 24, false, function() UI.SetFilter(f[1]) end)
+    b:SetPoint("TOPRIGHT", hd, "TOPRIGHT", -18 - (3 - i) * 78, -12)
+    w.filterBtns[f[1]] = b
+  end
   w.fameSub = text(hd, 13, "accentHi", "LEFT"); w.fameSub:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -40); w.fameSub:SetWidth(PW - 36)
   w.fameBar = pill(hd, PW - 36, 8); w.fameBar:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -62)
   w.fameHint = text(hd, 12, "muted", "LEFT"); w.fameHint:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -75); w.fameHint:SetWidth(PW - 36)
@@ -806,11 +935,14 @@ local function buildFame(p, w)
   w.rows = {}
   local RW = PW
   for i = 1, UI.ROWS_PER_PAGE do
-    local fr = create("Frame", nil, pane)
+    local fr = create("Button", nil, pane)
     fr:SetSize(RW, UI.ROW_H - 6)
     fr:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -100 - (i - 1) * UI.ROW_H)
     local r = { frame = fr }
     r.surf = surface(fr, "panel", 10, "line")
+    fr:SetScript("OnEnter", function() r.surf:SetRole("hover"); r.surf:SetEdge("accent") end)
+    fr:SetScript("OnLeave", function() r.surf:SetRole(r.done and "doneBg" or "panel"); r.surf:SetEdge("line") end)
+    fr:SetScript("OnClick", function() UI.OpenDetail(r.ach) end)
     local ringF = create("Frame", nil, fr); ringF:SetSize(48, 48); ringF:SetPoint("TOPLEFT", fr, "TOPLEFT", 14, -10)
     r.ring = nine(ringF, "BACKGROUND", C.accent, 9, 0)
     nine(ringF, "BORDER", C.bg, 7, 2)
@@ -832,6 +964,42 @@ local function buildFame(p, w)
     end
     w.rows[i] = r
   end
+  -- Detailansicht (ersetzt die Liste, wenn ein Erfolg angeklickt wurde)
+  local DH = UI.ROWS_PER_PAGE * UI.ROW_H - 6
+  local dt = card(pane, 0, -100, PW, DH)
+  w.detail = dt
+  dt:Hide()
+  local dring = create("Frame", nil, dt); dring:SetSize(72, 72); dring:SetPoint("TOPLEFT", dt, "TOPLEFT", 22, -22)
+  dt.ring = nine(dring, "BACKGROUND", C.accent, 12, 0)
+  nine(dring, "BORDER", C.bg, 10, 2)
+  dt.icon = dring:CreateTexture(nil, "ARTWORK"); dt.icon:SetSize(56, 56); dt.icon:SetPoint("CENTER", dring, "CENTER", 0, 0)
+  dt.title = text(dt, 18, "bone", "LEFT", "display"); dt.title:SetPoint("TOPLEFT", dt, "TOPLEFT", 110, -26); dt.title:SetWidth(PW - 110 - 130)
+  dt.tier = text(dt, 13, "muted", "LEFT", "medium"); dt.tier:SetPoint("TOPLEFT", dt, "TOPLEFT", 110, -56); dt.tier:SetWidth(PW - 130)
+  dt.pts = text(dt, 26, "accentHi", "RIGHT", "display"); dt.pts:SetPoint("TOPRIGHT", dt, "TOPRIGHT", -22, -24); dt.pts:SetWidth(110)
+  dt.desc = wrap(text(dt, 14, "text", "LEFT"), PW - 44, 40); dt.desc:SetPoint("TOPLEFT", dt, "TOPLEFT", 22, -110)
+  dt.box = create("Frame", nil, dt); dt.box:SetSize(PW - 44, 66); dt.box:SetPoint("TOPLEFT", dt, "TOPLEFT", 22, -156)
+  dt.box.surf = surface(dt.box, "panel2", 10, "line")
+  dt.status = text(dt.box, 16, "text", "LEFT", "medium"); dt.status:SetPoint("TOPLEFT", dt.box, "TOPLEFT", 16, -13); dt.status:SetWidth(PW - 76)
+  dt.sub = text(dt.box, 12, "muted", "LEFT"); dt.sub:SetPoint("TOPLEFT", dt.box, "TOPLEFT", 16, -38); dt.sub:SetWidth(PW - 76)
+  dt.bar = pill(dt, PW - 44, 10); dt.bar:SetPoint("TOPLEFT", dt, "TOPLEFT", 22, -246)
+  dt.strip = create("Frame", nil, dt); dt.strip:SetSize(9 * 34, 28); dt.strip:SetPoint("TOPLEFT", dt, "TOPLEFT", 22, -240)
+  dt.classIcons = {}
+  for k, c in ipairs(ns.CLASSES) do
+    local t = dt.strip:CreateTexture(nil, "ARTWORK")
+    t:SetSize(28, 28); t:SetPoint("TOPLEFT", dt.strip, "TOPLEFT", (k - 1) * 34, 0)
+    t:SetTexture(CLASS_ATLAS); if t.SetTexCoord then t:SetTexCoord(c.tc[1], c.tc[2], c.tc[3], c.tc[4]) end
+    dt.classIcons[k] = t
+  end
+  dt.count = text(dt, 13, "accentHi", "LEFT", "medium"); dt.count:SetPoint("TOPLEFT", dt, "TOPLEFT", 22, -274); dt.count:SetWidth(PW - 44)
+  dt.missing = wrap(text(dt, 12, "muted", "LEFT"), PW - 44, 34); dt.missing:SetPoint("TOPLEFT", dt, "TOPLEFT", 22, -296)
+  dt.back = UI.Button(dt, "‹  Zur Liste", 120, 28, false, function() UI.CloseDetail() end)
+  dt.back:SetPoint("BOTTOMLEFT", dt, "BOTTOMLEFT", 22, 18)
+  dt.nextB = UI.Button(dt, "Weiter  ›", 100, 28, false, function() UI.StepDetail(1) end)
+  dt.nextB:SetPoint("BOTTOMRIGHT", dt, "BOTTOMRIGHT", -22, 18)
+  dt.prevB = UI.Button(dt, "‹  Zurück", 100, 28, false, function() UI.StepDetail(-1) end)
+  dt.prevB:SetPoint("RIGHT", dt.nextB, "LEFT", -8, 0)
+  dt.nav = text(dt, 12, "muted", "RIGHT"); dt.nav:SetPoint("BOTTOMRIGHT", dt.prevB, "TOPRIGHT", 0, 10); dt.nav:SetWidth(120)
+
   w.empty = card(pane, 0, -100, PW, 120)
   w.empty.text = text(w.empty, 14, "muted", "CENTER"); w.empty.text:SetPoint("CENTER", w.empty, "CENTER", 0, 0); w.empty.text:SetWidth(PW - 60)
 

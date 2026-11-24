@@ -2,6 +2,15 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.11] – 2026-11-24 (Erfolge anklickbar, Detailansicht, Filter)
+
+### Hinzugefügt
+- **Erfolge sind anklickbar:** Klick auf eine Zeile öffnet eine Detailansicht (großes Symbol, Stufe und Kategorie, Beschreibung, Punkte, Fortschrittsbalken, bei Klassen-Erfolgen der Klassenstreifen mit „Fehlt noch: …“). Darin „Zurück/Weiter“ (oder Mausrad) zum vorherigen/nächsten Erfolg der Liste, „Zur Liste“ schließt.
+- **Errungen am:** Erreichte Erfolge zeigen das Datum in der Liste (statt „Erreicht“) und Datum + Uhrzeit in der Detailansicht (Zeitstempel stand schon in `ach_local`, nur Anzeige neu; bei älteren Einträgen ist es der Zeitpunkt der ersten Erkennung).
+- **Filter Alle / Errungen / Offen** im Kopf der Erfolgsliste (wirkt nur auf die Anzeige, nicht auf die Zählung).
+- Zeilen reagieren auf die Maus (Hover: helle Fläche, Akzent-Rand).
+- Nicht im Client verifiziert (nur Mock-Tests: 501 Prüfungen).
+
 ## [0.4.10] – 2026-11-24 (Berufe, Gegner über Erfahrung, Klassen-Meilensteine, Navigation)
 
 ### Behoben

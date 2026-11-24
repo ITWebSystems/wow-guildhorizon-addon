@@ -679,6 +679,31 @@ do
   end
   check(cr ~= nil and cr.strip:IsShown(), "Klassen-Streifen sichtbar")
   UI.Select(nil)
+  -- Detailansicht, Filter, Datumsstempel
+  do
+    local a = list[1]
+    env.GuildHorizonDB.ach_local[a.id] = 1795600000
+    UI.Select(nil)
+    eq(w.rows[1].state:GetText(), UI.FormatDate(1795600000), "Zeile zeigt Datum statt 'Erreicht'")
+    check(w.rows[1].state:GetText():find("^%d%d%.%d%d%.%d%d%d%d$"), "Datum im Format TT.MM.JJJJ")
+    w.rows[1].frame:Click()
+    eq(UI.detail, a.id, "Klick auf die Zeile oeffnet die Details"); check(w.detail:IsShown() and not w.rows[1].frame:IsShown(), "Detail ersetzt die Liste")
+    check(w.detail.status:GetText():find("Errungen am %d%d%.%d%d%.%d%d%d%d um %d%d:%d%d Uhr"), "Detail: Errungen am mit Datum und Uhrzeit: " .. tostring(w.detail.status:GetText()))
+    eq(w.detail.title:GetText(), UI.upper(a.title), "Detail: Titel")
+    w.detail.nextB:Click(); eq(UI.detail, list[2].id, "Detail: weiter zum naechsten Erfolg")
+    check(w.detail.status:GetText() == "Noch nicht errungen", "Detail: offener Erfolg")
+    w.pane.scripts.OnMouseWheel(w.pane, 1); eq(UI.detail, list[1].id, "Mausrad im Detail: zurueck")
+    w.detail.back:Click(); eq(UI.detail, nil, "Zur Liste"); check(w.rows[1].frame:IsShown() and not w.detail:IsShown(), "Liste wieder sichtbar")
+    local ndone = 0
+    for _ in pairs(env.GuildHorizonDB.ach_local) do ndone = ndone + 1 end
+    UI.SetFilter("done"); eq(#UI.viewList, ndone, "Filter Errungen"); check(w.rows[1].frame:IsShown() and w.rows[1].done, "Filter zeigt errungene")
+    UI.SetFilter("open"); eq(#UI.viewList, #ns.ACHIEVEMENTS - ndone, "Filter Offen"); check(not w.rows[1].done, "Filter Offen: nur offene")
+    UI.SetFilter("all")
+    UI.Select("classes")
+    for _, x in ipairs(UI.Filtered("classes")) do if x.classes then UI.OpenDetail(x); break end end
+    check(w.detail.strip:IsShown() and not w.detail.bar:IsShown(), "Detail Klassen-Erfolg: Klassenstreifen")
+    UI.CloseDetail(); UI.Select(nil)
+  end
   -- Einstellungen
   UI.SelectTab(3)
   w.byKey.share_position:Click()
