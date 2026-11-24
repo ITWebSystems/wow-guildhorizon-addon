@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.5.4] – 2026-11-24 (Würfel-Feed mit Gegenstandssymbol und Tooltip)
+
+### Geändert
+- **Würfel-Feed zeigt den Gegenstand:** je Gegenstand ein Block mit Symbol (aus `GetItemIcon`/`GetItemInfo`, sonst Fragezeichen), Gegenstandslink in Qualitätsfarbe und den Wahlen darunter. **Maus über das Symbol** zeigt den Gegenstands-Tooltip (`SetHyperlink`, auch für `item:<Nr>`) plus „Wer hat gewählt?“. Feed etwas größer (zwei Blöcke). Gilt auch für den Test-Würfelfeed (`/gh wurftest`). Nicht im Client verifiziert (Symbol/Tooltip hängen davon ab, dass der Client den Gegenstand kennt).
+
 ## [0.5.3] – 2026-11-24 (Test-Würfelfeed)
 
 ### Hinzugefügt

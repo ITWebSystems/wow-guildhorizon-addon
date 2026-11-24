@@ -1074,7 +1074,7 @@ do
   chat("Arthas hat für " .. link .. " Bedarf gewählt.")
   chat("Jaina hat für " .. link .. " Gier gewählt.")
   local ff = Hud.Frames().feed
-  check(ff:IsShown() and ff.body:GetText():find("Arthas"), "Feed zeigt die Wahl live")
+  check(ff:IsShown() and Hud.FeedText():find("Arthas") and ff.blocks[1].body:GetText():find("Arthas"), "Feed zeigt die Wahl live")
   eq(#ns.Rolls.History(), 0, "noch nicht abgeschlossen: kein Verlauf")
   chat("Arthas hat " .. link .. " gewonnen.")
   eq(#ns.Rolls.History(), 1, "abgeschlossener Wurf im Verlauf")
@@ -1091,16 +1091,24 @@ do
   env.GuildHorizonDB.settings.roll_history = false
   chat("Mira hat für [Zweites] Bedarf gewählt."); chat("Mira hat [Zweites] gewonnen.")
   eq(#ns.Rolls.History(), 0, "Verlauf abschaltbar")
+  local function tb() for i = 1, 2 do local b = ff.blocks[i]; if b.it and b.it.test then return b end end end
   -- Test-Wuerfelfeed (Simulation): nichts im Verlauf
   env.GuildHorizonDB.settings.roll_history = true
   local nh = #ns.Rolls.History()
   Hud.TestFeed(2291)
-  check(ff:IsShown() and ff.body:GetText():find("Arthas"), "Test-Feed zeigt den ersten Spieler")
+  check(ff:IsShown() and tb() and tb().body:GetText():find("Arthas"), "Test-Feed zeigt den ersten Spieler"); check(tb().icon.texture ~= nil, "Test-Feed: Symbol gesetzt")
   H.advance(env, 8)
-  check(ff.body:GetText():find("Gewonnen") or ff.body:GetText():find("Gewinner"), "Test-Feed endet mit Gewinner: " .. tostring(ff.body:GetText()))
+  check(ff.blocks[1].body:GetText():find("Gewonnen") or ff.blocks[2].body:GetText():find("Gewonnen"), "Test-Feed endet mit Gewinner")
   eq(#ns.Rolls.History(), nh, "Test-Feed schreibt nichts in den Verlauf"); eq(Hud.sim, nil, "Simulation beendet")
   Hud.TestFeed(); Hud.HideFeed(); eq(Hud.sim, nil, "Schliessen bricht den Test ab")
   env.SlashCmdList.GUILDHORIZON("wurftest 2291"); check(Hud.sim ~= nil, "/gh wurftest startet den Test"); Hud.HideFeed()
+  -- Tooltip am Symbol im Feed: Gegenstands-Hyperlink + Wahlen
+  local hyper
+  env.GameTooltip.SetHyperlink = function(_, h) hyper = h end
+  Hud.TestFeed(2291)
+  tb().btn.scripts.OnEnter(tb().btn)
+  eq(hyper, "item:2291", "Maus ueber das Symbol: Item-Tooltip per Hyperlink"); check(env.GameTooltip.lines and #env.GameTooltip.lines > 0, "Tooltip mit Wahlen")
+  Hud.HideFeed()
   -- Einstellungen: Seite B
   UI.SelectTab(4); UI.SetSettingsSub("B")
   check(w.setB:IsShown() and not w.setA:IsShown(), "Einstellungen Seite B")

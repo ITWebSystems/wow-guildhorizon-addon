@@ -163,18 +163,77 @@ function Hud.TestBanner()
 end
 
 -- ---------------------------------------------------------------- Wuerfel-Feed
+local QMARK = "Interface\\Icons\\INV_Misc_QuestionMark"
+local BLOCK_H = 94
+
+local function itemIdOf(it)
+  if it.id then return it.id end
+  local id = type(it.link) == "string" and string.match(it.link, "|Hitem:(%d+)")
+  return id and tonumber(id) or nil
+end
+
+-- Symbol des Gegenstands (GetItemIcon / GetItemInfo, beides unverified); Ergebnis wird am Eintrag gemerkt
+function Hud.IconFor(it)
+  if it.icon then return it.icon end
+  local id = itemIdOf(it)
+  local tex
+  if id then
+    local ok, t = ns.call("GetItemIcon", id)
+    if ok and t then tex = t end
+    if not tex then
+      local ok2, _, _, _, _, _, _, _, _, _, t2 = ns.call("GetItemInfo", id)
+      if ok2 and t2 then tex = t2 end
+    end
+  end
+  if tex then it.icon = tex end
+  return tex or QMARK
+end
+
 local function feed()
   if frames.feed then return frames.feed end
   local UI = ns.UI
-  local f = build("feed", 340, 168)
+  local f = build("feed", 350, 40 + 2 * BLOCK_H + 8)
   if not f then return nil end
   f.head = UI.text(f, 12, "accentHi", "LEFT", "display"); f.head:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -11); f.head:SetText("Würfel-Feed")
   f.close = UI.Button(f, "×", 22, 22, false, function() Hud.HideFeed() end)
   f.close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, -8)
-  f.body = UI.text(f, 12, "text", "LEFT"); f.body:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -36)
-  f.body:SetWidth(312); f.body:SetHeight(122)
-  if f.body.SetWordWrap then f.body:SetWordWrap(true) end
-  f.hint = UI.text(f, 11, "muted", "CENTER"); f.hint:SetPoint("BOTTOM", f, "TOP", 0, 4); f.hint:SetWidth(340)
+  f.blocks = {}
+  for i = 1, 2 do
+    local y = -36 - (i - 1) * BLOCK_H
+    local bl = {}
+    local ringF = UI.create("Button", nil, f); ringF:SetSize(40, 40); ringF:SetPoint("TOPLEFT", f, "TOPLEFT", 14, y)
+    bl.ring = UI.nine(ringF, "BACKGROUND", UI.COLORS.line, 8, 0)
+    UI.nine(ringF, "BORDER", UI.COLORS.bg, 6, 2)
+    bl.icon = ringF:CreateTexture(nil, "ARTWORK"); bl.icon:SetSize(32, 32); bl.icon:SetPoint("CENTER", ringF, "CENTER", 0, 0)
+    bl.btn = ringF
+    bl.title = UI.text(f, 13, "bone", "LEFT", "medium"); bl.title:SetPoint("TOPLEFT", f, "TOPLEFT", 62, y - 1); bl.title:SetWidth(272)
+    bl.body = UI.text(f, 12, "text", "LEFT"); bl.body:SetPoint("TOPLEFT", f, "TOPLEFT", 62, y - 20)
+    bl.body:SetWidth(272); bl.body:SetHeight(BLOCK_H - 26)
+    if bl.body.SetWordWrap then bl.body:SetWordWrap(true) end
+    -- Maus ueber Symbol: Gegenstands-Tooltip (Hyperlink) plus die Wahlen
+    ringF:SetScript("OnEnter", function(self)
+      local it = bl.it
+      local tip = ns.api("GameTooltip")
+      if not (it and type(tip) == "table") then return end
+      pcall(function()
+        tip:SetOwner(self, "ANCHOR_LEFT")
+        local hyper = it.link or (itemIdOf(it) and ("item:" .. itemIdOf(it)))
+        local shown = false
+        if hyper and type(tip.SetHyperlink) == "function" then shown = pcall(tip.SetHyperlink, tip, hyper) end
+        if not shown then tip:AddLine(it.key or "?", 1, 0.82, 0.3) end
+        tip:AddLine(" ")
+        tip:AddLine("GuildHorizon · Wer hat gewählt?", 1, 0.82, 0.3)
+        for _, l in ipairs(ns.Rolls.LinesOf(it)) do tip:AddLine(l, 1, 1, 1, true) end
+        tip:Show()
+      end)
+    end)
+    ringF:SetScript("OnLeave", function()
+      local tip = ns.api("GameTooltip")
+      if type(tip) == "table" then pcall(function() tip:Hide() end) end
+    end)
+    f.blocks[i] = bl
+  end
+  f.hint = UI.text(f, 11, "muted", "CENTER"); f.hint:SetPoint("BOTTOM", f, "TOP", 0, 4); f.hint:SetWidth(350)
   f.timer = 0
   f:SetScript("OnUpdate", function(self, elapsed)
     if Hud.unlocked then return end
@@ -183,6 +242,28 @@ local function feed()
     if self.timer <= 0 then self:Hide() end
   end)
   return f
+end
+
+-- Feed neu zeichnen: die letzten zwei Gegenstaende (aeltester oben)
+function Hud.RenderFeed()
+  local f = frames.feed
+  if not f then return end
+  local n = #feedItems
+  local first = math.max(1, n - 1)
+  for i = 1, 2 do
+    local it = feedItems[first + i - 1]
+    local bl = f.blocks[i]
+    bl.it = it
+    if it then
+      bl.btn:Show(); bl.icon:Show()
+      bl.icon:SetTexture(Hud.IconFor(it))
+      bl.title:SetText(it.link or it.key or "?")
+      bl.body:SetText(table.concat(ns.Rolls.LinesOf(it), "\n"))
+    else
+      bl.btn:Hide(); bl.icon:Hide()
+      bl.title:SetText(""); bl.body:SetText("")
+    end
+  end
 end
 
 -- Textzeilen des Feeds (rein, testbar): die letzten zwei Gegenstaende mit Wahlen
@@ -209,7 +290,7 @@ function Hud.RollUpdate(it)
   if not Hud.FeedOn() or Hud.unlocked then return end
   local f = feed()
   if not f then return end
-  f.body:SetText(Hud.FeedText())
+  Hud.RenderFeed()
   f.timer = Hud.FEED_SECONDS
   f:Show()
 end
@@ -220,13 +301,13 @@ Hud.TEST_ITEM = 2291
 function Hud.TestFeed(itemID)
   itemID = tonumber(itemID) or Hud.TEST_ITEM
   local name, link
-  local ok, n, l = ns.call("GetItemInfo", itemID)
+  local ok, n, l, _, _, _, _, _, _, _, tex = ns.call("GetItemInfo", itemID)
   if ok and type(n) == "string" then name = n end
   if ok and type(l) == "string" then link = l end
   name = name or ("Gegenstand " .. itemID)
   local okn, me = ns.call("UnitName", "player")
   me = (okn and type(me) == "string") and me or "Du"
-  local it = { key = name, link = link, players = {}, order = {}, test = true }
+  local it = { key = name, link = link, id = itemID, icon = (ok and type(tex) == "string" or ok and type(tex) == "number") and tex or nil, players = {}, order = {}, test = true }
   local function pick(n2, choice, roll)
     if not it.players[n2] then it.order[#it.order + 1] = n2 end
     it.players[n2] = { choice = choice, roll = roll }
@@ -298,7 +379,14 @@ function Hud.SetUnlocked(on)
   end
   if Hud.unlocked then
     if b then fill(b, ns.ACHIEVEMENTS[1] or { title = "Beispiel", points = 10, tier = "easy" }) end
-    if f then f.body:SetText("|cffffd24a[Beispiel-Gegenstand]|r\n|cff5fd06aBedarf (2)|r: Anna (87), Bob (45)\n|cffffd24aGier (1)|r: Cara (63)\n|cff9a9a9aGepasst (1)|r: Dirk") end
+    if f then
+      local bl = f.blocks[1]
+      bl.it = nil
+      bl.btn:Show(); bl.icon:Show(); bl.icon:SetTexture(QMARK)
+      bl.title:SetText("[Beispiel-Gegenstand]")
+      bl.body:SetText("|cff5fd06aBedarf (2)|r: Anna (87), Bob (45)\n|cffffd24aGier (1)|r: Cara (63)\n|cff9a9a9aGepasst (1)|r: Dirk")
+      f.blocks[2].btn:Hide(); f.blocks[2].icon:Hide(); f.blocks[2].title:SetText(""); f.blocks[2].body:SetText("")
+    end
   end
   if ns.UI and ns.UI.RefreshHudButtons then pcall(ns.UI.RefreshHudButtons) end
   return Hud.unlocked
