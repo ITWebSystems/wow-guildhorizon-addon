@@ -653,7 +653,7 @@ do
   eq(list[1].cat, "community_s", "erst Gemeinsam > Gemeinschaft")
   eq(w.rows[1].icon.texture, "Interface\\Icons\\" .. list[1].icon, "Icon-Pfad")
   eq(w.rows[1].title:GetText(), list[1].title, "Titel der ersten Zeile")
-  check(w.pageText:GetText():find("Seite 1 / 13"), "Seitenanzeige: " .. tostring(w.pageText:GetText()))
+  check(w.pageText:GetText():find("Seite 1 / 18"), "Seitenanzeige: " .. tostring(w.pageText:GetText()))
   w.next:Click()
   eq(w.rows[1].title:GetText(), list[UI.ROWS_PER_PAGE + 1].title, "naechste Seite")
   w.pane.scripts.OnMouseWheel(w.pane, 1)
@@ -662,7 +662,7 @@ do
   eq(#w.tree, 1 + #ns.CATEGORIES + 9, "Baum: alle + 2 Haupt- + 9 Unterkategorien")
   UI.Select("shared")
   local shared = UI.Filtered("shared")
-  check(#shared == 21 and #UI.Filtered("personal") == 43, "Haupt-Kategorien: 21 gemeinsame, 43 persoenliche Erfolge")
+  check(#shared == 21 and #UI.Filtered("personal") == 67, "Haupt-Kategorien: 21 gemeinsame, 67 persoenliche Erfolge")
   eq(w.fameTitle:GetText(), "GEMEINSAM", "Titel Hauptkategorie (Ueberschrift in Grossbuchstaben)")
   UI.Select("economy")
   eq(w.fameTitle:GetText(), "PERSÖNLICH  ›  WIRTSCHAFT", "Titel Unterkategorie (Umlaute gross)")
@@ -673,8 +673,8 @@ do
   eq(#UI.Filtered("professions"), 10, "Berufsfaehigkeit: 10 Erfolge"); check(not w.empty:IsShown(), "keine leere Kategorie mehr")
   UI.Select("classes")
   local cr
-  for _ = 1, 2 do
-    for i = 1, UI.ROWS_PER_PAGE do if w.rows[i].frame:IsShown() and w.rows[i].title:GetText() == "Meister aller Klassen" then cr = w.rows[i] end end
+  for _ = 1, 10 do
+    for i = 1, UI.ROWS_PER_PAGE do if w.rows[i].frame:IsShown() and w.rows[i].title:GetText() == "Alle Klassen: Aufsteiger" then cr = w.rows[i] end end
     if not cr then w.next:Click() end
   end
   check(cr ~= nil and cr.strip:IsShown(), "Klassen-Streifen sichtbar")
@@ -812,7 +812,7 @@ do
   local seen = {}
   for _, a in ipairs(ns.ACHIEVEMENTS) do seen[a.tier] = true end
   check(seen.easy and seen.normal and seen.hard and seen.epic and seen.legendary, "alle fuenf Stufen im Katalog")
-  eq(#ns.ACHIEVEMENTS, 64, "64 Erfolge")
+  eq(#ns.ACHIEVEMENTS, 88, "88 Erfolge")
 end
 
 -- Farbschemata, Seitenleiste, Reflow (0.4.2)
@@ -962,6 +962,41 @@ do
   check(not env.GuildHorizonDB.ach_local.prof_225, "225 noch nicht")
   lines[2][4] = 300; H.advance(env, 6); H.fire(env, "SKILL_LINES_CHANGED")
   eq(ns.Progress.Metrics().prof_masters, 1, "ein Meisterberuf"); check(env.GuildHorizonDB.ach_local.prof_300, "Meister freigeschaltet")
+  check(ns.state.lastError == nil, "keine Addon-Fehler")
+end
+
+
+-- Klassen-Meilensteine, Berufe (GetProfessions), Erfahrungs-Kills
+do
+  local env, ns = fresh({ level = 47 })
+  env.GetProfessions = function() return 1, 2, nil, 4, 5, nil end
+  local P = { { "Bergbau", "i", 259 }, { "Ingenieurskunst", "i", 262 }, nil, { "Angeln", "i", 166 }, { "Kochkunst", "i", 287 } }
+  env.GetProfessionInfo = function(i) local p = P[i]; return p[1], p[2], p[3], 300 end
+  H.login(env, ns); H.advance(env, 7)
+  local me = "Player-6949-004ED940"
+  local r = env.GuildHorizonDB.progress[me]
+  eq(r.skills["Bergbau"], 259, "GetProfessions: Bergbau 259"); eq(r.skill_kind["Angeln"], "s", "Angeln als Nebenberuf")
+  local m = ns.Progress.Metrics()
+  eq(m.prof_max, 262, "Hauptberuf max 262"); eq(m.prof_n, 2, "2 Hauptberufe"); eq(m.prof_sec, 287, "Nebenberuf max 287")
+  check(env.GuildHorizonDB.ach_local.prof_225 and not env.GuildHorizonDB.ach_local.prof_300, "Experte ja, Meister nein")
+  -- Klassen: Paladin Level 47 (Mock) -> 25 und 45, nicht 60
+  eq(m.cls_PALADIN, 47, "Paladin-Stufe"); local L = env.GuildHorizonDB.ach_local
+  check(L.cls_paladin_25 and L.cls_paladin_45 and not L.cls_paladin_60, "Klassen-Meilensteine 25/45, nicht 60")
+  check(not L.cls_warrior_25 and not L.all_classes, "andere Klassen nicht")
+  -- Erfahrung als Beleg
+  local cf = { AddMessage = function() end }
+  env.ChatFrame1 = cf; ns.state.hooks = nil; ns.Progress.InstallHooks()
+  H.fire(env, "CHAT_MSG_COMBAT_XP_GAIN", "Wolf stirbt, Ihr erhaltet 120 Erfahrung.")
+  eq(r.kills, 1, "XP-Zeile zaehlt einen Kill (Ereignis)")
+  cf.AddMessage(cf, "Wolf stirbt, Ihr erhaltet 120 Erfahrung.")
+  eq(r.kills, 1, "dieselbe Zeile ueber AddMessage zaehlt nicht doppelt")
+  H.advance(env, 2)
+  H.fire(env, "CHAT_MSG_COMBAT_XP_GAIN", "Wolf stirbt, Ihr erhaltet 120 Erfahrung.")
+  H.fire(env, "CHAT_MSG_SYSTEM", "Euer Charakter besiegt Wolf.")
+  eq(r.kills, 2, "XP-Zeile + Kill-Zeile = ein Kill")
+  H.advance(env, 2)
+  H.fire(env, "CHAT_MSG_SYSTEM", "Euer Charakter besiegt Eichhörnchen.")
+  eq(r.kills, 2, "ohne Ruf/Ehre/Erfahrung zaehlt es nicht")
   check(ns.state.lastError == nil, "keine Addon-Fehler")
 end
 

@@ -87,16 +87,10 @@ ns.ACHIEVEMENTS = {
   { id = "kills_50000", cat = "adventure_s", tier = "legendary", points = 100, metric = "kills", goal = 50000,
     title = "Legende der Schlachtfelder", desc = "Besiegt gemeinsam 50.000 Gegner.", icon = "INV_Sword_48" },
   -- Persoenlich > Gemeinschaft
-  { id = "recruiter",    cat = "community_p", tier = "easy",   points = 5,  metric = "invites", goal = 5,
-    title = "Anwerber", desc = "Nimm 5 Mitglieder über das Spiel in die Gilde auf.", icon = "Spell_Holy_Restoration" },
   { id = "regular",      cat = "community_p", tier = "easy",   points = 5,  metric = "days_active", goal = 3,
     title = "Stammgast", desc = "Spiele an 3 verschiedenen Tagen.", icon = "INV_Misc_PocketWatch_01" },
   { id = "loyal",        cat = "community_p", tier = "normal", points = 10, metric = "days_active", goal = 14,
     title = "Treue Seele", desc = "Spiele an 14 verschiedenen Tagen.", icon = "INV_Misc_PocketWatch_02" },
-  { id = "recruit_1", cat = "community_p", tier = "easy", points = 5, metric = "invites", goal = 1,
-    title = "Neuer Freund", desc = "Nimm 1 Mitglied über das Spiel in die Gilde auf.", icon = "Spell_Holy_PrayerOfSpirit" },
-  { id = "recruit_15", cat = "community_p", tier = "hard", points = 25, metric = "invites", goal = 15,
-    title = "Gildenwerber", desc = "Nimm 15 Mitglieder über das Spiel in die Gilde auf.", icon = "INV_Misc_Note_01" },
   { id = "days_7", cat = "community_p", tier = "easy", points = 5, metric = "days_active", goal = 7,
     title = "Woche der Treue", desc = "Spiele an 7 verschiedenen Tagen.", icon = "INV_Misc_PocketWatch_01" },
   { id = "days_30", cat = "community_p", tier = "hard", points = 25, metric = "days_active", goal = 30,
@@ -110,18 +104,12 @@ ns.ACHIEVEMENTS = {
     title = "Erfahrener Abenteurer", desc = "Erreiche Level 40.", icon = "INV_Boots_08" },
   { id = "level_60",     cat = "classes",     tier = "hard",   points = 25, metric = "max_level", goal = 60,
     title = "Am Ziel", desc = "Erreiche Level 60.", icon = "INV_Gauntlets_29" },
-  { id = "all_classes",  cat = "classes",     tier = "hard",   points = 25, metric = "classes", goal = 9,
-    title = "Meister aller Klassen", desc = "Erreiche mit jeder Klasse Level 25.", icon = "INV_Shield_09", classes = true },
   { id = "level_10", cat = "classes", tier = "easy", points = 5, metric = "max_level", goal = 10,
     title = "Frischling", desc = "Erreiche Level 10.", icon = "INV_Boots_02" },
   { id = "level_30", cat = "classes", tier = "easy", points = 5, metric = "max_level", goal = 30,
     title = "Fortgeschritten", desc = "Erreiche Level 30.", icon = "INV_Boots_07" },
   { id = "level_50", cat = "classes", tier = "normal", points = 10, metric = "max_level", goal = 50,
     title = "Fast geschafft", desc = "Erreiche Level 50.", icon = "INV_Gauntlets_21" },
-  { id = "classes_3", cat = "classes", tier = "normal", points = 10, metric = "classes", goal = 3, classes = true,
-    title = "Dreierbund", desc = "Erreiche mit 3 Klassen Level 25.", icon = "INV_Shield_04" },
-  { id = "classes_6", cat = "classes", tier = "hard", points = 25, metric = "classes", goal = 6, classes = true,
-    title = "Vielseitig", desc = "Erreiche mit 6 Klassen Level 25.", icon = "INV_Shield_06" },
   -- Persoenlich > Wirtschaft
   { id = "small_change", cat = "economy",     tier = "easy",   points = 5,  metric = "gold_max", goal = 10 * G, unit = "gold",
     title = "Kleingeld", desc = "Besitze 10 Gold.", icon = "INV_Misc_Coin_01" },
@@ -180,8 +168,6 @@ ns.ACHIEVEMENTS = {
     title = "Weitgereist", desc = "Besuche 50 verschiedene Zonen.", icon = "INV_Misc_Map03" },
 }
 
-ns.ACH_BY_ID = {}
-for _, a in ipairs(ns.ACHIEVEMENTS) do ns.ACH_BY_ID[a.id] = a end
 
 -- Klassen (Classic): Token -> Anzeigename und Position im Klassen-Atlas (4x4-Raster, Interface\WorldStateFrame\ICONS-CLASSES)
 ns.CLASS_LEVEL_GOAL = 25
@@ -196,3 +182,32 @@ ns.CLASSES = {
   { token = "WARLOCK", name = "Hexenmeister", tc = { 0.75, 1, 0.25, 0.5 } },
   { token = "PALADIN", name = "Paladin",    tc = { 0, 0.25, 0.5, 0.75 } },
 }
+
+-- Stufen & Klassen: Meilensteine bei Level 25, 45 und 60 fuer jede Klasse (Metrik cls_<TOKEN> = hoechste Stufe dieser Klasse)
+-- und fuer alle Klassen zusammen (classes = Klassen ab Level 25, classes_45, classes_60).
+local CLASS_ICON = { WARRIOR = "Warrior", MAGE = "Mage", ROGUE = "Rogue", DRUID = "Druid", HUNTER = "Hunter", SHAMAN = "Shaman",
+                     PRIEST = "Priest", WARLOCK = "Warlock", PALADIN = "Paladin" }
+local STEPS = {
+  { level = 25, tier = "easy",   points = 5,  name = "Aufsteiger" },
+  { level = 45, tier = "normal", points = 10, name = "Veteran" },
+  { level = 60, tier = "hard",   points = 25, name = "Meister" },
+}
+for _, c in ipairs(ns.CLASSES) do
+  for _, st in ipairs(STEPS) do
+    ns.ACHIEVEMENTS[#ns.ACHIEVEMENTS + 1] = { id = "cls_" .. string.lower(c.token) .. "_" .. st.level, cat = "classes", tier = st.tier,
+      points = st.points, metric = "cls_" .. c.token, goal = st.level, title = c.name .. ": " .. st.name,
+      desc = "Erreiche mit einer Figur der Klasse " .. c.name .. " Level " .. st.level .. ".", icon = "ClassIcon_" .. CLASS_ICON[c.token] }
+  end
+end
+local ALL = {
+  { id = "all_classes", metric = "classes",    level = 25, tier = "hard",      points = 25,  title = "Alle Klassen: Aufsteiger" },
+  { id = "classes_45",  metric = "classes_45", level = 45, tier = "epic",      points = 50,  title = "Alle Klassen: Veteranen" },
+  { id = "classes_60",  metric = "classes_60", level = 60, tier = "legendary", points = 100, title = "Meister aller Klassen" },
+}
+for _, a in ipairs(ALL) do
+  ns.ACHIEVEMENTS[#ns.ACHIEVEMENTS + 1] = { id = a.id, cat = "classes", tier = a.tier, points = a.points, metric = a.metric, goal = #ns.CLASSES,
+    title = a.title, desc = "Erreiche mit jeder Klasse Level " .. a.level .. ".", icon = "INV_Shield_09", classes = true, level = a.level }
+end
+
+ns.ACH_BY_ID = {}
+for _, a in ipairs(ns.ACHIEVEMENTS) do ns.ACH_BY_ID[a.id] = a end

@@ -127,3 +127,10 @@ In Phase 0 wurden diese Quellen **nicht** online abgerufen; Inhalte sind nicht G
 | --- | --- | --- |
 | `GetNumSkillLines()`, `GetSkillLineInfo(i)` (Name, Überschrift?, aufgeklappt?, Stufe) | Berufsstufen für die Berufs-Erfolge | unverified |
 | `SKILL_LINES_CHANGED` | Neu lesen bei Berufsfortschritt | unverified |
+
+## 0.4.10 (unverified)
+| API / Ereignis | Zweck | Status |
+| --- | --- | --- |
+| `GetProfessions()`, `GetProfessionInfo(index)` | Berufsstufen (Berufe-Fenster ist im Client sichtbar, Funktionen ungeprüft) | unverified |
+| `CHAT_MSG_SKILL` | Neu lesen nach Fertigkeitsanstieg | unverified |
+| Zeile „X stirbt, Ihr erhaltet N Erfahrung.“ / `COMBATLOG_XPGAIN_FIRSTPERSON` | Kill-Beleg für Gegner mit Erfahrung | unverified |

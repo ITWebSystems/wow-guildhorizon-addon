@@ -106,24 +106,48 @@ for _, n in ipairs({ "alchemie", "alchemy", "schmiedekunst", "blacksmithing", "v
 P.SECONDARY = {}
 for _, n in ipairs({ "angeln", "fishing", "kochkunst", "cooking", "erste hilfe", "first aid", "archäologie", "archaeology" }) do P.SECONDARY[n] = true end
 
--- Berufsstufen des aktuellen Charakters lesen (GetNumSkillLines/GetSkillLineInfo, UNVERIFIED im Forever-Client). Zugeklappte
--- Fertigkeits-Ueberschriften koennen Eintraege verbergen; das Fenster wird dafuer nicht veraendert.
+-- Berufsstufen des aktuellen Charakters lesen. Der Forever-Client hat das Berufe-Fenster der neueren Clients (Praxistest:
+-- "Bergbau 259/300"): GetProfessions() liefert Indizes (2 Hauptberufe, dann Archaeologie, Angeln, Kochkunst, Erste Hilfe),
+-- GetProfessionInfo(index) Name und Stufe. Fallback: GetNumSkillLines/GetSkillLineInfo (aeltere Clients; zugeklappte
+-- Ueberschriften koennen Eintraege verbergen). UNVERIFIED im Detail.
 function P.ScanSkills()
   if not ns.Active() then return end
   local r = P.Rec()
   if not r then return end
-  local okn, n = ns.call("GetNumSkillLines")
-  if not okn or type(n) ~= "number" then return end
-  local found, changed = {}, false
-  for i = 1, math.min(n, 80) do
-    local ok, name, header, _, rank = ns.call("GetSkillLineInfo", i)
-    if ok and type(name) == "string" and not header and type(rank) == "number" then
-      local low = string.lower(name)
-      if P.PRIMARY[low] or P.SECONDARY[low] then found[ns.trunc(name, 40)] = math.floor(rank) end
+  local found, kinds = {}, {}
+  local ok, a, b, c, d, e, f = ns.call("GetProfessions")
+  if ok and (a or b or c or d or e or f) then
+    for slot, idx in ipairs({ a or false, b or false, c or false, d or false, e or false, f or false }) do
+      if idx then
+        local oki, name, _, rank = ns.call("GetProfessionInfo", idx)
+        if oki and type(name) == "string" and type(rank) == "number" then
+          local nm = ns.trunc(name, 40)
+          found[nm] = math.floor(rank)
+          kinds[nm] = slot <= 2 and "p" or "s"
+        end
+      end
+    end
+  else
+    local okn, n = ns.call("GetNumSkillLines")
+    if okn and type(n) == "number" then
+      for i = 1, math.min(n, 80) do
+        local oks, name, header, _, rank = ns.call("GetSkillLineInfo", i)
+        if oks and type(name) == "string" and not header and type(rank) == "number" then
+          local low = string.lower(name)
+          if P.PRIMARY[low] or P.SECONDARY[low] then
+            local nm = ns.trunc(name, 40)
+            found[nm] = math.floor(rank); kinds[nm] = P.PRIMARY[low] and "p" or "s"
+          end
+        end
+      end
     end
   end
+  if next(found) == nil then return end
   r.skills = type(r.skills) == "table" and r.skills or {}
+  r.skill_kind = type(r.skill_kind) == "table" and r.skill_kind or {}
+  local changed = false
   for name, rank in pairs(found) do
+    r.skill_kind[name] = kinds[name]
     if (r.skills[name] or 0) < rank then r.skills[name] = rank; changed = true end   -- nur Zunahmen (Verlernen aendert nichts)
   end
   if changed then P.Evaluate() end
@@ -156,7 +180,7 @@ end
 -- ---------------------------------------------------------------- Metriken ueber alle Charaktere dieses Accounts
 function P.Metrics()
   local m = { kills = 0, gold_earned = 0, gold_max = 0, bank_deposit = 0, invites = 0, classes = 0, class_set = {}, guild_size = 0,
-              max_level = 0, days_active = 0, zones = 0, honor = 0, prof_max = 0, prof_sec = 0, prof_n = 0, prof_masters = 0 }
+              max_level = 0, days_active = 0, zones = 0, honor = 0, prof_max = 0, prof_sec = 0, prof_n = 0, prof_masters = 0, class_lv = {}, classes_45 = 0, classes_60 = 0 }
   local daySet, zoneSet, masterSet = {}, {}, {}
   local d = GuildHorizonDB
   if type(d) == "table" and type(d.guild_size) == "number" then m.guild_size = d.guild_size end
@@ -177,20 +201,27 @@ function P.Metrics()
           for name, rank in pairs(r.skills) do
             if type(rank) == "number" then
               local low = string.lower(tostring(name))
-              if P.PRIMARY[low] then
+              local kind = type(r.skill_kind) == "table" and r.skill_kind[name] or (P.PRIMARY[low] and "p" or (P.SECONDARY[low] and "s" or nil))
+              if kind == "p" then
                 if rank >= 1 then n = n + 1 end
                 if rank > m.prof_max then m.prof_max = rank end
                 if rank >= 300 then masterSet[low] = true end
-              elseif P.SECONDARY[low] and rank > m.prof_sec then m.prof_sec = rank end
+              elseif kind == "s" and rank > m.prof_sec then m.prof_sec = rank end
             end
           end
           if n > m.prof_n then m.prof_n = n end
         end
+        if r.class and (r.level or 0) > (m.class_lv[r.class] or 0) then m.class_lv[r.class] = r.level end
         if r.class and (r.level or 0) >= ns.CLASS_LEVEL_GOAL then m.class_set[r.class] = true end
       end
     end
   end
   m.classes = ns.count(m.class_set)
+  for tok, lv in pairs(m.class_lv) do
+    m["cls_" .. tok] = lv
+    if lv >= 45 then m.classes_45 = m.classes_45 + 1 end
+    if lv >= 60 then m.classes_60 = m.classes_60 + 1 end
+  end
   m.prof_masters = ns.count(masterSet)
   m.days_active, m.zones = ns.count(daySet), ns.count(zoneSet)
   return m
@@ -313,6 +344,53 @@ function P.KillName(text)
   return nil
 end
 
+-- "X stirbt, Ihr erhaltet N Erfahrung." (Standard-Zeile fuer Kills mit Erfahrung): zugleich Kill-Beleg und Belohnung. Kritter und
+-- graue Gegner geben keine Erfahrung und zaehlen damit (bei Standard-Einstellung) nicht. Wortlaut unverified.
+P.XP_PATTERNS = { "^(.+) stirbt, Ihr erhaltet %d+ Erfahrung", "^(.+) dies, you gain %d+ experience" }
+local function clean(text)
+  text = string.gsub(text, "|c%x%x%x%x%x%x%x%x", "")
+  text = string.gsub(text, "|r", "")
+  text = string.gsub(text, "^%s*%[%d+:%d+[:%d]*%]%s*", "")
+  return text
+end
+function P.XpName(text)
+  if type(text) ~= "string" or not (string.find(text, "Erfahrung", 1, true) or string.find(text, "experience", 1, true)) then return nil end
+  text = clean(text)
+  for _, pat in ipairs(P.XP_PATTERNS) do
+    local n = string.match(text, pat)
+    if n then return n end
+  end
+  local g = P.xpGlobal
+  if g == nil then
+    g = {}
+    local gs = ns.api("COMBATLOG_XPGAIN_FIRSTPERSON")
+    if type(gs) == "string" then
+      local pat = string.gsub(gs, "([%(%)%.%%%+%-%*%?%[%^%$])", "%%%1")
+      pat = string.gsub(pat, "%%%%s", "(.+)"); pat = string.gsub(pat, "%%%%d", "%%d+")
+      g[1] = "^" .. pat
+    end
+    P.xpGlobal = g
+  end
+  for _, pat in ipairs(g) do
+    local n = string.match(text, pat)
+    if n then return n end
+  end
+  return nil
+end
+
+function P.XpLine(text)
+  local name = P.XpName(text)
+  if not name then return false end
+  local st = S()
+  local now = ns.clock()
+  if st.lastXp and st.lastXp.name == name and now - st.lastXp.at < 1 then return true end   -- dieselbe Zeile ueber zwei Wege
+  st.lastXp = { name = name, at = now }
+  st.diag.xp = (st.diag.xp or 0) + 1
+  P.KillSeen("xp", name)
+  P.OnReward("xp")
+  return true
+end
+
 function P.NeedReward()
   local set = GuildHorizonDB and GuildHorizonDB.settings
   return not (set and set.kills_need_reward == false) and not S().rewardFallback
@@ -329,9 +407,12 @@ function P.CountKill()
 end
 
 -- Ein eigener Kill wurde erkannt (aus dem Kampflog oder aus einer Chat-Zeile).
-function P.KillSeen(source)
+function P.KillSeen(source, name)
   local st = S()
   local now = ns.clock()
+  -- gleicher Name ueber einen anderen Weg innerhalb weniger Sekunden = derselbe Kill
+  if name and st.lastKillName == name and st.lastKillSrc ~= source and st.lastKillAt and now - st.lastKillAt < 3 then return end
+  st.lastKillName = name or st.lastKillName
   -- derselbe Kill kann ueber Kampflog UND Chat gemeldet werden: nur wenn die Quelle wechselt, gilt das Fenster
   if st.lastKillAt and st.lastKillSrc ~= source and now - st.lastKillAt < P.DEDUP_WINDOW then return end
   st.lastKillAt, st.lastKillSrc = now, source
@@ -377,12 +458,13 @@ function P.OnChat(event, text)
     ns.say("[" .. event .. "] " .. (okp and shown or "?"))
     if st.logCount == P.LOG_MAX then ns.say("Protokoll beendet (" .. P.LOG_MAX .. " Zeilen). Neu starten mit /gh log.") end
   end
+  pcall(P.XpLine, text)
   local ok, name = pcall(P.KillName, text)
   if ok and name then
     d.killMsg = d.killMsg + 1
     d.killEvent = event
     d.lastKill = name
-    P.KillSeen("chat")
+    P.KillSeen("chat", name)
   end
 end
 
@@ -392,17 +474,25 @@ function P.OnLine(text)
   local st = S()
   if st.inLine or not ns.Active() or type(text) ~= "string" then return end
   st.inLine = true
-  local ok, name = pcall(P.KillName, text)
+  pcall(function()
+    local d = st.diag
+    d.lines = (d.lines or 0) + 1
+    if st.logChat and st.logCount < P.LOG_MAX and (string.find(text, "besiegt", 1, true) or string.find(text, "stirbt", 1, true)
+        or string.find(text, "Erfahrung", 1, true) or string.find(text, "Ehre", 1, true) or string.find(text, "Ruf", 1, true)) then
+      st.logCount = st.logCount + 1
+      ns.say("[Zeile] " .. string.sub(text, 1, 160))
+    end
+    local name = P.KillName(text)
+    if name then
+      d.killMsg = d.killMsg + 1
+      d.killEvent = d.killEvent or "AddMessage"
+      d.lastKill = name
+      d.viaLine = (d.viaLine or 0) + 1
+      P.KillSeen("line", name)
+    end
+    P.XpLine(text)
+  end)
   st.inLine = false
-  local d = st.diag
-  d.lines = (d.lines or 0) + 1
-  if ok and name then
-    d.killMsg = d.killMsg + 1
-    d.killEvent = d.killEvent or "AddMessage"
-    d.lastKill = name
-    d.viaLine = (d.viaLine or 0) + 1
-    P.KillSeen("line")
-  end
 end
 
 function P.ToggleLog(on)

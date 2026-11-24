@@ -462,7 +462,7 @@ function UI.FillRow(row, a, m, done)
     row.bar:Hide(); row.strip:Show()
     for i, c in ipairs(ns.CLASSES) do
       local t = row.classIcons[i]
-      if m.class_set[c.token] then t:SetVertexColor(1, 1, 1) else t:SetVertexColor(0.28, 0.28, 0.30) end
+      if (m.class_lv[c.token] or 0) >= (a.level or ns.CLASS_LEVEL_GOAL) then t:SetVertexColor(1, 1, 1) else t:SetVertexColor(0.28, 0.28, 0.30) end
     end
     row.count:ClearAllPoints(); row.count:SetPoint("TOPLEFT", row.frame, "TOPLEFT", 72 + 9 * 24 + 8, -50)
   else
@@ -689,7 +689,11 @@ local function navItem(parent, i, nav)
   local b = create("Button", nil, parent)
   b:SetSize(UI.NAV_W, 54)
   b:SetPoint("TOPLEFT", parent, "TOPLEFT", 16, -88 - (i - 1) * 60)
-  b.surf = surface(b, "panel", 10, "line")
+  b.surf = surface(b, "panel", 10)   -- ohne 1-px-Rand: Auswahl zeigt eine Akzentleiste (saubere Darstellung bei jedem Maßstab)
+  b.bar = create("Frame", nil, b); b.bar:SetSize(4, 28); b.bar:SetPoint("LEFT", b, "LEFT", 0, 0)
+  b.bar.surf = surface(b.bar, "accentHi", 2)
+  b.bar:SetFrameLevel((b:GetFrameLevel() or 1) + 2)
+  b.bar:Hide()
   local ring = create("Frame", nil, b); ring:SetSize(38, 38); ring:SetPoint("TOPLEFT", b, "TOPLEFT", 9, -8)
   ring.surf = surface(ring, "bg", 8, "line")
   local ic = ring:CreateTexture(nil, "ARTWORK"); ic:SetSize(30, 30); ic:SetPoint("CENTER", ring, "CENTER", 0, 0)
@@ -701,8 +705,8 @@ local function navItem(parent, i, nav)
   b.st = { sel = false, hover = false }
   local function apply()
     b.surf:SetRole((b.st.sel and "panel2") or (b.st.hover and "hover") or "panel")
-    b.surf:SetEdge(b.st.sel and "accent" or "line")
-    ring.surf:SetEdge(b.st.sel and "accent" or "line")
+    ring.surf:SetEdge(b.st.sel and "accentHi" or "line")
+    if b.st.sel then b.bar:Show() else b.bar:Hide() end
     local c = b.st.sel and C.bone or C.text
     b.title:SetTextColor(c[1], c[2], c[3])
   end
@@ -911,8 +915,8 @@ local function buildSettings(p, w)
   option(c2, -214, "Position mit Gilden-Addons teilen", "share_position", false,
          "Freiwillig, standardmäßig aus. Wirkt mit dem Gilden-Sync (kommende Version); auf der Website sehen es nur Administratoren.")
   option(c2, -298, "Gilden-Sync", "sync", true, "Austausch mit anderen GuildHorizon-Addons deiner Gilde (kommende Version).")
-  option(c2, -376, "Nur Gegner mit Ruf oder Ehre zählen", "kills_need_reward", true,
-         "Aus: jeder besiegte Gegner zählt. An: nur Gegner, die Ruf oder Ehre geben.")
+  option(c2, -376, "Nur Gegner mit Ruf, Ehre oder Erfahrung zählen", "kills_need_reward", true,
+         "Aus: jeder besiegte Gegner zählt. An: nur Gegner, die Ruf, Ehre oder Erfahrung geben (keine Kritter).")
   local nt = wrap(text(c2, 12, "muted", "LEFT"), colW - 36, 40); nt:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -470)
   nt:SetText("Ohne Gilde ruht das Addon vollständig. Es sendet selbst nichts ins Internet.")
   w.chkPos, w.chkNotes, w.chkMini = w.byKey.position, w.byKey.notes, w.byKey.minimap

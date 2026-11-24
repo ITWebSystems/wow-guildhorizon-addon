@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.10] – 2026-11-24 (Berufe, Gegner über Erfahrung, Klassen-Meilensteine, Navigation)
+
+### Behoben
+- **Berufe:** Der Forever-Client hat das Berufe-Fenster der neueren Clients (Screenshot „Bergbau 259/300“). Das Addon liest jetzt `GetProfessions()` + `GetProfessionInfo()` (2 Hauptberufe, dann Archäologie/Angeln/Kochkunst/Erste Hilfe); `GetSkillLineInfo` bleibt als Rückfall. Zusätzliche Auslöser: `CHAT_MSG_SKILL`. Nicht verifiziert im Client.
+- **Gegner zählen:** Zusätzlicher Beleg über die Erfahrungszeile „X stirbt, Ihr erhaltet N Erfahrung.“ (Kill + Belohnung zugleich; Chat-Ereignis `CHAT_MSG_COMBAT_XP_GAIN` und Chatfenster-Zeile, Doppelmeldungen werden entfernt, Kill-Zeile + Erfahrung = ein Kill). Kritter/graue Gegner ohne Erfahrung, Ruf und Ehre zählen mit der Standard-Einstellung weiterhin nicht; Schalter heißt jetzt „Nur Gegner mit Ruf, Ehre oder Erfahrung zählen“. `/gh log` protokolliert nun auch Zeilen aus den Chatfenstern ([Zeile]). Nicht verifiziert (Wortlaut der Erfahrungszeile).
+- **Navigation links:** Der 1-px-Rahmen am gewählten Reiter wurde nicht sauber gezeichnet. Jetzt ohne Rahmen: dunkle Fläche plus Akzentleiste links, Symbolrahmen in Akzentfarbe.
+
+### Geändert
+- **Stufen & Klassen** stark erweitert: für **jede der 9 Klassen** Meilensteine bei **Level 25, 45 und 60** (27 Erfolge: Aufsteiger/Veteran/Meister) sowie „Alle Klassen“ bei 25/45/60 (Aufsteiger/Veteranen/Meister aller Klassen). „Dreierbund“ und „Vielseitig“ entfallen.
+- Erfolge „Nimm n Mitglieder über das Spiel in die Gilde auf“ (Anwerber, Neuer Freund, Gildenwerber) entfernt. Jetzt 88 Erfolge. Der Aufnahme-Zähler bleibt in der Übersicht.
+
 ## [0.4.9] – 2026-11-21 (Berufs-Erfolge)
 
 ### Hinzugefügt
