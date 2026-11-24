@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.12] – 2026-11-24 (Übersicht repariert)
+
+### Behoben
+- **Übersicht zeigte keine Werte** (Charakter, Gilde, Zähler leer): Das neue Detail-Panel aus 0.4.11 hieß `w.detail` und überschrieb das gleichnamige Textfeld der Übersicht; im Client brach dadurch das Aktualisieren der Übersicht ab. Panel heißt jetzt `w.detailPane`; ein Test prüft, dass `w.detail` ein Textfeld bleibt. Der Mock hatte den Fehler nicht gezeigt, weil unbekannte Widget-Methoden dort stillschweigend nichts tun.
+
 ## [0.4.11] – 2026-11-24 (Erfolge anklickbar, Detailansicht, Filter)
 
 ### Hinzugefügt

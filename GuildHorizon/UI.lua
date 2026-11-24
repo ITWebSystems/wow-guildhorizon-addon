@@ -547,11 +547,11 @@ function UI.RefreshFame()
   end
   if detail then
     w.empty:Hide(); w.prev:Hide(); w.next:Hide(); w.pageText:SetText("")
-    w.detail:Show()
+    w.detailPane:Show()
     UI.FillDetail(detail, m, done[detail.id])
     return
   end
-  w.detail:Hide()
+  w.detailPane:Hide()
   if #list == 0 then
     local soon = c and c.soon
     local msg = "Hier gibt es noch keine Erfolge."
@@ -568,7 +568,7 @@ end
 
 -- Detailansicht eines Erfolgs
 function UI.FillDetail(a, m, doneTs)
-  local d = UI.w.detail
+  local d = UI.w.detailPane
   local done = doneTs ~= nil
   local tier = ns.TIERS[a.tier]
   local tc = tier.color
@@ -967,7 +967,7 @@ local function buildFame(p, w)
   -- Detailansicht (ersetzt die Liste, wenn ein Erfolg angeklickt wurde)
   local DH = UI.ROWS_PER_PAGE * UI.ROW_H - 6
   local dt = card(pane, 0, -100, PW, DH)
-  w.detail = dt
+  w.detailPane = dt
   dt:Hide()
   local dring = create("Frame", nil, dt); dring:SetSize(72, 72); dring:SetPoint("TOPLEFT", dt, "TOPLEFT", 22, -22)
   dt.ring = nine(dring, "BACKGROUND", C.accent, 12, 0)
