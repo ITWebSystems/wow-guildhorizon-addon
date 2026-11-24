@@ -46,6 +46,8 @@ local function create(kind, name, parent)
   return fn(kind, name, parent)
 end
 
+UI.create = create
+
 local function media(file) return "Interface\\AddOns\\" .. (ns.ADDON_NAME or "GuildHorizon") .. "\\Media\\" .. file end
 UI.media = media
 
@@ -309,12 +311,14 @@ end
 local NAV = {
   { title = "Übersicht",     icon = "INV_Scroll_03" },
   { title = "Gildenruhm",    icon = "INV_Jewelry_Trinketpvp_01" },
+  { title = "Würfel",        icon = "INV_Misc_Dice_02" },
   { title = "Einstellungen", icon = "INV_Misc_Gear_01" },
   { title = "Info",          icon = "INV_Misc_Book_09" },
 }
 UI.NAV = NAV
-UI.TABS = { NAV[1].title, NAV[2].title, NAV[3].title, NAV[4].title }
+UI.TABS = { NAV[1].title, NAV[2].title, NAV[3].title, NAV[4].title, NAV[5].title }
 UI.ROWS_PER_PAGE = 5
+UI.ROLL_ROWS, UI.ROLL_ROW_H = 6, 60
 UI.ROW_H = 74
 local CLASS_ATLAS = "Interface\\WorldStateFrame\\ICONS-CLASSES"
 
@@ -415,8 +419,9 @@ function UI.Refresh()
   local tab = UI.tab or 1
   if tab == 1 then UI.RefreshOverview()
   elseif tab == 2 then UI.RefreshFame()
-  elseif tab == 3 then for _, c in ipairs(w.checks) do c.Refresh() end; UI.RefreshSlider(); UI.RefreshSwatches()
-  elseif tab == 4 then UI.RefreshInfo() end
+  elseif tab == 3 then UI.RefreshRolls()
+  elseif tab == 4 then for _, c in ipairs(w.checks) do c.Refresh() end; UI.RefreshSlider(); UI.RefreshSwatches(); UI.RefreshHudButtons()
+  elseif tab == 5 then UI.RefreshInfo() end
 end
 
 function UI.RefreshNav()
@@ -425,7 +430,8 @@ function UI.RefreshNav()
   local _, got, pts = UI.Stats(nil)
   local total = UI.Stats(nil)
   local th = ns.THEME_BY_ID[UI.themeId]
-  local subs = { head, pts .. " Punkte  ·  " .. got .. "/" .. total, th and th.name or "", "v" .. ns.VERSION }
+  local nr = #ns.Rolls.History()
+  local subs = { head, pts .. " Punkte  ·  " .. got .. "/" .. total, nr == 1 and "1 Wurf gespeichert" or (nr .. " Würfe gespeichert"), th and th.name or "", "v" .. ns.VERSION }
   for i, n in ipairs(w.nav) do n.sub:SetText(subs[i]) end
   local c = C[lvl] or C.idle
   w.nav[1].sub:SetTextColor(c[1], c[2], c[3])
@@ -462,6 +468,7 @@ function UI.RefreshOverview()
   w.cLevel:SetText(tostring(m.max_level))
   w.cDays:SetText(tostring(m.days_active))
   w.cZones:SetText(tostring(m.zones))
+  UI.RefreshNear(m)
   local total, got, pts = UI.Stats(nil)
   w.fameBig:SetText(tostring(pts))
   w.fameLine:SetText(got .. " von " .. total .. " Erfolgen  ·  Punkte vorläufig")
@@ -896,6 +903,64 @@ local function buildOverview(p, w)
   w.cKills, w.cGold, w.cBank = stat(1, 1, "Gegner"), stat(1, 2, "Gesammelt"), stat(1, 3, "Eingezahlt")
   w.cMax, w.cInv, w.cGuild = stat(2, 1, "Gold max."), stat(2, 2, "Aufnahmen"), stat(2, 3, "Gildengröße")
   w.cLevel, w.cDays, w.cZones = stat(3, 1, "Höchste Stufe"), stat(3, 2, "Spieltage"), stat(3, 3, "Zonen")
+
+  -- Fast geschafft: die drei Erfolge mit dem meisten Fortschritt (anklickbar)
+  local nc = card(p, 0, -444, UI.BODY_W, 104)
+  local nt = text(nc, 14, "accentHi", "LEFT", "display"); nt:SetPoint("TOPLEFT", nc, "TOPLEFT", 18, -14); nt:SetText("Fast geschafft")
+  w.nearEmpty = text(nc, 13, "muted", "LEFT"); w.nearEmpty:SetPoint("TOPLEFT", nc, "TOPLEFT", 18, -52); w.nearEmpty:SetWidth(UI.BODY_W - 36)
+  w.near = {}
+  for i = 1, 3 do
+    local b = create("Button", nil, nc)
+    b:SetSize(236, 56); b:SetPoint("TOPLEFT", nc, "TOPLEFT", 10 + (i - 1) * 247, -38)
+    b.surf = surface(b, "panel2", 8)
+    b:SetScript("OnEnter", function() b.surf:SetRole("hover") end)
+    b:SetScript("OnLeave", function() b.surf:SetRole("panel2") end)
+    b:SetScript("OnClick", function() if b.ach then UI.sel = nil; UI.filter = "all"; UI.SelectTab(2); UI.OpenDetail(b.ach) end end)
+    b.icon = b:CreateTexture(nil, "ARTWORK"); b.icon:SetSize(32, 32); b.icon:SetPoint("LEFT", b, "LEFT", 10, 0)
+    b.title = text(b, 13, "bone", "LEFT", "medium"); b.title:SetPoint("TOPLEFT", b, "TOPLEFT", 52, -8); b.title:SetWidth(176)
+    b.bar = pill(b, 130, 6); b.bar:SetPoint("TOPLEFT", b, "TOPLEFT", 52, -30)
+    b.count = text(b, 12, "muted", "LEFT"); b.count:SetPoint("TOPLEFT", b, "TOPLEFT", 188, -26); b.count:SetWidth(44)
+    w.near[i] = b
+  end
+end
+
+-- Die n Erfolge mit dem groessten Teilfortschritt (nicht erreicht, Fortschritt > 0)
+function UI.NearlyDone(n, m)
+  local done = (GuildHorizonDB and GuildHorizonDB.ach_local) or {}
+  local list = {}
+  for _, a in ipairs(ns.ACHIEVEMENTS) do
+    if not done[a.id] then
+      local f = math.min(1, (m[a.metric] or 0) / a.goal)
+      if f > 0 and f < 1 then list[#list + 1] = { a = a, f = f } end
+    end
+  end
+  table.sort(list, function(x, y)
+    if x.f ~= y.f then return x.f > y.f end
+    return x.a.points > y.a.points
+  end)
+  local out = {}
+  for i = 1, math.min(n, #list) do out[i] = list[i] end
+  return out
+end
+
+function UI.RefreshNear(m)
+  local w = UI.w
+  local list = UI.NearlyDone(3, m)
+  w.nearEmpty:SetText(#list == 0 and "Noch nichts begonnen – sammle Gegner, Gold oder Stufen, dann erscheinen hier deine nächsten Erfolge." or "")
+  for i = 1, 3 do
+    local b, e = w.near[i], list[i]
+    if e then
+      b.ach = e.a
+      b:Show()
+      b.icon:SetTexture(iconPath(e.a.icon))
+      b.title:SetText(e.a.title)
+      b.bar:SetValue(e.f)
+      b.count:SetText(math.floor(e.f * 100) .. " %")
+    else
+      b.ach = nil
+      b:Hide()
+    end
+  end
 end
 
 local function buildFame(p, w)
@@ -1021,6 +1086,114 @@ local function buildFame(p, w)
   w.pageText = text(pane, 12, "muted", "CENTER"); w.pageText:SetPoint("TOP", pane, "TOP", 0, py - 8); w.pageText:SetWidth(160)
 end
 
+local function buildRolls(p, w)
+  local PW = UI.BODY_W
+  local hd = card(p, 0, 0, PW, 92)
+  local ht = text(hd, 16, "bone", "LEFT", "display"); ht:SetPoint("TOPLEFT", hd, "TOPLEFT", 18, -14); ht:SetText("Würfel-Verlauf")
+  w.rollStats = {}
+  for i, cap in ipairs({ "Würfe", "Von dir gewonnen", "Meiste Gewinne", "Zuletzt" }) do
+    local x = 18 + (i - 1) * 168
+    local c = text(hd, 12, "muted", "LEFT"); c:SetPoint("TOPLEFT", hd, "TOPLEFT", x, -46); c:SetText(cap)
+    local v = text(hd, 14, "accentHi", "LEFT", "medium"); v:SetPoint("TOPLEFT", hd, "TOPLEFT", x, -64); v:SetWidth(160)
+    w.rollStats[i] = v
+  end
+  w.btnClearRolls = UI.Button(hd, "Verlauf löschen", 140, 26, false, function()
+    if UI.clearArmed then ns.Rolls.ClearHistory(); UI.clearArmed = nil; UI.rpage = 1; UI.RefreshRolls()
+    else UI.clearArmed = ns.now(); UI.RefreshRolls() end
+  end)
+  w.btnClearRolls:SetPoint("TOPRIGHT", hd, "TOPRIGHT", -18, -14)
+  w.rollRows = {}
+  local RH = UI.ROLL_ROW_H
+  for i = 1, UI.ROLL_ROWS do
+    local fr = create("Button", nil, p)
+    fr:SetSize(PW, RH - 6); fr:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -100 - (i - 1) * RH)
+    local r = { frame = fr }
+    r.surf = surface(fr, "panel", 10, "line")
+    r.title = text(fr, 14, "bone", "LEFT", "medium"); r.title:SetPoint("TOPLEFT", fr, "TOPLEFT", 16, -8); r.title:SetWidth(PW - 250)
+    r.win = text(fr, 12, "text", "LEFT"); r.win:SetPoint("TOPLEFT", fr, "TOPLEFT", 16, -28); r.win:SetWidth(PW - 250)
+    r.sum = text(fr, 12, "muted", "LEFT"); r.sum:SetPoint("TOPLEFT", fr, "TOPLEFT", 16, -43); r.sum:SetWidth(PW - 250)
+    r.date = text(fr, 12, "muted", "RIGHT"); r.date:SetPoint("TOPRIGHT", fr, "TOPRIGHT", -16, -10); r.date:SetWidth(200)
+    fr:SetScript("OnEnter", function(self)
+      r.surf:SetRole("hover"); r.surf:SetEdge("accent")
+      local e = r.entry
+      local tip = ns.api("GameTooltip")
+      if e and type(tip) == "table" then
+        pcall(function()
+          tip:SetOwner(self, "ANCHOR_RIGHT")
+          tip:AddLine(e.key or "?", 1, 0.82, 0.3)
+          for _, l in ipairs(ns.Rolls.LinesOf(e)) do tip:AddLine(l, 1, 1, 1, true) end
+          tip:Show()
+        end)
+      end
+    end)
+    fr:SetScript("OnLeave", function()
+      r.surf:SetRole("panel"); r.surf:SetEdge("line")
+      local tip = ns.api("GameTooltip")
+      if type(tip) == "table" then pcall(function() tip:Hide() end) end
+    end)
+    w.rollRows[i] = r
+  end
+  w.rollEmpty = card(p, 0, -100, PW, 120)
+  w.rollEmpty.text = text(w.rollEmpty, 14, "muted", "CENTER"); w.rollEmpty.text:SetPoint("CENTER", w.rollEmpty, "CENTER", 0, 0); w.rollEmpty.text:SetWidth(PW - 60)
+  local py = -100 - UI.ROLL_ROWS * RH + 2
+  w.rollPrev = UI.Button(p, "‹  Zurück", 100, 28, false, function() UI.rpage = (UI.rpage or 1) - 1; UI.RefreshRolls() end)
+  w.rollPrev:SetPoint("TOPLEFT", p, "TOPLEFT", 0, py)
+  w.rollNext = UI.Button(p, "Weiter  ›", 100, 28, false, function() UI.rpage = (UI.rpage or 1) + 1; UI.RefreshRolls() end)
+  w.rollNext:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, py)
+  w.rollPage = text(p, 12, "muted", "CENTER"); w.rollPage:SetPoint("TOP", p, "TOP", 0, py - 8); w.rollPage:SetWidth(160)
+  p:EnableMouseWheel(true)
+  p:SetScript("OnMouseWheel", function(_, delta) UI.rpage = (UI.rpage or 1) + (delta > 0 and -1 or 1); UI.RefreshRolls() end)
+end
+
+function UI.RefreshRolls()
+  local w = UI.w
+  local R = ns.Rolls
+  local h = R.History()
+  local n = #h
+  local st = R.Stats()
+  local pages = math.max(1, math.ceil(n / UI.ROLL_ROWS))
+  UI.rpage = math.max(1, math.min(UI.rpage or 1, pages))
+  w.rollStats[1]:SetText(tostring(st.total))
+  w.rollStats[2]:SetText(st.total > 0 and (st.mine .. " von " .. st.total) or "–")
+  w.rollStats[3]:SetText(st.top and (st.top .. " (" .. st.topCount .. ")") or "–")
+  w.rollStats[4]:SetText(st.last and (UI.FormatDate(st.last) or "–") or "–")
+  if UI.clearArmed and ns.now() - UI.clearArmed > 5 then UI.clearArmed = nil end
+  w.btnClearRolls.label:SetText(UI.clearArmed and "Wirklich löschen?" or "Verlauf löschen")
+  w.btnClearRolls:SetActive(UI.clearArmed ~= nil)
+  for i = 1, UI.ROLL_ROWS do
+    local r = w.rollRows[i]
+    local e = h[n - ((UI.rpage - 1) * UI.ROLL_ROWS + i) + 1]
+    if e then
+      r.entry = e
+      r.frame:Show()
+      r.title:SetText(e.link or e.key or "?")
+      if e.allpassed then r.win:SetText("Alle haben gepasst.")
+      elseif e.winner then
+        local roll = e.players and e.players[e.winner] and e.players[e.winner].roll
+        r.win:SetText("Gewonnen von " .. e.winner .. (roll and (" (Wurf " .. roll .. ")") or ""))
+      else r.win:SetText("Gewinner nicht gesehen.") end
+      local cnt = { need = 0, greed = 0, disenchant = 0, pass = 0 }
+      for _, pl in pairs(e.players or {}) do if cnt[pl.choice] then cnt[pl.choice] = cnt[pl.choice] + 1 end end
+      local parts = {}
+      for _, k in ipairs(R.CHOICE_ORDER) do if cnt[k] > 0 then parts[#parts + 1] = R.CHOICE_LABEL[k] .. " " .. cnt[k] end end
+      r.sum:SetText(#parts > 0 and table.concat(parts, "  ·  ") or "")
+      r.date:SetText(UI.FormatDate(e.done, true) or "")
+    else
+      r.entry = nil
+      r.frame:Hide()
+    end
+  end
+  if n == 0 then
+    w.rollEmpty.text:SetText(R.HistoryOn() and "Noch keine Würfe gespeichert. Sobald in deiner Gruppe um Beute gewürfelt wird, erscheint der Verlauf hier."
+      or "Der Verlauf ist ausgeschaltet (Einstellungen › Banner & Würfel).")
+    w.rollEmpty:Show()
+  else
+    w.rollEmpty:Hide()
+  end
+  w.rollPage:SetText(pages > 1 and ("Seite " .. UI.rpage .. " / " .. pages) or "")
+  if pages > 1 then w.rollPrev:Show(); w.rollNext:Show() else w.rollPrev:Hide(); w.rollNext:Hide() end
+end
+
 local function buildSettings(p, w)
   local function setting(key, default)
     return function()
@@ -1037,6 +1210,16 @@ local function buildSettings(p, w)
     end
   end
   local colW = 374
+  local A = create("Frame", nil, p); A:SetSize(UI.BODY_W, UI.BODY_H); A:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
+  local B = create("Frame", nil, p); B:SetSize(UI.BODY_W, UI.BODY_H); B:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
+  w.setA, w.setB = A, B
+  UI.setSub = UI.setSub or "A"
+  w.setBtns = {}
+  for i, e in ipairs({ { "A", "Allgemein" }, { "B", "Banner & Würfel" } }) do
+    local b = UI.Button(p, e[2], 150, 28, false, function() UI.SetSettingsSub(e[1]) end)
+    b:SetPoint("TOPLEFT", p, "TOPLEFT", (i - 1) * 158, 0)
+    w.setBtns[e[1]] = b
+  end
   local function option(c, y, label, key, default, hint)
     local lab = text(c, 14, "text", "LEFT", "medium"); lab:SetPoint("TOPLEFT", c, "TOPLEFT", 18, y); lab:SetText(label); lab:SetWidth(colW - 100)
     local t = UI.Switch(c, setting(key, default), setter(key))
@@ -1048,7 +1231,7 @@ local function buildSettings(p, w)
     end
   end
 
-  local c1 = card(p, 0, 0, colW, 540)
+  local c1 = card(A, 0, -40, colW, 516)
   local t1 = text(c1, 14, "accentHi", "LEFT", "display"); t1:SetPoint("TOPLEFT", c1, "TOPLEFT", 18, -16); t1:SetText("Anzeige")
   option(c1, -52, "Minimap-Symbol", "minimap", true, "Symbol an der Minimap zum Öffnen des Fensters.")
   option(c1, -130, "Erfolge im Chat melden", "notify", true, "Eine Zeile im Chat, sobald du einen Erfolg freischaltest.")
@@ -1083,23 +1266,60 @@ local function buildSettings(p, w)
     b:SetScript("OnLeave", function() UI.RefreshSwatches() end)
     w.swatches[i] = { id = e.id, name = e.name, btn = b }
   end
-  option(c1, -410, "Würfel-Übersicht (Bedarf/Gier)", "roll_overview", true, "Maus über Bedarf, Gier oder das Symbol: wer hat was gewählt.")
   w.btnReset = UI.Button(c1, "Fensterposition zurücksetzen", 250, 32, false, function() UI.ResetPosition() end)
   w.btnReset:SetPoint("BOTTOMLEFT", c1, "BOTTOMLEFT", 18, 18)
 
-  local c2 = card(p, colW + 12, 0, colW, 540)
+  local c2 = card(A, colW + 12, -40, colW, 516)
   local t2 = text(c2, 14, "accentHi", "LEFT", "display"); t2:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -16); t2:SetText("Daten & Zählung")
   option(c2, -52, "Position sammeln", "position", true, "Karte, Zone und Koordinaten – nur lokal gespeichert. Gesendet wird erst durch den Companion.")
   option(c2, -136, "Öffentliche Gildennotizen", "notes", true, "Offiziersnotizen werden nie gelesen.")
   option(c2, -214, "Position mit Gilden-Addons teilen", "share_position", false,
          "Freiwillig, standardmäßig aus. Wirkt mit dem Gilden-Sync (kommende Version); auf der Website sehen es nur Administratoren.")
   option(c2, -298, "Gilden-Sync", "sync", true, "Austausch mit anderen GuildHorizon-Addons deiner Gilde (kommende Version).")
-  option(c2, -454, "Hintergrundbild", "bg_image", true, "Dunkle Landschaft hinter dem Fenster. Aus = einfarbig.")
   option(c2, -376, "Nur Gegner mit Ruf, Ehre oder Erfahrung zählen", "kills_need_reward", true,
          "Aus: jeder besiegte Gegner zählt. An: nur Gegner, die Ruf, Ehre oder Erfahrung geben (keine Kritter).")
   local nt = wrap(text(c2, 12, "muted", "LEFT"), colW - 36, 40); nt:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -470)
   nt:SetText("Ohne Gilde ruht das Addon vollständig. Es sendet selbst nichts ins Internet.")
   w.chkPos, w.chkNotes, w.chkMini = w.byKey.position, w.byKey.notes, w.byKey.minimap
+
+  -- Seite B: Banner, Hintergrund, Wuerfel
+  local c3 = card(B, 0, -40, colW, 516)
+  local t3 = text(c3, 14, "accentHi", "LEFT", "display"); t3:SetPoint("TOPLEFT", c3, "TOPLEFT", 18, -16); t3:SetText("Erfolgs-Banner & Fenster")
+  option(c3, -52, "Erfolgs-Banner", "banner", true, "Einblendung mit Symbol und Punkten, sobald du einen Erfolg freischaltest.")
+  option(c3, -130, "Banner-Sound", "banner_sound", true, "Kurzer Ton beim Banner (Kennung im Client ungeprüft).")
+  option(c3, -208, "Hintergrundbild", "bg_image", true, "Dunkle Landschaft hinter dem Fenster, passend zum Farbschema. Aus = einfarbig.")
+  w.btnMove = UI.Button(c3, "Anzeigen verschieben", 200, 32, false, function() ns.Hud.ToggleUnlock() end)
+  w.btnMove:SetPoint("TOPLEFT", c3, "TOPLEFT", 18, -306)
+  w.btnTest = UI.Button(c3, "Test-Banner", 130, 32, false, function() ns.Hud.TestBanner() end)
+  w.btnTest:SetPoint("LEFT", w.btnMove, "RIGHT", 10, 0)
+  w.btnHudReset = UI.Button(c3, "Positionen zurücksetzen", 200, 32, false, function() ns.Hud.ResetPositions() end)
+  w.btnHudReset:SetPoint("TOPLEFT", c3, "TOPLEFT", 18, -350)
+  local n3 = wrap(text(c3, 12, "muted", "LEFT"), colW - 36, 70); n3:SetPoint("TOPLEFT", c3, "TOPLEFT", 18, -396)
+  n3:SetText("„Anzeigen verschieben“ blendet Banner und Würfel-Feed ein: mit der linken Maustaste an die gewünschte Stelle ziehen, danach erneut klicken. Die Positionen werden gemerkt.")
+
+  local c4 = card(B, colW + 12, -40, colW, 516)
+  local t4 = text(c4, 14, "accentHi", "LEFT", "display"); t4:SetPoint("TOPLEFT", c4, "TOPLEFT", 18, -16); t4:SetText("Würfel")
+  option(c4, -52, "Live-Würfel-Feed", "roll_feed", true, "Eigenes Fenster: wer hat für welchen Gegenstand Bedarf, Gier oder Passen gewählt – verschiebbar.")
+  option(c4, -130, "Würfel-Verlauf speichern", "roll_history", true, "Abgeschlossene Würfe im Reiter „Würfel“ (lokal, wird nicht hochgeladen).")
+  option(c4, -208, "Tooltip am Würfelfenster", "roll_overview", true, "Maus über Bedarf, Gier oder das Symbol: wer hat was gewählt.")
+  B:Hide()
+  UI.SetSettingsSub(UI.setSub)
+end
+
+function UI.SetSettingsSub(which)
+  local w = UI.w
+  if not (w and w.setA) then return end
+  UI.setSub = which
+  if which == "B" then w.setA:Hide(); w.setB:Show() else w.setB:Hide(); w.setA:Show() end
+  for k, b in pairs(w.setBtns) do b:SetActive(k == which) end
+  if UI.Refresh then pcall(UI.Refresh) end
+end
+
+function UI.RefreshHudButtons()
+  local w = UI.w
+  if not (w and w.btnMove) then return end
+  w.btnMove.label:SetText(ns.Hud.unlocked and "Fertig – Position sichern" or "Anzeigen verschieben")
+  w.btnMove:SetActive(ns.Hud.unlocked)
 end
 
 local function buildInfo(p, w)
@@ -1203,8 +1423,9 @@ function UI.Create()
   end
   UI.buildPage = 1; buildOverview(w.pages[1], w)
   UI.buildPage = 2; buildFame(w.pages[2], w)
-  UI.buildPage = 3; buildSettings(w.pages[3], w)
-  UI.buildPage = 4; buildInfo(w.pages[4], w)
+  UI.buildPage = 3; buildRolls(w.pages[3], w)
+  UI.buildPage = 4; buildSettings(w.pages[4], w)
+  UI.buildPage = 5; buildInfo(w.pages[5], w)
   UI.buildPage = nil
 
   -- Aktualisierung nur solange sichtbar

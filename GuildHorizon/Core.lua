@@ -98,6 +98,11 @@ function ns.InitDB()
   if db.settings.sync == nil then db.settings.sync = true end
   if db.settings.roll_overview == nil then db.settings.roll_overview = true end
   if db.settings.bg_image == nil then db.settings.bg_image = true end
+  if db.settings.banner == nil then db.settings.banner = true end
+  if db.settings.banner_sound == nil then db.settings.banner_sound = true end
+  if db.settings.roll_feed == nil then db.settings.roll_feed = true end
+  if db.settings.roll_history == nil then db.settings.roll_history = true end
+  if type(db.roll_history) ~= "table" then db.roll_history = {} end
   if db.settings.kills_need_reward == nil then db.settings.kills_need_reward = true end
   if type(db.snapshot) == "table" then db.snapshot.guild_roster = nil end -- Roster aus frueherer Sitzung nie wiederverwenden
   GuildHorizonDB = db

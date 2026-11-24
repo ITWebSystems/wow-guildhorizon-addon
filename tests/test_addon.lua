@@ -402,13 +402,13 @@ do
   w.btnScan:Click()
   check(env.requests > before, "Button 'Jetzt scannen' fordert Roster an")
   -- Datenschutz-Schalter wirken auf Einstellungen und Snapshot
-  ns.UI.SelectTab(3)
+  ns.UI.SelectTab(4)
   w.chkPos:Click()
   eq(env.GuildHorizonDB.settings.position, false, "Schalter Position aus")
   eq(env.GuildHorizonDB.snapshot.position, nil, "Snapshot ohne Position nach Abschalten")
   ns.UI.SelectTab(1)
   check(w.rPos:GetText():find("aus"), "Anzeige: Position aus (Datenschutz)")
-  ns.UI.SelectTab(3)
+  ns.UI.SelectTab(4)
   w.chkNotes:Click()
   eq(env.GuildHorizonDB.settings.notes, false, "Checkbox Notizen aus")
   w.chkPos:Click(); w.chkNotes:Click()
@@ -706,7 +706,7 @@ do
     UI.SelectTab(1); check(w.detail ~= w.detailPane and (w.detail:GetText() or "") ~= "", "Uebersicht-Textfeld w.detail bleibt ein befuelltes Textfeld"); UI.SelectTab(2)
   end
   -- Einstellungen
-  UI.SelectTab(3)
+  UI.SelectTab(4)
   w.byKey.share_position:Click()
   eq(env.GuildHorizonDB.settings.share_position, true, "Position teilen (Opt-in) umschaltbar")
   eq(env.GuildHorizonDB.settings.sync, true, "Sync standardmaessig an")
@@ -750,7 +750,7 @@ do
   w.byKey.kills_need_reward:Click(); eq(env.GuildHorizonDB.settings.kills_need_reward, false, "Schalter fuer alle Gegner")
   w.btnReset:Click(); eq(env.GuildHorizonDB.ui, nil, "Fensterposition zurueckgesetzt")
   -- Info
-  UI.SelectTab(4)
+  UI.SelectTab(5)
   eq(w.apiRows[1].label:GetText(), "Kill-Meldungen im Chat", "Info: Kill-Zeile")
   eq(w.apiRows[1].value:GetText(), "noch keine gesehen", "Info: noch keine Kill-Zeile gesehen")
   eq(w.apiRows[3].value:GetText(), "keine (normal im Forever-Client)", "Info: Kampflog liefert nichts")
@@ -860,7 +860,7 @@ do
   eq(UI.themeId, "stonefield", "Standardschema: Stonefield (Rot, wie die Website)")
   local c = UI.COLORS
   check(c.accent[1] > 0.8 and c.accent[2] < 0.2, "Akzent ist Rot #e0262c")
-  eq(#w.nav, 4, "Seitenleiste mit 4 Eintraegen")
+  eq(#w.nav, 5, "Seitenleiste mit 5 Eintraegen")
   eq(w.nav[2].title:GetText(), "GILDENRUHM", "Eintrag in Grossbuchstaben")
   check(w.nav[2].sub:GetText():find("Punkte"), "Untertitel zeigt Punkte")
   check(w.nav[1].sub:GetText():find("Bereit") or w.nav[1].sub:GetText():find("Snapshot"), "Untertitel zeigt Status")
@@ -872,7 +872,7 @@ do
   rawset(w.tree[3].label, "text", nil); UI.Select("economy_s")
   eq(w.tree[3].label:GetText(), "Gemeinschaft", "Baum-Beschriftung wird bei jeder Aktualisierung gesetzt")
   -- Schemawechsel faerbt alles neu
-  UI.SelectTab(3)
+  UI.SelectTab(4)
   local before = w.btnReset.surf.fill.parts[1].vertex
   w.swatches[3].btn:Click()   -- Index 1 = auto, 2 = stonefield, 3 = gold
   eq(env.GuildHorizonDB.settings.theme, "gold", "Schema gespeichert"); eq(UI.themeId, "gold", "Schema aktiv")
@@ -1033,6 +1033,72 @@ do
   H.advance(env, 2)
   H.fire(env, "CHAT_MSG_SYSTEM", "Euer Charakter besiegt Eichhörnchen.")
   eq(r.kills, 2, "ohne Ruf/Ehre/Erfahrung zaehlt es nicht")
+  check(ns.state.lastError == nil, "keine Addon-Fehler")
+end
+
+-- Banner, Wuerfel-Feed, Verlauf, "Fast geschafft"
+do
+  local env, ns = fresh()
+  local played = {}
+  env.PlaySound = function(id) played[#played + 1] = id end
+  H.login(env, ns)
+  local Hud, UI = ns.Hud, ns.UI
+  check(Hud and Hud.BannerOn() and Hud.SoundOn() and Hud.FeedOn(), "Hud: Standardwerte an")
+  -- Banner bei Freischaltung (beim Login schon freigeschaltete Erfolge zuerst abraeumen)
+  H.advance(env, 40); played = {}
+  local a1, a2 = ns.ACHIEVEMENTS[1], ns.ACHIEVEMENTS[2]
+  Hud.Banner(a1)
+  local bf = Hud.Frames().banner
+  check(bf and bf:IsShown(), "Banner sichtbar"); eq(bf.title:GetText(), a1.title, "Banner zeigt Titel"); eq(#played, 1, "Sound gespielt")
+  Hud.Banner(a2)
+  eq(bf.title:GetText(), a1.title, "zweiter Erfolg wartet in der Schlange")
+  H.advance(env, 6)
+  eq(bf.title:GetText(), a2.title, "danach kommt der naechste"); eq(#played, 2, "Sound pro Banner")
+  H.advance(env, 6); check(not bf:IsShown(), "Banner blendet aus")
+  env.GuildHorizonDB.settings.banner_sound = false; played = {}
+  Hud.Banner(a1); eq(#played, 0, "Sound abschaltbar"); H.advance(env, 6)
+  env.GuildHorizonDB.settings.banner = false
+  check(Hud.Banner(a1) == false, "Banner abschaltbar"); check(not bf:IsShown(), "Banner bleibt aus")
+  env.GuildHorizonDB.settings.banner, env.GuildHorizonDB.settings.banner_sound = true, true
+  -- Verschieben: Position wird gemerkt, Reset
+  check(Hud.SetUnlocked(true), "entsperrt"); check(bf:IsShown() and Hud.Frames().feed:IsShown(), "Banner und Feed zum Verschieben sichtbar")
+  bf.scripts.OnDragStop(bf)
+  check(env.GuildHorizonDB.hud and env.GuildHorizonDB.hud.banner and env.GuildHorizonDB.hud.banner[1] == "CENTER", "Position gespeichert")
+  Hud.SetUnlocked(false); check(not bf:IsShown(), "gesperrt: ausgeblendet")
+  Hud.ResetPositions(); eq(env.GuildHorizonDB.hud, nil, "Positionen zurueckgesetzt")
+  -- Wuerfel-Feed + Verlauf
+  local link = "|cffa335ee|Hitem:1::::::::30:|h[Testschwert]|h|r"
+  local function chat(t) H.fire(env, "CHAT_MSG_LOOT", t) end
+  chat("Arthas hat für " .. link .. " Bedarf gewählt.")
+  chat("Jaina hat für " .. link .. " Gier gewählt.")
+  local ff = Hud.Frames().feed
+  check(ff:IsShown() and ff.body:GetText():find("Arthas"), "Feed zeigt die Wahl live")
+  eq(#ns.Rolls.History(), 0, "noch nicht abgeschlossen: kein Verlauf")
+  chat("Arthas hat " .. link .. " gewonnen.")
+  eq(#ns.Rolls.History(), 1, "abgeschlossener Wurf im Verlauf")
+  chat("Jaina hat für " .. link .. " Bedarf gewählt.")
+  eq(#ns.Rolls.History(), 1, "gleicher Wurf wird nicht doppelt archiviert")
+  local st = ns.Rolls.Stats(); eq(st.total, 1, "Statistik: Wuerfe"); eq(st.top, "Arthas", "Statistik: meiste Gewinne")
+  H.advance(env, 30); check(not ff:IsShown(), "Feed blendet nach Inaktivitaet aus")
+  UI.SelectTab(3)
+  local w = UI.w
+  check(w.pages[3]:IsShown(), "Wuerfel-Reiter"); eq(w.rollStats[1]:GetText(), "1", "Verlauf: Anzahl")
+  check(w.rollRows[1].frame:IsShown() and w.rollRows[1].win:GetText():find("Arthas"), "Verlauf: Zeile mit Gewinner")
+  w.btnClearRolls:Click(); eq(#ns.Rolls.History(), 1, "Loeschen braucht Bestaetigung")
+  w.btnClearRolls:Click(); eq(#ns.Rolls.History(), 0, "Verlauf geloescht"); check(w.rollEmpty:IsShown(), "leerer Verlauf: Hinweis")
+  env.GuildHorizonDB.settings.roll_history = false
+  chat("Mira hat für [Zweites] Bedarf gewählt."); chat("Mira hat [Zweites] gewonnen.")
+  eq(#ns.Rolls.History(), 0, "Verlauf abschaltbar")
+  -- Einstellungen: Seite B
+  UI.SelectTab(4); UI.SetSettingsSub("B")
+  check(w.setB:IsShown() and not w.setA:IsShown(), "Einstellungen Seite B")
+  w.btnMove:Click(); check(Hud.unlocked, "Button entsperrt"); w.btnMove:Click(); check(not Hud.unlocked, "Button sperrt wieder")
+  UI.SetSettingsSub("A")
+  -- Fast geschafft
+  UI.SelectTab(1)
+  local near = UI.NearlyDone(3, ns.Progress.Metrics())
+  for i = 2, #near do check(near[i - 1].f >= near[i].f, "Fast geschafft sortiert") end
+  for _, e in ipairs(near) do check(e.f > 0 and e.f < 1, "Fast geschafft: nur begonnene, offene") end
   check(ns.state.lastError == nil, "keine Addon-Fehler")
 end
 

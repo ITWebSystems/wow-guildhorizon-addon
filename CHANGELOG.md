@@ -2,6 +2,20 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.5.0] – 2026-11-24 (Banner, Würfel-Feed und -Verlauf, „Fast geschafft“)
+
+### Hinzugefügt
+- **Erfolgs-Banner** (neue Datei `Hud.lua`): Einblendung mit Symbol, Stufe, Titel und Punkten beim Freischalten, Warteschlange (max. 4), Ausblenden nach ca. 5 s. Ein-/ausschaltbar, **Sound separat abschaltbar**, frei verschiebbar.
+- **Live-Würfel-Feed:** eigenes Fenster mit den Wahlen der letzten zwei Gegenstände (Bedarf/Gier/Entzaubern/Passen, Würfe, Gewinner), blendet nach 25 s Ruhe aus, schließbar, ein-/ausschaltbar, verschiebbar.
+- **Anzeigen verschieben:** Einstellungen › „Banner & Würfel“ (oder `/gh hud`) zeigt Banner und Feed zum Ziehen; Position wird in `GuildHorizonDB.hud` gemerkt, „Positionen zurücksetzen“ stellt die Standardorte her. „Test-Banner“ zeigt das Banner zur Probe.
+- **Neuer Reiter „Würfel“:** Verlauf der abgeschlossenen Würfe (bis 300, `GuildHorizonDB.roll_history`, lokal, nicht im Snapshot): Gegenstand, Gewinner mit Wurf, Anzahl je Wahl, Datum/Uhrzeit; Tooltip mit allen Wahlen; Kennzahlen (Würfe, von dir gewonnen, meiste Gewinne, zuletzt); „Verlauf löschen“ mit Bestätigung; Speichern abschaltbar.
+- **Fast geschafft** in der Übersicht: die drei begonnenen Erfolge mit dem größten Fortschritt, anklickbar (öffnet die Detailansicht).
+
+### Geändert
+- Einstellungen in zwei Seiten („Allgemein“, „Banner & Würfel“); Hintergrundbild- und Tooltip-Schalter wandern auf Seite 2 (behebt zugleich eine Textüberlappung aus 0.4.13).
+- Reiterreihenfolge: Übersicht, Gildenruhm, **Würfel**, Einstellungen, Info.
+- Nicht im Client verifiziert (Banner/Feed-Darstellung, Verschieben, `PlaySound`-Kennung, Würfel-Wortlaut).
+
 ## [0.4.14] – 2026-11-24 (Farbschema-treues, transparentes Fenster)
 
 ### Geändert

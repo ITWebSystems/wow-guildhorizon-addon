@@ -6,7 +6,7 @@
 
 Repo `wow-stonefield-addon` (Repo-Name wird später umgestellt). WoW-Addon `GuildHorizon` für World of Warcraft: Forever (Interface 16001 / Client 1.60.1). Lua 5.1, **kein Netzwerkzugriff**: Das Addon sammelt Daten in der SavedVariable `GuildHorizonDB`; der [Companion](https://github.com/ITWebSystems/wow-stonefield-companion) liest die Datei und lädt sie zur [API](https://github.com/ITWebSystems/wow-stonefield-api) hoch.
 
-**Version:** 0.4.14 (Hintergrund je Farbschema eingefärbt, halbtransparente Flächen, Gold-Schema ohne Blau; zuvor 0.4.13: Hintergrundbild, abschaltbar; zuvor 0.4.12: Übersicht repariert; zuvor 0.4.11: Erfolge anklickbar mit Detailansicht, „Errungen am“-Datum, Filter Alle/Errungen/Offen; zuvor 0.4.10: 88 Erfolge mit Klassen-Meilensteinen 25/45/60, Berufe über GetProfessions, Kills auch über Erfahrungszeile; zuvor 0.4.9: Berufs-Erfolge, 64 Erfolge; zuvor 0.4.8: Kills auch aus dem Kampflog-Reiter; zuvor 0.4.7: 54 Test-Erfolge, sauberere Ränder; zuvor 0.4.6: Würfel-Übersicht Bedarf/Gier per Tooltip; zuvor 0.4.3: Kills über Chat, stufenloser Skalierungsregler, 27 Test-Erfolge; Etappe 1 von 4; Addon ruht ohne Gilde). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
+**Version:** 0.5.0 (Erfolgs-Banner, Live-Würfel-Feed, Würfel-Verlauf-Reiter, „Fast geschafft“; zuvor 0.4.14: Hintergrund je Farbschema eingefärbt, halbtransparente Flächen, Gold-Schema ohne Blau; zuvor 0.4.13: Hintergrundbild, abschaltbar; zuvor 0.4.12: Übersicht repariert; zuvor 0.4.11: Erfolge anklickbar mit Detailansicht, „Errungen am“-Datum, Filter Alle/Errungen/Offen; zuvor 0.4.10: 88 Erfolge mit Klassen-Meilensteinen 25/45/60, Berufe über GetProfessions, Kills auch über Erfahrungszeile; zuvor 0.4.9: Berufs-Erfolge, 64 Erfolge; zuvor 0.4.8: Kills auch aus dem Kampflog-Reiter; zuvor 0.4.7: 54 Test-Erfolge, sauberere Ränder; zuvor 0.4.6: Würfel-Übersicht Bedarf/Gier per Tooltip; zuvor 0.4.3: Kills über Chat, stufenloser Skalierungsregler, 27 Test-Erfolge; Etappe 1 von 4; Addon ruht ohne Gilde). **Nur mit Mock-Tests geprüft – im echten Client noch NICHT verifiziert** (siehe [docs/manual-test-checklist.md](docs/manual-test-checklist.md)).
 
 ## Was es sammelt
 - eigener Charakter: Name, Klasse (Token), Level, Fraktion, GUID
@@ -25,6 +25,10 @@ Provisorischer Katalog (Kategorien: **Gemeinsam** und **Persönlich** mit Unterk
 ## Würfel-Übersicht (seit 0.4.4)
 Maus über Bedarf/Gier/Entzaubern/Passen oder das Gegenstandssymbol im Würfelfenster: der Tooltip zeigt zusätzlich, wer was gewählt hat (Würfe sortiert, Gewinner). Quelle sind die Chat-Zeilen; abschaltbar in den Einstellungen. **Im Client nicht verifiziert.**
 
+## Banner, Würfel-Feed und Verlauf (seit 0.5.0)
+- **Erfolgs-Banner:** Einblendung beim Freischalten (Sound separat abschaltbar). **Live-Würfel-Feed:** eigenes Fenster mit den Wahlen bei Bedarf/Gier. Beide verschiebbar: Einstellungen › „Banner & Würfel“ › „Anzeigen verschieben“ oder `/gh hud`.
+- **Reiter „Würfel“:** Verlauf abgeschlossener Würfe (lokal, bis 300, löschbar) mit Gewinner, Datum und Tooltip. **Übersicht:** „Fast geschafft“ zeigt die drei nächsten Erfolge. Alles im Client **nicht verifiziert**.
+
 ## Installation
 1. Ordner `GuildHorizon/` nach `<WoW>/_forever_/Interface/AddOns/` kopieren (Linux: im Wine-/Proton-Prefix).
 2. **WoW komplett beenden und neu starten** – neue Addons erkennt der Client nur beim Start (`/reload` oder Charakterwechsel genügen nicht). Unter „AddOns“ muss *GuildHorizon* erscheinen und aktiviert sein.
@@ -42,6 +46,7 @@ Gestaltung: Stil der Website (warmes Schwarz, Rot, Glow-Kante), Schriften **Cinz
 | `/gh status` | Zustand: letzter Snapshot, Roster-Anzahl, Position, Datenschutz |
 | `/gh ruhm` | Gildenruhm-Reiter öffnen |
 | `/gh log` | Kill-/Kampfzeilen mit Ereignisnamen im Chat protokollieren (Fehlersuche, 60 Zeilen) |
+| `/gh hud` | Banner und Würfel-Feed zum Verschieben ein-/ausblenden |
 | `/gh wuerfel` | letzte Bedarf/Gier-Würfe im Chat (Übersicht auch als Tooltip am Würfelfenster) |
 | `/gh scan` | Roster anfragen und Snapshot jetzt erstellen (Datei erst nach `/reload`) |
 | `/gh privacy [position\|notes] [on\|off]` | Position / öffentliche Notizen sammeln ein/aus (Standard: an – **gesendet** wird erst, wenn der Companion es erlaubt; dort ist die Position standardmäßig aus) |
@@ -61,6 +66,7 @@ Mock-Umgebung (`tests/harness.lua`, inkl. Fake-Widgets für die GUI) prüft u. a
 ## Kompatibilität
 | Addon | Datenvertrag | `db_version` | Companion | API |
 | --- | --- | --- | --- | --- |
+| 0.5.0 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.14 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.13 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |
 | 0.4.12 | v1 (inkl. guid/zone) | 1 | ≥ 0.3.0 | ≥ 0.4.0 |

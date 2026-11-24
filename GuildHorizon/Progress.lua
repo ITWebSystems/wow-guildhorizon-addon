@@ -252,6 +252,7 @@ function P.Evaluate(silent)
   for _, a in ipairs(ns.ACHIEVEMENTS) do
     if not d.ach_local[a.id] and (m[a.metric] or 0) >= a.goal then
       d.ach_local[a.id] = ns.now()
+      if not silent and ns.Hud then pcall(ns.Hud.Banner, a) end
       if not silent and not (d.settings and d.settings.notify == false) then
         local t = ns.TIERS[a.tier]
         ns.say("Erfolg freigeschaltet: " .. a.title .. " (" .. (t and t.name or "?") .. ", " .. a.points .. " Punkte, vorläufig)")

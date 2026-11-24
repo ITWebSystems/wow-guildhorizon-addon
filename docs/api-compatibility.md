@@ -119,6 +119,7 @@ In Phase 0 wurden diese Quellen **nicht** online abgerufen; Inhalte sind nicht G
 | --- | --- | --- |
 | `CHAT_MSG_LOOT`, `CHAT_MSG_SYSTEM` | Roll-Zeilen (Kandidaten, bereits registriert) | unverified |
 | Global-Strings `LOOT_ROLL_NEED/GREED/DISENCHANT/PASSED/ROLLED_*/WON/…` | Muster der Zeilen; Fallback deutsch/englisch | unverified |
+| `PlaySound(888 / "LEVELUPSOUND" / "UI_Alert_AchievementGained")` | Ton beim Erfolgs-Banner (erste Kennung ohne Fehler) | unverified |
 | `START_LOOT_ROLL`, `GetLootRollItemLink(rollID)` | rollID → Gegenstand | unverified |
 | `GroupLootFrame1–4` (`NeedButton`, `GreedButton`, `DisenchantButton`, `PassButton`, `IconFrame`, `.rollID`), `HookScript("OnEnter")`, `GameTooltip:AddLine` | Tooltip-Haken | unverified |
 

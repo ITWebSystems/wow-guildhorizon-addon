@@ -61,6 +61,10 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 33 | Gemeinschafts-Erfolge bei 21 Mitgliedern | „Willkommen“ und „Gemeinschaft“ erreicht (nach Roster-Scan) | |
 | 41 | In einer Gruppe mit Bedarf/Gier-Beute: Maus über Bedarf/Gier/Symbol im Würfelfenster, nachdem andere gewählt haben | Tooltip zeigt zusätzlich „GuildHorizon · Wer hat gewählt?“ mit Namen je Wahl | |
 | 42 | Danach `/gh wuerfel`; bei Fehlschlag `/gh log` während eines Wurfs (Ereignisname + Text der Roll-Zeilen notieren) | Würfe gelistet; sonst liefert das Protokoll den Wortlaut | |
+| 43 | Einstellungen › Banner & Würfel › „Test-Banner“ | Banner mit Symbol, Titel, Punkten erscheint ca. 5 s, Ton (falls an) | |
+| 44 | „Anzeigen verschieben“: Banner und Würfel-Feed ziehen, erneut klicken, `/reload` | Positionen bleiben; „Positionen zurücksetzen“ stellt die Standardorte her | |
+| 45 | Würfeln in einer Gruppe (Würfel-Feed an) | Feed-Fenster zeigt live die Wahlen, blendet nach ca. 25 s aus; Reiter „Würfel“ zeigt den Wurf nach Abschluss mit Gewinner und Datum | |
+| 46 | Reiter „Übersicht“ › „Fast geschafft“ | drei begonnene Erfolge mit Prozent; Klick öffnet die Detailansicht | |
 
 ## Rückmeldung
 Bitte die Ausgabe von `/gh probe`, die Ergebnisse von 4/5 und die Datei (Namen/Notizen gerne anonymisiert) als `tests/fixtures/real-*.lua` (wird nicht committet, `.gitignore`) bereitstellen – damit werden Parser, Vertrag und die Tabelle „geprüft“ abgeglichen.

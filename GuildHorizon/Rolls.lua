@@ -220,7 +220,59 @@ function R.Feed(text, event)
   if r.allpassed then it.done, it.allpassed = true, true
   elseif r.won then it.winner, it.done = r.player or myName(), true
   else setPlayer(it, r.player, r.kind, r.roll) end
+  if it.done then pcall(R.Archive, it) end
+  if ns.Hud then pcall(ns.Hud.RollUpdate, it) end
   return true
+end
+
+-- ---------------------------------------------------------------- Verlauf (GuildHorizonDB.roll_history, nicht im Snapshot)
+R.MAX_HISTORY = 300
+
+function R.HistoryOn()
+  local set = GuildHorizonDB and GuildHorizonDB.settings
+  return not (set and set.roll_history == false)
+end
+
+function R.Archive(it)
+  if it.archived or not R.HistoryOn() or type(GuildHorizonDB) ~= "table" then return end
+  it.archived = true
+  if type(GuildHorizonDB.roll_history) ~= "table" then GuildHorizonDB.roll_history = {} end
+  local h = GuildHorizonDB.roll_history
+  local players, order = {}, {}
+  for i, n in ipairs(it.order) do
+    local p = it.players[n]
+    players[n] = { choice = p.choice, roll = p.roll }
+    order[i] = n
+  end
+  h[#h + 1] = { at = it.at or ns.now(), done = ns.now(), key = it.key, link = it.link, winner = it.winner, allpassed = it.allpassed,
+                players = players, order = order, me = myName() }
+  while #h > R.MAX_HISTORY do table.remove(h, 1) end
+end
+
+function R.History()
+  return (GuildHorizonDB and type(GuildHorizonDB.roll_history) == "table") and GuildHorizonDB.roll_history or {}
+end
+
+function R.ClearHistory()
+  if type(GuildHorizonDB) == "table" then GuildHorizonDB.roll_history = {} end
+end
+
+-- Kennzahlen: Anzahl, von dir gewonnen, Gewinner-Rangliste
+function R.Stats()
+  local h = R.History()
+  local me = myName()
+  local st = { total = #h, mine = 0, passed = 0, wins = {}, last = h[#h] and h[#h].done or nil }
+  for _, e in ipairs(h) do
+    if e.allpassed then st.passed = st.passed + 1 end
+    if e.winner then
+      st.wins[e.winner] = (st.wins[e.winner] or 0) + 1
+      if e.winner == me or e.winner == e.me then st.mine = st.mine + 1 end
+    end
+  end
+  local best, bn = nil, 0
+  for n, c in pairs(st.wins) do if c > bn or (c == bn and best and n < best) then best, bn = n, c end end
+  st.top, st.topCount = best, bn
+  return st
 end
 
 function R.OnChat(event, text)
@@ -237,10 +289,15 @@ function R.Lines(link)
   for i = #store().items, 1, -1 do
     if store().items[i].key == key then it = store().items[i]; break end
   end
+  return R.LinesOf(it), it
+end
+
+-- Zeilen fuer einen Eintrag { players, order, winner, allpassed } (live oder aus dem Verlauf)
+function R.LinesOf(it)
   local lines = {}
   if not it or #it.order == 0 then
     lines[1] = "Noch keine Wahl gesehen."
-    return lines, it
+    return lines
   end
   for _, kind in ipairs(R.CHOICE_ORDER) do
     local names = {}
@@ -259,7 +316,7 @@ function R.Lines(link)
   end
   if it.winner then lines[#lines + 1] = "|cffffffffGewonnen:|r " .. it.winner
   elseif it.allpassed then lines[#lines + 1] = "Alle haben gepasst." end
-  return lines, it
+  return lines
 end
 
 local function showTooltip(frame)
