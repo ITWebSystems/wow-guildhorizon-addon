@@ -178,6 +178,7 @@ local function feed()
   f.timer = 0
   f:SetScript("OnUpdate", function(self, elapsed)
     if Hud.unlocked then return end
+    Hud.StepSim(elapsed or 0)
     self.timer = self.timer - (elapsed or 0)
     if self.timer <= 0 then self:Hide() end
   end)
@@ -213,7 +214,64 @@ function Hud.RollUpdate(it)
   f:Show()
 end
 
+-- ---------------------------------------------------------------- Test-Wuerfel (Simulation, ohne Verlauf/Chat)
+-- Spielt einen kleinen Wurf fuer einen Gegenstand durch (Standard 2291): Wahlen, Wuerfe, Gewinner nacheinander.
+Hud.TEST_ITEM = 2291
+function Hud.TestFeed(itemID)
+  itemID = tonumber(itemID) or Hud.TEST_ITEM
+  local name, link
+  local ok, n, l = ns.call("GetItemInfo", itemID)
+  if ok and type(n) == "string" then name = n end
+  if ok and type(l) == "string" then link = l end
+  name = name or ("Gegenstand " .. itemID)
+  local okn, me = ns.call("UnitName", "player")
+  me = (okn and type(me) == "string") and me or "Du"
+  local it = { key = name, link = link, players = {}, order = {}, test = true }
+  local function pick(n2, choice, roll)
+    if not it.players[n2] then it.order[#it.order + 1] = n2 end
+    it.players[n2] = { choice = choice, roll = roll }
+  end
+  local steps = {
+    { 0.0, function() pick("Arthas", "need") end },
+    { 1.2, function() pick("Jaina", "greed") end },
+    { 2.2, function() pick(me, "need") end },
+    { 3.2, function() pick("Thrall", "pass") end },
+    { 4.4, function() it.players.Arthas.roll = 87 end },
+    { 5.2, function() it.players[me].roll = 94 end },
+    { 6.4, function() it.winner = me; it.done = true end },
+  }
+  Hud.sim = { it = it, steps = steps, t = 0, i = 1 }
+  feedItems[#feedItems + 1] = it
+  Hud.StepSim(0)
+  return it
+end
+
+function Hud.StepSim(dt)
+  local sim = Hud.sim
+  if not sim then return end
+  sim.t = sim.t + dt
+  local changed = false
+  while sim.steps[sim.i] and sim.t >= sim.steps[sim.i][1] do
+    sim.steps[sim.i][2](); sim.i = sim.i + 1; changed = true
+  end
+  if changed then
+    local was = Hud.unlocked
+    Hud.unlocked = false
+    Hud.RollUpdate(sim.it)
+    Hud.unlocked = was
+  end
+  if not sim.steps[sim.i] then
+    for i, x in ipairs(feedItems) do if x == sim.it then table.remove(feedItems, i); break end end
+    Hud.sim = nil
+  end
+end
+
 function Hud.HideFeed()
+  local sim = Hud.sim
+  if sim then   -- Test abbrechen
+    for i, x in ipairs(feedItems) do if x == sim.it then table.remove(feedItems, i); break end end
+    Hud.sim = nil
+  end
   if frames.feed then frames.feed:Hide() end
 end
 

@@ -1091,6 +1091,16 @@ do
   env.GuildHorizonDB.settings.roll_history = false
   chat("Mira hat für [Zweites] Bedarf gewählt."); chat("Mira hat [Zweites] gewonnen.")
   eq(#ns.Rolls.History(), 0, "Verlauf abschaltbar")
+  -- Test-Wuerfelfeed (Simulation): nichts im Verlauf
+  env.GuildHorizonDB.settings.roll_history = true
+  local nh = #ns.Rolls.History()
+  Hud.TestFeed(2291)
+  check(ff:IsShown() and ff.body:GetText():find("Arthas"), "Test-Feed zeigt den ersten Spieler")
+  H.advance(env, 8)
+  check(ff.body:GetText():find("Gewonnen") or ff.body:GetText():find("Gewinner"), "Test-Feed endet mit Gewinner: " .. tostring(ff.body:GetText()))
+  eq(#ns.Rolls.History(), nh, "Test-Feed schreibt nichts in den Verlauf"); eq(Hud.sim, nil, "Simulation beendet")
+  Hud.TestFeed(); Hud.HideFeed(); eq(Hud.sim, nil, "Schliessen bricht den Test ab")
+  env.SlashCmdList.GUILDHORIZON("wurftest 2291"); check(Hud.sim ~= nil, "/gh wurftest startet den Test"); Hud.HideFeed()
   -- Einstellungen: Seite B
   UI.SelectTab(4); UI.SetSettingsSub("B")
   check(w.setB:IsShown() and not w.setA:IsShown(), "Einstellungen Seite B")

@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.5.3] – 2026-11-24 (Test-Würfelfeed)
+
+### Hinzugefügt
+- **Test-Würfelfeed:** Einstellungen › Banner & Würfel › „Test-Würfelfeed“ oder `/gh wurftest [Item-Nr.]` (Standard 2291) spielt einen Beispielwurf durch (Wahlen, Würfe, Gewinner nacheinander) im verschiebbaren Feed. Der Gegenstandsname kommt per `GetItemInfo`, sonst „Gegenstand <Nr>“. Rein simuliert: nichts im Verlauf, nichts im Chat; Schließen des Feeds bricht den Test ab. Nicht im Client verifiziert.
+
 ## [0.5.2] – 2026-11-24 (Gegner nur mit Erfahrung, Ruf oder Ehre)
 
 ### Geändert
