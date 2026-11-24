@@ -787,8 +787,8 @@ function UI.RefreshInfo()
   -- true = ok (gruen), false = fehlt (rot), nil = noch nichts gesehen (grau)
   local rows = {
     { "Kill-Meldungen im Chat", d.killMsg > 0 or nil, d.killMsg > 0 and ("gesehen: " .. (string.gsub(d.killEvent or "?", "^CHAT_MSG_", ""))) or "noch keine gesehen" },
-    { "Ruf-/Ehre-Meldungen", (function() if st.rewardFallback then return false end; if d.rewards > 0 then return true end; return nil end)(),
-      st.rewardFallback and "Ereignisse fehlen" or (d.rewards > 0 and ("gesehen: " .. d.rewards) or "noch keine gesehen") },
+    { "Erfahrungs-/Ruf-/Ehre-Meldungen", (d.rewards > 0 and true or nil),
+      (d.rewards > 0 and ("gesehen: " .. d.rewards) or "noch keine gesehen") },
     { "Kampflog-Ereignisse", d.combat > 0 or nil, d.combat > 0 and ("gesehen: " .. d.combat) or "keine (normal im Forever-Client)" },
     { "Gildenbank-Einzahlung", st.hooks and st.hooks.deposit and true or false, nil },
     { "Einladungen erkennen", st.hooks and st.hooks.invite and true or false, nil },
@@ -1277,8 +1277,6 @@ local function buildSettings(p, w)
   option(c2, -214, "Position mit Gilden-Addons teilen", "share_position", false,
          "Freiwillig, standardmäßig aus. Wirkt mit dem Gilden-Sync (kommende Version); auf der Website sehen es nur Administratoren.")
   option(c2, -298, "Gilden-Sync", "sync", true, "Austausch mit anderen GuildHorizon-Addons deiner Gilde (kommende Version).")
-  option(c2, -376, "Nur Gegner mit Ruf, Ehre oder Erfahrung zählen", "kills_need_reward", true,
-         "Aus: jeder besiegte Gegner zählt. An: nur Gegner, die Ruf, Ehre oder Erfahrung geben (keine Kritter).")
   local nt = wrap(text(c2, 12, "muted", "LEFT"), colW - 36, 40); nt:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -470)
   nt:SetText("Ohne Gilde ruht das Addon vollständig. Es sendet selbst nichts ins Internet.")
   w.chkPos, w.chkNotes, w.chkMini = w.byKey.position, w.byKey.notes, w.byKey.minimap

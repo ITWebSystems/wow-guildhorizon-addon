@@ -56,7 +56,7 @@ function ns.RunProbe()
   local d = ns.state and ns.state.diag
   if d then
     ns.say("Kampf-Diagnose: Ereignisse " .. d.combat .. ", eigene Kills " .. d.kills .. ", Ruf/Ehre-Meldungen " .. d.rewards
-           .. ", gezaehlt " .. d.counted .. (ns.state.rewardFallback and " (Ruf/Ehre-Events fehlen: alle Kills zaehlen)" or ""))
+           .. ", gezaehlt " .. d.counted)
   end
   return present
 end

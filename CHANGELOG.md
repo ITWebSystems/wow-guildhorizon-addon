@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.5.2] – 2026-11-24 (Gegner nur mit Erfahrung, Ruf oder Ehre)
+
+### Geändert
+- **Schalter „Nur Gegner mit Ruf, Ehre oder Erfahrung zählen“ entfernt:** Es zählen **immer nur** Gegner, bei denen Erfahrung, Ruf oder Ehre gemeldet wird. Graue Gegner ohne Belohnung lassen sich so nicht farmen.
+- Auch der Rückfall „alle Kills zählen, wenn Ruf/Ehre-Ereignisse fehlen“ ist entfernt; fehlen die Meldungen, zählt nichts (Info-Reiter zeigt „noch keine gesehen“). Eine alte Einstellung `kills_need_reward` wird beim Laden gelöscht.
+- Info-Reiter: Zeile heißt „Erfahrungs-/Ruf-/Ehre-Meldungen“.
+
 ## [0.5.1] – 2026-11-24 (Gegner über Erfahrungszeile robuster)
 
 ### Geändert

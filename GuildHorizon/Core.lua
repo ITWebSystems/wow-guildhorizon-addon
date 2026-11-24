@@ -53,7 +53,6 @@ local function setCombatEvent(on)
       if on then S.chatEvents[ev] = ok and true or nil end
     end
   end
-  if on then S.rewardFallback = not (S.events[REWARD_EVENTS[1]] or S.events[REWARD_EVENTS[2]]) end
 end
 
 function ns.OnActivate()
@@ -104,7 +103,7 @@ function ns.InitDB()
   if db.settings.roll_history == nil then db.settings.roll_history = true end
   if type(db.roll_history) ~= "table" then db.roll_history = {} end
   if db.settings.kill_chat == nil then db.settings.kill_chat = false end   -- Chat-Meldung je Gegner: Standard aus
-  if db.settings.kills_need_reward == nil then db.settings.kills_need_reward = true end
+  db.settings.kills_need_reward = nil   -- Schalter entfernt: es zaehlen nur Gegner mit Erfahrung, Ruf oder Ehre (keine Graue-Gegner-Farm)
   if type(db.snapshot) == "table" then db.snapshot.guild_roster = nil end -- Roster aus frueherer Sitzung nie wiederverwenden
   GuildHorizonDB = db
   if ns.Progress then ns.Progress.Init() end

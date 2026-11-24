@@ -303,8 +303,8 @@ end
 -- CombatLogGetCurrentEventInfo fehlt). Darum werden Kills zusaetzlich (und vor allem) aus den Chat-Zeilen gelesen, z. B.
 -- "Euer Charakter besiegt Salzsteinkristallhaut." Welches Chat-Ereignis die Zeile liefert, ist unverified: es werden
 -- mehrere Kandidaten registriert und der Text geprueft; die Diagnose (Info-Reiter, /gh log) zeigt, woher sie kommt.
--- Standard: Ein Kill zaehlt nur, wenn innerhalb REWARD_WINDOW Sekunden (vor oder nach dem Kill) eine Ruf- oder Ehre-Meldung
--- kommt (Einstellung kills_need_reward). Fehlen beide Events oder ist die Einstellung aus, zaehlt jeder Kill.
+-- IMMER: Ein Kill zaehlt nur, wenn innerhalb REWARD_WINDOW Sekunden (vor oder nach dem Kill) eine Erfahrungs-, Ruf- oder
+-- Ehre-Meldung kommt. Kein Schalter, kein Rueckfall auf "alle Kills" (sonst Farmen grauer Gegner).
 P.REWARD_WINDOW = 3
 P.DEDUP_WINDOW = 0.3
 P.KILL_PATTERNS = {
@@ -410,11 +410,6 @@ function P.XpLine(text)
   return true
 end
 
-function P.NeedReward()
-  local set = GuildHorizonDB and GuildHorizonDB.settings
-  return not (set and set.kills_need_reward == false) and not S().rewardFallback
-end
-
 function P.CountKill()
   local st = S()
   if not P.Eligible() then return end
@@ -440,7 +435,6 @@ function P.KillSeen(source, name)
   if st.lastKillAt and st.lastKillSrc ~= source and now - st.lastKillAt < P.DEDUP_WINDOW then return end
   st.lastKillAt, st.lastKillSrc = now, source
   st.diag.kills = st.diag.kills + 1
-  if not P.NeedReward() then return P.CountKill() end
   if st.lastReward and now - st.lastReward <= P.REWARD_WINDOW then
     st.lastReward = nil
     P.CountKill()

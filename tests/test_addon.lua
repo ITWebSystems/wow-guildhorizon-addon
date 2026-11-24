@@ -746,8 +746,7 @@ do
   eq(sl.dragging, false, "Ziehen beendet")
   env.mouseDown = nil
   -- Zaehl-Einstellung
-  eq(env.GuildHorizonDB.settings.kills_need_reward, true, "Nur Ruf/Ehre zaehlen: Standard an")
-  w.byKey.kills_need_reward:Click(); eq(env.GuildHorizonDB.settings.kills_need_reward, false, "Schalter fuer alle Gegner")
+  eq(env.GuildHorizonDB.settings.kills_need_reward, nil, "Schalter 'nur mit Belohnung' gibt es nicht mehr"); eq(w.byKey.kills_need_reward, nil, "kein Schalter in den Einstellungen")
   w.btnReset:Click(); eq(env.GuildHorizonDB.ui, nil, "Fensterposition zurueckgesetzt")
   -- Info
   UI.SelectTab(5)
@@ -759,7 +758,7 @@ do
   check(w.diagText:GetText():find("Kills gesehen 1") and w.diagText:GetText():find("COMBAT_SELF_HITS 1"), "Info zeigt Chat-Diagnose")
   -- Uebersicht mit Zaehlern
   UI.SelectTab(1)
-  eq(w.cKills:GetText(), "1", "Zaehler Gegner (alle Gegner zaehlen, Schalter aus)"); check(w.fameBig:GetText() ~= nil, "Ruhm-Punkte angezeigt")
+  eq(w.cKills:GetText(), "0", "Zaehler Gegner: Kill ohne Belohnung zaehlt nicht"); check(w.fameBig:GetText() ~= nil, "Ruhm-Punkte angezeigt")
   check(ns.state.lastError == nil, "UI ohne Addon-Fehler")
   env.printed = {}
   env.SlashCmdList.GUILDHORIZON("status")
@@ -813,15 +812,18 @@ do
   ns.Progress.globalPatterns = nil
   H.fire(env, "CHAT_MSG_COMBAT_FACTION_CHANGE"); chat("CHAT_MSG_COMBAT_XP_GAIN", "You have slain Defias Bandit!")
   eq(rec().kills, 3, "englische Kill-Zeile")
-  -- Einstellung: alle Gegner zaehlen
-  env.GuildHorizonDB.settings.kills_need_reward = false
-  H.advance(env, 1)
+  -- Kein Schalter: ohne Erfahrung/Ruf/Ehre zaehlt nie (graue Gegner)
+  H.advance(env, 5)
   chat("CHAT_MSG_COMBAT_SELF_HITS", "Euer Charakter besiegt Wolf.")
-  eq(rec().kills, 4, "ohne Ruf/Ehre-Bedingung zaehlt jeder Kill")
+  H.advance(env, 5)
+  eq(rec().kills, 3, "ohne Erfahrung/Ruf/Ehre zaehlt kein Kill (kein Schalter, kein Rueckfall)")
+  H.advance(env, 1)
+  chat("CHAT_MSG_COMBAT_SELF_HITS", "Euer Charakter besiegt Wolf."); H.fire(env, "CHAT_MSG_COMBAT_FACTION_CHANGE")
+  eq(rec().kills, 4, "mit Ruf-Meldung zaehlt der Kill")
   -- derselbe Kill ueber Kampflog UND Chat zaehlt einmal
   H.advance(env, 1)
   env.combat = { sub = "PARTY_KILL", src = me, dest = "Creature-0-1" }
-  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED"); chat("CHAT_MSG_COMBAT_SELF_HITS", "Euer Charakter besiegt Wolf.")
+  H.fire(env, "COMBAT_LOG_EVENT_UNFILTERED"); chat("CHAT_MSG_COMBAT_SELF_HITS", "Euer Charakter besiegt Wolf."); H.fire(env, "CHAT_MSG_COMBAT_FACTION_CHANGE")
   eq(rec().kills, 5, "Doppelmeldung ueber zwei Wege = ein Kill")
   -- Protokoll
   env.printed = {}
@@ -969,8 +971,8 @@ do
   env.ChatFrame1 = cf
   H.login(env, ns)
   local me = "Player-6949-004ED940"
-  env.GuildHorizonDB.settings.kills_need_reward = false
   cf.AddMessage(cf, "|cffffff00[18:31:05] Euer Charakter besiegt Zenturio von Krol'dok.|r")
+  cf.AddMessage(cf, "Zenturio von Krol'dok stirbt, Ihr erhaltet 90 Erfahrung.")
   eq(env.GuildHorizonDB.progress[me].kills, 1, "Kill ueber AddMessage-Zeile (mit Farbcode/Zeitstempel)")
   H.advance(env, 1)
   cf.AddMessage(cf, "Euer Schlag trifft Oberanführer Mugg 146 Körperlicher.")
@@ -1108,7 +1110,6 @@ do
   H.login(env, ns)
   local r = (function() for _, v in pairs(env.GuildHorizonDB.progress) do return v end end)()
   local k0 = r.kills or 0
-  env.GuildHorizonDB.settings.kills_need_reward = true
   H.advance(env, 2)
   H.fire(env, "CHAT_MSG_COMBAT_XP_GAIN", "Ihr erhaltet 120 Erfahrung (+24 Ruhebonus).")
   eq(r.kills, k0 + 1, "XP-Zeile ohne Gegnername zaehlt als Kill"); eq(r.xp, 120, "XP-Summe")
