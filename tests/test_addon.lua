@@ -715,6 +715,13 @@ do
   eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg", "Hintergrundbild-Textur"); check(UI.bgTex:IsShown(), "Hintergrundbild standardmaessig an")
   w.byKey.bg_image:Click(); eq(env.GuildHorizonDB.settings.bg_image, false, "Hintergrundbild abschaltbar"); check(not UI.bgTex:IsShown(), "Hintergrundbild aus")
   w.byKey.bg_image:Click(); check(UI.bgTex:IsShown(), "Hintergrundbild wieder an")
+  check(UI.COLORS.panel[4] < 1, "mit Bild: Flaechen halbtransparent")
+  w.byKey.bg_image:Click(); eq(UI.COLORS.panel[4], 1, "ohne Bild: Flaechen deckend"); w.byKey.bg_image:Click()
+  for _, th in ipairs(ns.THEMES) do
+    if th.id == "gold" then check(th.tokens.panel[3] < th.tokens.panel[1], "Gold-Schema: warme Flaechen, kein Blau") end
+  end
+  check(ns.THEME_BY_ID.stonefield.tokens.panel[4] == 1, "Theme-Tabellen bleiben unveraendert (Transparenz nur in Kopien)")
+  UI.SetTheme("emerald"); UI.SetTheme("auto")
   -- Skalierung: stufenloser Regler (+/- und Ziehen), Standard 1.0
   eq(UI.CurrentScale(), 1, "Standardgroesse 100 %")
   w.scalePlus:Click(); eq(env.GuildHorizonDB.settings.scale, 1.05, "+ erhoeht um 5 %")

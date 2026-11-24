@@ -20,10 +20,20 @@ UI.SCALE_MIN, UI.SCALE_MAX, UI.SCALE_STEP = 0.6, 1.6, 0.05   -- stufenloser Regl
 local themed = {}                  -- Registry: Funktionen, die ihre Farben aus C neu setzen
 local function reg(fn) themed[#themed + 1] = fn; fn() end
 
+function UI.BgOn()
+  return not (GuildHorizonDB and GuildHorizonDB.settings and GuildHorizonDB.settings.bg_image == false)
+end
+
 function UI.ApplyTokens(id)
   local th = ns.THEME_BY_ID[ns.ResolveTheme(id)]
   for k, v in pairs(th.tokens) do C[k] = v end
   for k, v in pairs(ns.STATUS_COLORS) do C[k] = v end
+  -- Mit Hintergrundbild sind die Flaechen halbtransparent (Kopien, die Theme-Tabellen bleiben unveraendert)
+  if UI.BgOn() then
+    for k, a in pairs({ panel = 0.74, panel2 = 0.80, hover = 0.90, doneBg = 0.80 }) do
+      local c = C[k]; C[k] = { c[1], c[2], c[3], a }
+    end
+  end
   local ac, bg = C.accent, C.bg
   C.accentDim = { ac[1] * 0.55 + bg[1] * 0.45, ac[2] * 0.55 + bg[2] * 0.45, ac[3] * 0.55 + bg[3] * 0.45, 1 }
   UI.themeId = th.id
@@ -117,11 +127,11 @@ end
 
 -- Abgerundete Flaeche aus 9 Texturen (Ecken fest, Kanten/Mitte gedehnt). Radius <= halbe kleinste Seite.
 -- Je Radius eine eigene Textur Media/r<R>.tga (64x64, Eckanteil 2R Texel = 2 Texel je Einheit): saubere 2:1-Verkleinerung.
-local function nine(frame, layer, c, R, inset)
+local function nine(frame, layer, c, R, inset, ring)
   local o = { parts = {} }
   local i = inset or 0
   R = math.max(2, math.min(15, math.floor(R + 0.0001)))
-  local tex = media("r" .. R)
+  local tex = media((ring and "e" or "r") .. R)
   local c0 = 2 * R / 64
   local c1 = 1 - c0
   local function piece(tc, w, h, p1, x1, y1, p2, x2, y2)
@@ -157,7 +167,7 @@ UI.nine = nine
 local function surface(frame, fillRole, R, edgeRole)
   local s = { fillRole = fillRole, edgeRole = edgeRole }
   if edgeRole then
-    s.edge = nine(frame, "BACKGROUND", C[edgeRole], R, 0)
+    s.edge = nine(frame, "BACKGROUND", C[edgeRole], R, 0, true)
     s.fill = nine(frame, "BORDER", C[fillRole], math.max(R - 1, 2), 1)
   else
     s.fill = nine(frame, "BACKGROUND", C[fillRole], R, 0)
@@ -1022,7 +1032,7 @@ local function buildSettings(p, w)
   local function setter(key)
     return function(v)
       if GuildHorizonDB and GuildHorizonDB.settings then GuildHorizonDB.settings[key] = v and true or false end
-      if key == "minimap" then UI.UpdateMinimapVisibility() elseif key == "bg_image" then UI.ApplyBackground()
+      if key == "minimap" then UI.UpdateMinimapVisibility() elseif key == "bg_image" then UI.ApplyBackground(true); UI.Refresh()
       elseif key == "position" or key == "notes" then pcall(ns.Commit, "privacy") end
     end
   end
@@ -1122,11 +1132,16 @@ local function buildInfo(p, w)
   w.btnProbe:SetPoint("BOTTOMLEFT", i2, "BOTTOMLEFT", 18, 18)
 end
 
-function UI.ApplyBackground()
+function UI.ApplyBackground(retheme)
   local t = UI.bgTex
   if not t then return end
-  local on = not (GuildHorizonDB and GuildHorizonDB.settings and GuildHorizonDB.settings.bg_image == false)
-  if on then t:Show() else t:Hide() end
+  if UI.BgOn() then t:Show() else t:Hide() end
+  local c = C.accentHi or { 1, 1, 1 }
+  t:SetVertexColor(c[1] * 0.88 + 0.12, c[2] * 0.88 + 0.12, c[3] * 0.88 + 0.12, 1)   -- graues Bild, je Farbschema eingefaerbt
+  if retheme then
+    UI.ApplyTokens(UI.CurrentThemeSetting())
+    for _, fn in ipairs(themed) do fn() end
+  end
 end
 
 function UI.Create()
@@ -1148,7 +1163,7 @@ function UI.Create()
   bgt:SetTexture(media("bg"))
   bgt:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1); bgt:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
   UI.bgTex = bgt
-  UI.ApplyBackground()
+  reg(function() UI.ApplyBackground() end)   -- Einfaerbung folgt dem Farbschema
   f:SetScript("OnDragStart", function(self) self:StartMoving() end)
   f:SetScript("OnDragStop", function(self)
     self:StopMovingOrSizing()

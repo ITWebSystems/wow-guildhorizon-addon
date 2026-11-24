@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.4.14] – 2026-11-24 (Farbschema-treues, transparentes Fenster)
+
+### Geändert
+- **Gold-Schema war bläulich** (Flächen in Marineblau): jetzt warme Braun-/Goldtöne.
+- **Hintergrundbild folgt dem Farbschema:** `bg.tga` ist jetzt ein graues Bild und wird per Vertexfarbe aus der Akzentfarbe des Schemas eingefärbt (Rot, Gold, Blau, Grün, Violett); Wechsel wirkt sofort.
+- **Gruppierungen/Karten halbtransparent**, solange das Hintergrundbild an ist (Fläche 74–90 % deckend); ohne Bild wie bisher deckend. Dafür gibt es neue **Ring-Texturen** `Media/e2–e15.tga` (nur der 1-px-Rand, Mitte durchsichtig), damit die Randfarbe nicht durch die Füllung scheint (`tools/make_round.py`).
+- Nicht im Client verifiziert (Transparenz, Einfärbung, Ringränder).
+
 ## [0.4.13] – 2026-11-24 (Hintergrundbild)
 
 ### Hinzugefügt
