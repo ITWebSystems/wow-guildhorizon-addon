@@ -65,6 +65,7 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 44 | „Anzeigen verschieben“: Banner und Würfel-Feed ziehen, erneut klicken, `/reload` | Positionen bleiben; „Positionen zurücksetzen“ stellt die Standardorte her | |
 | 45 | Würfeln in einer Gruppe (Würfel-Feed an) | Feed-Fenster zeigt live die Wahlen, blendet nach ca. 25 s aus; Reiter „Würfel“ zeigt den Wurf nach Abschluss mit Gewinner und Datum | |
 | 46 | Reiter „Übersicht“ › „Fast geschafft“ | drei begonnene Erfolge mit Prozent; Klick öffnet die Detailansicht | |
+| 47 | `/gh wurftest` und echter Gruppenwurf (grün/blau/lila/orange) | Karten mit Symbol, Qualitätsfarbe, Balken, Zählern Würfel/X/Münze; Maus über Symbol = Tooltip; weiße/graue Gegenstände erscheinen nicht; Würfel-/X-/Münz-Symbole sichtbar (sonst Pfad ungültig) | |
 
 ## Rückmeldung
 Bitte die Ausgabe von `/gh probe`, die Ergebnisse von 4/5 und die Datei (Namen/Notizen gerne anonymisiert) als `tests/fixtures/real-*.lua` (wird nicht committet, `.gitignore`) bereitstellen – damit werden Parser, Vertrag und die Tabelle „geprüft“ abgeglichen.

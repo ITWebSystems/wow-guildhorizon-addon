@@ -164,6 +164,35 @@ local function itemKey(link)
 end
 R.ItemKey = itemKey
 
+-- Qualitaeten, die verfolgt werden (Feed und Verlauf): Gruen, Blau, Episch (Lila), Legendaer (Orange)
+R.ROLL_SECONDS = 60   -- angenommene Dauer eines Wurfs fuer den Balken (UNVERIFIED)
+local QUALITY_COLOR = { [2] = { 0.118, 1, 0 }, [3] = { 0, 0.439, 0.867 }, [4] = { 0.639, 0.208, 0.933 }, [5] = { 1, 0.5, 0 } }
+local HEX_QUALITY = { ["9d9d9d"] = 0, ["ffffff"] = 1, ["1eff00"] = 2, ["0070dd"] = 3, ["a335ee"] = 4, ["ff8000"] = 5 }
+function R.QualityColor(q) return q and QUALITY_COLOR[q] or nil end
+
+-- Qualitaet eines Eintrags: aus der Linkfarbe, sonst GetItemInfo (unverified); nil = unbekannt. Ergebnis wird gemerkt.
+function R.Quality(it)
+  if type(it) ~= "table" then return nil end
+  if it.quality then return it.quality end
+  local q
+  if type(it.link) == "string" then
+    local hex = string.match(it.link, "|c%x%x(%x%x%x%x%x%x)")
+    q = hex and HEX_QUALITY[string.lower(hex)]
+  end
+  if q == nil and (it.link or it.id) then
+    local ok, _, _, qq = ns.call("GetItemInfo", it.link or it.id)
+    if ok and tonumber(qq) then q = tonumber(qq) end
+  end
+  if q then it.quality = q end
+  return q
+end
+
+-- Nur Gruen bis Legendaer; unbekannte Qualitaet wird nicht ausgeblendet
+function R.Tracked(it)
+  local q = R.Quality(it)
+  return q == nil or (q >= 2 and q <= 5)
+end
+
 function R.Reset() S().rolls = { items = {}, diag = { lines = 0, event = nil, hooks = 0 } } end
 local function store()
   local st = S()
@@ -234,7 +263,7 @@ function R.HistoryOn()
 end
 
 function R.Archive(it)
-  if it.archived or not R.HistoryOn() or type(GuildHorizonDB) ~= "table" then return end
+  if it.archived or not R.HistoryOn() or type(GuildHorizonDB) ~= "table" or not R.Tracked(it) then return end
   it.archived = true
   if type(GuildHorizonDB.roll_history) ~= "table" then GuildHorizonDB.roll_history = {} end
   local h = GuildHorizonDB.roll_history

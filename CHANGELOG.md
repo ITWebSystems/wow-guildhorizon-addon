@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.5.5] – 2026-11-25 (Würfel-Feed als Karten, nur Grün bis Legendär)
+
+### Geändert
+- **Würfel-Feed neu gestaltet** wie das Spiel-Wurffenster, im Gildenstil: bis zu vier **Karten** (neueste oben), je mit Symbol im Qualitätsring, Name in Qualitätsfarbe, **Fortschrittsbalken**, Zählern für **Bedarf (Würfel) / Gepasst (X) / Gier (Münze)** und Statuszeile („Führt: …“, „Gewonnen: …“, „Alle haben gepasst“). Entzaubern zählt zu Gier. Maus über das Symbol zeigt weiter den Gegenstands-Tooltip plus Wahlen. Der Balken läuft über angenommene 60 s (`R.ROLL_SECONDS`, unverified) und ist bei abgeschlossenem Wurf voll (grün); laufende Würfe halten den Feed offen.
+- **Nur Qualitäten Grün (#1eff00), Blau (#0070dd), Episch/Lila (#a335ee) und Legendär (#ff8000)** erscheinen im Feed und im Verlauf. Qualität aus der Linkfarbe, sonst `GetItemInfo`; unbekannte Qualität wird nicht ausgeblendet. Der Test-Würfelfeed ist ausgenommen.
+- Beispielansicht beim Verschieben zeigt eine Karte mit Beispieldaten.
+- Würfel-, X- und Münzsymbole nutzen die üblichen Blizzard-Pfade (`Interface\\Buttons\\UI-GroupLoot-*`), im Client nicht verifiziert.
+
 ## [0.5.4] – 2026-11-24 (Würfel-Feed mit Gegenstandssymbol und Tooltip)
 
 ### Geändert

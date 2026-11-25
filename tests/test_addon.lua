@@ -1074,14 +1074,23 @@ do
   chat("Arthas hat für " .. link .. " Bedarf gewählt.")
   chat("Jaina hat für " .. link .. " Gier gewählt.")
   local ff = Hud.Frames().feed
-  check(ff:IsShown() and Hud.FeedText():find("Arthas") and ff.blocks[1].body:GetText():find("Arthas"), "Feed zeigt die Wahl live")
+  check(ff:IsShown() and Hud.FeedText():find("Arthas") and ff.blocks[1].it and ff.blocks[1].count.need:GetText() == "1" and ff.blocks[1].count.greed:GetText() == "1", "Feed zeigt die Wahl live (Zaehler)")
+  check(ns.Rolls.Quality(ff.blocks[1].it) == 4 and ff.blocks[1].frame:IsShown() and not ff.blocks[2].frame:IsShown(), "Karte: Qualitaet Episch, nur eine Karte")
+  -- Qualitaetsfilter: weisse/graue Gegenstaende erscheinen weder im Feed noch im Verlauf
+  local white = "|cffffffff|Hitem:2::::::::30:|h[Weisses Ding]|h|r"
+  chat("Bob hat für " .. white .. " Bedarf gewählt."); chat("Bob hat " .. white .. " gewonnen.")
+  check(not Hud.FeedText():find("Weisses"), "Filter: weisser Gegenstand nicht im Feed")
+  for _, e in ipairs(ns.Rolls.History()) do check(not (e.key or ""):find("Weisses"), "Filter: nicht im Verlauf") end
+  for q, hex in pairs({ [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5] = "ff8000" }) do
+    eq(ns.Rolls.Quality({ link = "|cff" .. hex .. "|Hitem:5::::::::30:|h[X]|h|r" }), q, "Qualitaet aus Linkfarbe " .. hex)
+  end
   eq(#ns.Rolls.History(), 0, "noch nicht abgeschlossen: kein Verlauf")
   chat("Arthas hat " .. link .. " gewonnen.")
   eq(#ns.Rolls.History(), 1, "abgeschlossener Wurf im Verlauf")
   chat("Jaina hat für " .. link .. " Bedarf gewählt.")
   eq(#ns.Rolls.History(), 1, "gleicher Wurf wird nicht doppelt archiviert")
   local st = ns.Rolls.Stats(); eq(st.total, 1, "Statistik: Wuerfe"); eq(st.top, "Arthas", "Statistik: meiste Gewinne")
-  H.advance(env, 30); check(not ff:IsShown(), "Feed blendet nach Inaktivitaet aus")
+  H.advance(env, 70); check(not ff:IsShown(), "Feed blendet nach Inaktivitaet aus (laufender Wurf haelt ihn bis Balkenende)")
   UI.SelectTab(3)
   local w = UI.w
   check(w.pages[3]:IsShown(), "Wuerfel-Reiter"); eq(w.rollStats[1]:GetText(), "1", "Verlauf: Anzahl")
@@ -1096,7 +1105,7 @@ do
   env.GuildHorizonDB.settings.roll_history = true
   local nh = #ns.Rolls.History()
   Hud.TestFeed(2291)
-  check(ff:IsShown() and tb() and tb().body:GetText():find("Arthas"), "Test-Feed zeigt den ersten Spieler"); check(tb().icon.texture ~= nil, "Test-Feed: Symbol gesetzt")
+  check(ff:IsShown() and tb() and tb().count.need:GetText() == "1", "Test-Feed zeigt den ersten Spieler"); check(tb().icon.texture ~= nil, "Test-Feed: Symbol gesetzt")
   H.advance(env, 8)
   check(ff.blocks[1].body:GetText():find("Gewonnen") or ff.blocks[2].body:GetText():find("Gewonnen"), "Test-Feed endet mit Gewinner")
   eq(#ns.Rolls.History(), nh, "Test-Feed schreibt nichts in den Verlauf"); eq(Hud.sim, nil, "Simulation beendet")
