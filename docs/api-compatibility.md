@@ -135,3 +135,14 @@ In Phase 0 wurden diese Quellen **nicht** online abgerufen; Inhalte sind nicht G
 | `GetProfessions()`, `GetProfessionInfo(index)` | Berufsstufen (Berufe-Fenster ist im Client sichtbar, Funktionen ungeprüft) | unverified |
 | `CHAT_MSG_SKILL` | Neu lesen nach Fertigkeitsanstieg | unverified |
 | Zeile „X stirbt, Ihr erhaltet N Erfahrung.“ / `COMBATLOG_XPGAIN_FIRSTPERSON` | Kill-Beleg für Gegner mit Erfahrung | unverified |
+
+## 0.5.7 – Beuteverlauf und Gegenstandsdaten (aus `test-calls/testfile_works.lua`, im GuildHorizon-Addon unverified)
+
+| API | Verwendung | Stand |
+| --- | --- | --- |
+| `C_Item.GetItemInfo(idOderLink)` | name, link, quality, …, icon (10. Wert); im Test-Addon funktionsfähig, globales `GetItemInfo` ungeprüft | unverified (Test-Addon: ja) |
+| `C_Item.GetItemIconByID`, `GetItemIcon` | Symbol-Rückfall | unverified |
+| `GetLootRollItemInfo(rollID)` | icon, name, count, quality | unverified (Test-Addon nutzt es) |
+| `C_LootHistory.GetAllEncounterInfos / GetSortedDropsForEncounter / GetSortedInfoForDrop` | Wurfdaten: `itemHyperlink`, `allPassed`, `rollInfos[state, playerName, playerClass, roll, isWinner]`; state 0/1 Bedarf, 2/3 Gier, 4 offen, 5 Pass | unverified (Test-Addon: ja) |
+| Ereignisse `LOOT_HISTORY_UPDATE_DROP`, `LOOT_HISTORY_UPDATE_ENCOUNTER` | Wurf-Aktualisierung | unverified (Test-Addon: ja) |
+| `RAID_CLASS_COLORS` | Namensfarbe | unverified |

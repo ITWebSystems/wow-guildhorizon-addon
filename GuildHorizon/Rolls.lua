@@ -14,6 +14,8 @@ R.EVENTS = { CHAT_MSG_LOOT = true, CHAT_MSG_SYSTEM = true }
 R.CHOICE_LABEL = { need = "Bedarf", greed = "Gier", disenchant = "Entzaubern", pass = "Gepasst" }
 R.CHOICE_COLOR = { need = "ff5fd06a", greed = "ffffd24a", disenchant = "ffb58cff", pass = "ff9a9a9a" }
 R.CHOICE_ORDER = { "need", "greed", "disenchant", "pass" }
+R.CHOICE_LABEL.open, R.CHOICE_COLOR.open = "Offen", "ff7fa6d6"
+local LIST_ORDER = { "need", "greed", "disenchant", "pass", "open" }   -- Anzeige inkl. "noch nicht entschieden" (nur aus C_LootHistory)
 
 -- { Global-String, Art, selbst?, Wurf?, Gewinner?, alle gepasst? }
 local SPECS = {
@@ -170,6 +172,30 @@ local QUALITY_COLOR = { [2] = { 0.118, 1, 0 }, [3] = { 0, 0.439, 0.867 }, [4] = 
 local HEX_QUALITY = { ["9d9d9d"] = 0, ["ffffff"] = 1, ["1eff00"] = 2, ["0070dd"] = 3, ["a335ee"] = 4, ["ff8000"] = 5 }
 function R.QualityColor(q) return q and QUALITY_COLOR[q] or nil end
 
+-- Gegenstandsdaten: im Forever-Client liefert C_Item.GetItemInfo (Test-Addon belegt: GetItemInfo allein nicht), sonst GetItemInfo.
+-- Rueckgabe { name, link, quality, icon } oder nil, wenn der Client den Gegenstand (noch) nicht kennt.
+function R.ItemInfo(x)
+  if x == nil then return nil end
+  for _, path in ipairs({ "C_Item.GetItemInfo", "GetItemInfo" }) do
+    local ok, name, link, quality, _, _, _, _, _, _, icon = ns.call(path, x)
+    if ok and type(name) == "string" then
+      if icon == nil then
+        local ok2, t = ns.call("C_Item.GetItemIconByID", tonumber(x) or 0)
+        if ok2 then icon = t end
+      end
+      return { name = name, link = link, quality = tonumber(quality), icon = icon }
+    end
+  end
+  local id = tonumber(x) or (type(x) == "string" and tonumber(string.match(x, "item:(%d+)"))) or nil
+  if id then
+    for _, path in ipairs({ "C_Item.GetItemIconByID", "GetItemIcon" }) do
+      local ok, t = ns.call(path, id)
+      if ok and t then return { icon = t } end
+    end
+  end
+  return nil
+end
+
 -- Qualitaet eines Eintrags: aus der Linkfarbe, sonst GetItemInfo (unverified); nil = unbekannt. Ergebnis wird gemerkt.
 function R.Quality(it)
   if type(it) ~= "table" then return nil end
@@ -180,8 +206,8 @@ function R.Quality(it)
     q = hex and HEX_QUALITY[string.lower(hex)]
   end
   if q == nil and (it.link or it.id) then
-    local ok, _, _, qq = ns.call("GetItemInfo", it.link or it.id)
-    if ok and tonumber(qq) then q = tonumber(qq) end
+    local info = R.ItemInfo(it.link or it.id)
+    if info and info.quality then q = info.quality end
   end
   if q then it.quality = q end
   return q
@@ -304,6 +330,85 @@ function R.Stats()
   return st
 end
 
+-- Spielername in Klassenfarbe (RAID_CLASS_COLORS), sonst unveraendert
+function R.ClassName(name, class)
+  local tbl = class and ns.api("RAID_CLASS_COLORS")
+  local c = type(tbl) == "table" and tbl[class]
+  if type(c) == "table" and c.r then
+    return string.format("|cff%02x%02x%02x%s|r", c.r * 255 + 0.5, c.g * 255 + 0.5, c.b * 255 + 0.5, name)
+  end
+  return name
+end
+
+-- ---------------------------------------------------------------- Beuteverlauf des Clients (C_LootHistory)
+-- Im Test-Addon belegt: Ereignisse LOOT_HISTORY_UPDATE_DROP/_ENCOUNTER, C_LootHistory.GetSortedInfoForDrop(enc, key) mit
+-- itemHyperlink, allPassed, rollInfos[{ state, playerName, playerClass, roll, isWinner }]; state 0/1 Bedarf, 2/3 Gier, 4 offen, 5 Pass.
+local STATE_KIND = { [0] = "need", [1] = "need", [2] = "greed", [3] = "greed", [4] = "open", [5] = "pass" }
+
+local function openEntryFor(link)
+  local st = store()
+  local key = itemKey(link)
+  for i = #st.items, 1, -1 do
+    local it = st.items[i]
+    if it.key == key and not it.done then return it end
+  end
+  return nil
+end
+
+-- allowNew: unbekannte Beute neu anlegen (nur fuer das Einzel-Ereignis), sonst nur bekannte/offene Wuerfe aktualisieren
+function R.FromHistory(encID, listKey, allowNew)
+  local ok, d = ns.call("C_LootHistory.GetSortedInfoForDrop", encID, listKey)
+  if not ok or type(d) ~= "table" or type(d.itemHyperlink) ~= "string" then return false end
+  local hk = tostring(encID) .. ":" .. tostring(listKey)
+  local st = store()
+  local it
+  for i = #st.items, 1, -1 do if st.items[i].histKey == hk then it = st.items[i]; break end end
+  if not it then
+    it = openEntryFor(d.itemHyperlink)
+    if not it and allowNew then it = entry(d.itemHyperlink) end
+    if not it then return false end
+    it.histKey = hk
+  end
+  if it.done and it.archived then return false end
+  it.link = d.itemHyperlink
+  local players, order, winner = {}, {}, nil
+  for _, ri in ipairs(type(d.rollInfos) == "table" and d.rollInfos or {}) do
+    local n = ri.playerName
+    if type(n) == "string" and n ~= "" and #order < R.MAX_PLAYERS then
+      players[n] = { choice = STATE_KIND[ri.state] or "open", roll = (tonumber(ri.roll) or 0) > 0 and tonumber(ri.roll) or nil, class = ri.playerClass }
+      order[#order + 1] = n
+      if ri.isWinner then winner = n end
+    end
+  end
+  it.players, it.order = players, order
+  if winner then it.winner, it.done = winner, true
+  elseif d.allPassed then it.allpassed, it.done = true, true end
+  if it.done then pcall(R.Archive, it) end
+  if ns.Hud then pcall(ns.Hud.RollUpdate, it) end
+  return true
+end
+
+-- Alle bekannten, noch offenen Wuerfe gegen den Verlauf des Clients abgleichen
+function R.RefreshHistory()
+  local ok, encs = ns.call("C_LootHistory.GetAllEncounterInfos")
+  if not ok or type(encs) ~= "table" then return end
+  for _, e in ipairs(encs) do
+    local ok2, drops = ns.call("C_LootHistory.GetSortedDropsForEncounter", e.encounterID)
+    if ok2 and type(drops) == "table" then
+      for _, dr in ipairs(drops) do
+        if dr.lootListKey then pcall(R.FromHistory, e.encounterID, dr.lootListKey, false) end
+      end
+    end
+  end
+end
+
+function R.OnHistory(event, a, b)
+  local set = GuildHorizonDB and GuildHorizonDB.settings
+  if set and set.roll_overview == false then return end
+  if event == "LOOT_HISTORY_UPDATE_DROP" then pcall(R.FromHistory, a, b, true)
+  else pcall(R.RefreshHistory) end
+end
+
 function R.OnChat(event, text)
   if not R.EVENTS[event] then return end
   local set = GuildHorizonDB and GuildHorizonDB.settings
@@ -328,18 +433,18 @@ function R.LinesOf(it)
     lines[1] = "Noch keine Wahl gesehen."
     return lines
   end
-  for _, kind in ipairs(R.CHOICE_ORDER) do
+  for _, kind in ipairs(LIST_ORDER) do
     local names = {}
     for _, n in ipairs(it.order) do
       local p = it.players[n]
-      if p.choice == kind then names[#names + 1] = { n = n, roll = p.roll } end
+      if p.choice == kind then names[#names + 1] = { n = n, roll = p.roll, class = p.class } end
     end
     if #names > 0 then
-      if kind ~= "pass" then
+      if kind ~= "pass" and kind ~= "open" then
         table.sort(names, function(a, b) return (a.roll or -1) > (b.roll or -1) end)
       end
       local parts = {}
-      for _, e in ipairs(names) do parts[#parts + 1] = e.n .. (e.roll and (" (" .. e.roll .. ")") or "") end
+      for _, e in ipairs(names) do parts[#parts + 1] = R.ClassName(e.n, e.class) .. (e.roll and (" (" .. e.roll .. ")") or "") end
       lines[#lines + 1] = "|c" .. R.CHOICE_COLOR[kind] .. R.CHOICE_LABEL[kind] .. " (" .. #names .. ")|r: " .. table.concat(parts, ", ")
     end
   end

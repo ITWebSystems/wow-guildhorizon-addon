@@ -2,6 +2,15 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.5.7] – 2026-11-25 (Würfel-Feed über den Beuteverlauf des Clients, Symbol über C_Item)
+
+### Geändert
+- **Symbol/Name/Qualität über `C_Item.GetItemInfo`** (Fallback `GetItemInfo`, `C_Item.GetItemIconByID`/`GetItemIcon`): Analyse des funktionierenden Test-Addons `test-calls/testfile_works.lua` – dort liefert `C_Item.GetItemInfo(2291)` im Forever-Client die Daten, das globale `GetItemInfo` nicht. Zentral in `Rolls.ItemInfo`.
+- **Tooltip auf der ganzen Karte** (Overlay-Button über der Karte statt nur über dem Symbol), Gegenstandslink per `SetHyperlink`.
+
+### Hinzugefügt
+- **Beuteverlauf des Clients (`C_LootHistory`)** als Hauptquelle für Würfe: Ereignisse `LOOT_HISTORY_UPDATE_DROP`/`_ENCOUNTER`, `GetSortedInfoForDrop` mit Spielern, Wahl (Bedarf/Gier/Pass/**noch offen**), Wurf, Gewinner, „alle gepasst“. Die Karten zeigen damit auch, **wer noch nicht gewählt hat** (Zeile „Offen“), und Namen in **Klassenfarbe**. Offene Würfe werden zusätzlich jede Sekunde abgeglichen. Chat-Auswertung bleibt als Rückfall bestehen. Nur Mock-getestet; die API-Aufrufe stammen aus dem Test-Addon des Nutzers, im GuildHorizon-Addon noch nicht im Client verifiziert.
+
 ## [0.5.6] – 2026-11-25 (Würfel-Feed: Übersicht auf der Karte, Symbol nachladen)
 
 ### Geändert

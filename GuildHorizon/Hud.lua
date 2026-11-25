@@ -175,15 +175,8 @@ end
 function Hud.IconFor(it)
   if it.icon then return it.icon end
   local id = itemIdOf(it)
-  local tex
-  if id then
-    local ok, t = ns.call("GetItemIcon", id)
-    if ok and t then tex = t end
-    if not tex then
-      local ok2, _, _, _, _, _, _, _, _, _, t2 = ns.call("GetItemInfo", id)
-      if ok2 and t2 then tex = t2 end
-    end
-  end
+  local info = ns.Rolls.ItemInfo(it.link or id)
+  local tex = info and info.icon
   if tex then it.icon = tex end
   return tex or QMARK
 end
@@ -281,7 +274,8 @@ local function feed()
       bl.count[kind] = n
     end
     -- Maus ueber Symbol: Gegenstands-Tooltip (Hyperlink) plus die Wahlen
-    ringF:SetScript("OnEnter", function(self)
+    local hover = UI.create("Button", nil, c); hover:SetAllPoints(c); bl.btn = hover
+    hover:SetScript("OnEnter", function(self)
       local it = bl.it
       local tip = ns.api("GameTooltip")
       if not (it and type(tip) == "table") then return end
@@ -301,7 +295,7 @@ local function feed()
         Hud.lastTipError = tostring(errTip)
       end
     end)
-    ringF:SetScript("OnLeave", function()
+    hover:SetScript("OnLeave", function()
       local tip = ns.api("GameTooltip")
       if type(tip) == "table" then pcall(function() tip:Hide() end) end
     end)
@@ -321,7 +315,13 @@ local function feed()
     end
     Hud.UpdateBars()
     self.retry = (self.retry or 0) - (elapsed or 0)
-    if self.retry <= 0 then self.retry = 1; Hud.ResolveItems() end
+    if self.retry <= 0 then
+      self.retry = 1
+      Hud.ResolveItems()
+      for _, bl in ipairs(self.blocks) do   -- offene Wuerfe gegen C_LootHistory abgleichen (Ereignisse kommen nicht fuer jede Aenderung)
+        if bl.it and not bl.it.done and not bl.it.test then pcall(ns.Rolls.RefreshHistory); break end
+      end
+    end
     self.timer = self.timer - (elapsed or 0)
     if self.timer <= 0 then self:Hide() end
   end)
@@ -336,14 +336,11 @@ function Hud.ResolveItems()
   for _, bl in ipairs(f.blocks) do
     local it = bl.it
     if it and not it.icon then
-      local id = itemIdOf(it)
-      if id then
-        local ok, n, l, q, _, _, _, _, _, _, tex = ns.call("GetItemInfo", id)
-        if ok and type(n) == "string" then
-          it.key = n; it.link = l or it.link; it.quality = tonumber(q) or it.quality
-          if tex then it.icon = tex end
-          changed = true
-        end
+      local info = ns.Rolls.ItemInfo(it.link or itemIdOf(it))
+      if info and info.name then
+        it.key = info.name; it.link = info.link or it.link; it.quality = info.quality or it.quality
+        if info.icon then it.icon = info.icon end
+        changed = true
       end
     end
   end
@@ -429,10 +426,11 @@ end
 Hud.TEST_ITEM = 2291
 function Hud.TestFeed(itemID)
   itemID = tonumber(itemID) or Hud.TEST_ITEM
-  local name, link
-  local ok, n, l, q, _, _, _, _, _, _, tex = ns.call("GetItemInfo", itemID)
-  if ok and type(n) == "string" then name = n end
-  if ok and type(l) == "string" then link = l end
+  local info = ns.Rolls.ItemInfo(itemID)
+  local name = info and info.name
+  local link = info and info.link
+  local q = info and info.quality
+  local tex = info and info.icon
   if not name then   -- unbekannt: Client zum Laden anstossen (Tooltip-Abfrage), Symbol/Name folgen per ResolveItems
     local tip = ns.api("GameTooltip")
     if type(tip) == "table" then pcall(function() tip:SetOwner(ns.api("UIParent"), "ANCHOR_NONE"); tip:SetHyperlink("item:" .. itemID); tip:Hide() end) end
@@ -440,7 +438,7 @@ function Hud.TestFeed(itemID)
   name = name or ("Gegenstand " .. itemID)
   local okn, me = ns.call("UnitName", "player")
   me = (okn and type(me) == "string") and me or "Du"
-  local it = { key = name, link = link, id = itemID, icon = (ok and type(tex) == "string" or ok and type(tex) == "number") and tex or nil, players = {}, order = {}, test = true, at = ns.now(), quality = ok and tonumber(q) or nil }
+  local it = { key = name, link = link, id = itemID, icon = tex, players = {}, order = {}, test = true, at = ns.now(), quality = q }
   local function pick(n2, choice, roll)
     if not it.players[n2] then it.order[#it.order + 1] = n2 end
     it.players[n2] = { choice = choice, roll = roll }

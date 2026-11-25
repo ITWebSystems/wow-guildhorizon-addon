@@ -1131,6 +1131,41 @@ do
   check(ns.state.lastError == nil, "keine Addon-Fehler")
 end
 
+-- Client-Beuteverlauf (C_LootHistory) und C_Item.GetItemInfo (wie im funktionierenden Test-Addon)
+do
+  local env, ns = fresh()
+  env.C_Item = { GetItemInfo = function(x)
+    if x == 2291 or x == "|cffa335ee|Hitem:2291::::::::30:|h[Kang]|h|r" then
+      return "Kang", "|cffa335ee|Hitem:2291::::::::30:|h[Kang]|h|r", 4, 60, 1, "Waffe", "Dolch", 1, "", 135349
+    end
+  end }
+  local drop = { itemHyperlink = "|cffa335ee|Hitem:2291::::::::30:|h[Kang]|h|r", allPassed = false, rollInfos = {
+    { state = 1, playerName = "Arthas", playerClass = "WARRIOR", roll = 87 },
+    { state = 3, playerName = "Jaina", playerClass = "MAGE" },
+    { state = 4, playerName = "Thrall", playerClass = "SHAMAN" },
+    { state = 5, playerName = "Sylvanas", playerClass = "HUNTER" } } }
+  env.C_LootHistory = { GetSortedInfoForDrop = function(e, k) if e == 7 and k == 1 then return drop end end,
+    GetAllEncounterInfos = function() return { { encounterID = 7 } } end,
+    GetSortedDropsForEncounter = function() return { { lootListKey = 1 } } end }
+  H.login(env, ns)
+  local R, Hud = ns.Rolls, ns.Hud
+  local info = R.ItemInfo(2291)
+  eq(info.name, "Kang", "C_Item.GetItemInfo genutzt"); eq(info.icon, 135349, "Symbol aus 10. Rueckgabewert"); eq(info.quality, 4, "Qualitaet")
+  H.fire(env, "LOOT_HISTORY_UPDATE_DROP", 7, 1)
+  local it = R.Items()[#R.Items()]
+  eq(it.key, "Kang", "Verlauf legt Eintrag an"); eq(#it.order, 4, "vier Spieler")
+  eq(it.players.Thrall.choice, "open", "Status offen"); eq(it.players.Jaina.choice, "greed", "Gier (Status 3)"); eq(it.players.Arthas.roll, 87, "Wurf")
+  local c = Hud.Counts(it); eq(c.need, 1, "Zaehler Bedarf"); eq(c.greed, 1, "Zaehler Gier"); eq(c.pass, 1, "Zaehler Pass")
+  local txt = table.concat(R.LinesOf(it), "\n"); check(txt:find("Offen") and txt:find("Thrall"), "Offen-Zeile")
+  drop.rollInfos[3].state = 0; drop.rollInfos[3].roll = 95; drop.rollInfos[1].isWinner = true
+  H.fire(env, "LOOT_HISTORY_UPDATE_ENCOUNTER", 7)
+  eq(it.winner, "Arthas", "Gewinner aus dem Verlauf"); check(it.done, "abgeschlossen")
+  eq(#R.History(), 1, "wird archiviert")
+  local f = Hud.Frames().feed
+  check(f and f.blocks[1].icon.texture == 135349, "Karte zeigt Symbol aus C_Item")
+  check(ns.state.lastError == nil, "keine Addon-Fehler")
+end
+
 -- Erfahrungs-Zeile: Gegnername nicht noetig, XP-Summe, Chat-Meldung optional
 do
   local env, ns = fresh()
