@@ -1107,7 +1107,7 @@ do
   Hud.TestFeed(2291)
   check(ff:IsShown() and tb() and tb().count.need:GetText() == "1", "Test-Feed zeigt den ersten Spieler"); check(tb().icon.texture ~= nil, "Test-Feed: Symbol gesetzt")
   H.advance(env, 8)
-  check(ff.blocks[1].roster:GetText():find("Gewonnen") or ff.blocks[2].roster:GetText():find("Gewonnen"), "Test-Feed endet mit Gewinner"); check(ff.blocks[1].roster:GetText():find("Bedarf") or ff.blocks[2].roster:GetText():find("Bedarf"), "Karte listet Namen je Wahl")
+  check(ff.blocks[1].roster:GetText():find("Gewonnen") or ff.blocks[2].roster:GetText():find("Gewonnen"), "Test-Feed endet mit Gewinner"); check(ff.blocks[1].roster:GetText():find("UI%-GroupLoot%-Dice") or ff.blocks[2].roster:GetText():find("UI%-GroupLoot%-Dice"), "Karte listet Namen je Wahl mit Symbol")
   eq(#ns.Rolls.History(), nh, "Test-Feed schreibt nichts in den Verlauf"); eq(Hud.sim, nil, "Simulation beendet")
   Hud.TestFeed(); Hud.HideFeed(); eq(Hud.sim, nil, "Schliessen bricht den Test ab")
   env.SlashCmdList.GUILDHORIZON("wurftest 2291"); check(Hud.sim ~= nil, "/gh wurftest startet den Test"); Hud.HideFeed()
@@ -1163,6 +1163,18 @@ do
   eq(#R.History(), 1, "wird archiviert")
   local f = Hud.Frames().feed
   check(f and f.blocks[1].icon.texture == 135349, "Karte zeigt Symbol aus C_Item")
+  local rt = f.blocks[1].roster:GetText()
+  check(rt:find("UI%-GroupLoot%-Dice") and rt:find("UI%-GroupLoot%-Coin") and rt:find("UI%-GroupLoot%-Pass") and not rt:find("Bedarf"), "Liste mit Wuerfel/Muenze/Pass-Symbolen")
+  -- Shift+Klick: Link in den Chat; Name spaeter nachgeladen
+  local inserted
+  env.IsShiftKeyDown = function() return true end
+  env.ChatEdit_InsertLink = function(l) inserted = l; return true end
+  f.blocks[1].btn.scripts.OnClick(f.blocks[1].btn)
+  eq(inserted, drop.itemHyperlink, "Shift+Klick fuegt den Link in den Chat ein")
+  local late = { id = 17182, players = {}, order = {}, test = true, at = ns.now(), icon = "x", key = "Gegenstand 17182" }
+  env.C_Item.GetItemInfo = function(x) if x == 17182 or x == nil then return "Sulfuras", "|cffff8000|Hitem:17182::::::::30:|h[Sulfuras]|h|r", 5, 60, 1, "", "", 1, "", 1 end end
+  Hud.RollUpdate(late); Hud.ResolveItems()
+  eq(late.key, "Sulfuras", "Name wird nachgeladen, auch wenn schon ein Symbol da ist")
   check(ns.state.lastError == nil, "keine Addon-Fehler")
 end
 

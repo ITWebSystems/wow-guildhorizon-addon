@@ -2,6 +2,15 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.5.8] – 2026-11-25 (Würfel-Karten: echter Name, Shift+Klick, Symbolliste)
+
+### Geändert
+- **Name „Gegenstand 17182“ behoben:** Der Name wurde nur nachgeladen, solange das Symbol fehlte; war das Symbol schon da (z. B. über die ID), blieb der Platzhalter für immer. Jetzt wird jede Sekunde nachgeladen, bis Name und Link bekannt sind. Titel zeigen Qualitätsfarbe und Namen ohne eckige Klammern.
+- **Wahlen als Symbole statt Text:** Würfel = Bedarf, Goldmünze = Gier, rotes X = Gepasst, „?“ = noch offen, je Zeile mit den Namen (Klassenfarbe) und Würfen. Gilt auch im Tooltip. Symbole per Textur-Escape `|T…|t` (Blizzard-Pfade, im Client unverified).
+
+### Hinzugefügt
+- **Klick auf die Karte wie im Spiel:** Shift+Linksklick fügt den Gegenstandslink in die Chatzeile ein (`ChatEdit_InsertLink`, Rückfälle `ChatFrameUtil.InsertLink`/`ChatFrame_InsertLink`), Strg+Linksklick öffnet die Anprobe (`DressUpItemLink`). Nur Mock-getestet; der Link muss dem Client bekannt sein.
+
 ## [0.5.7] – 2026-11-25 (Würfel-Feed über den Beuteverlauf des Clients, Symbol über C_Item)
 
 ### Geändert

@@ -15,6 +15,8 @@ R.CHOICE_LABEL = { need = "Bedarf", greed = "Gier", disenchant = "Entzaubern", p
 R.CHOICE_COLOR = { need = "ff5fd06a", greed = "ffffd24a", disenchant = "ffb58cff", pass = "ff9a9a9a" }
 R.CHOICE_ORDER = { "need", "greed", "disenchant", "pass" }
 R.CHOICE_LABEL.open, R.CHOICE_COLOR.open = "Offen", "ff7fa6d6"
+R.CHOICE_ICON = { need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up", greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
+                  disenchant = "Interface\\Buttons\\UI-GroupLoot-DE-Up", pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up" }
 local LIST_ORDER = { "need", "greed", "disenchant", "pass", "open" }   -- Anzeige inkl. "noch nicht entschieden" (nur aus C_LootHistory)
 
 -- { Global-String, Art, selbst?, Wurf?, Gewinner?, alle gepasst? }
@@ -427,7 +429,7 @@ function R.Lines(link)
 end
 
 -- Zeilen fuer einen Eintrag { players, order, winner, allpassed } (live oder aus dem Verlauf)
-function R.LinesOf(it)
+function R.LinesOf(it, icons)
   local lines = {}
   if not it or #it.order == 0 then
     lines[1] = "Noch keine Wahl gesehen."
@@ -445,7 +447,13 @@ function R.LinesOf(it)
       end
       local parts = {}
       for _, e in ipairs(names) do parts[#parts + 1] = R.ClassName(e.n, e.class) .. (e.roll and (" (" .. e.roll .. ")") or "") end
-      lines[#lines + 1] = "|c" .. R.CHOICE_COLOR[kind] .. R.CHOICE_LABEL[kind] .. " (" .. #names .. ")|r: " .. table.concat(parts, ", ")
+      if icons and R.CHOICE_ICON[kind] then   -- Symbolzeile: Wuerfel = Bedarf, Muenze = Gier, rotes X = Gepasst
+        lines[#lines + 1] = "|T" .. R.CHOICE_ICON[kind] .. ":14:14|t " .. table.concat(parts, ", ")
+      elseif icons and kind == "open" then
+        lines[#lines + 1] = "|c" .. R.CHOICE_COLOR[kind] .. "?|r  " .. table.concat(parts, ", ")
+      else
+        lines[#lines + 1] = "|c" .. R.CHOICE_COLOR[kind] .. R.CHOICE_LABEL[kind] .. " (" .. #names .. ")|r: " .. table.concat(parts, ", ")
+      end
     end
   end
   if it.winner then lines[#lines + 1] = "|cffffffffGewonnen:|r " .. it.winner

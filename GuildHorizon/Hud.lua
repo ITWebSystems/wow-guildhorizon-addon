@@ -216,9 +216,33 @@ function Hud.StatusText(it)
   return "|cff9a9a9aLaufender Wurf …|r"
 end
 
+-- Klick auf die Karte wie im Spiel: Shift+Linksklick fuegt den Link in die Chatzeile ein, Strg+Linksklick = Anprobe
+function Hud.ClickItem(it)
+  local link = it.link
+  if not link then
+    local info = ns.Rolls.ItemInfo(it.id)
+    link = info and info.link
+  end
+  if not link then return false end
+  local okS, shift = ns.call("IsShiftKeyDown")
+  if okS and shift then
+    for _, path in ipairs({ "ChatEdit_InsertLink", "ChatFrameUtil.InsertLink", "ChatFrame_InsertLink" }) do
+      local ok, res = ns.call(path, link)
+      if ok and res ~= false then Hud.lastClick = "chat"; return true end
+    end
+    return false
+  end
+  local okC, ctrl = ns.call("IsControlKeyDown")
+  if okC and ctrl then
+    local ok = ns.call("DressUpItemLink", link)
+    if ok then Hud.lastClick = "dress"; return true end
+  end
+  return false
+end
+
 -- Uebersicht "wer hat was": Statuszeile plus Zeilen je Wahl (Bedarf/Gier/Gepasst) mit Namen und Wuerfen
 function Hud.RosterText(it)
-  local lines = ns.Rolls.LinesOf(it)
+  local lines = ns.Rolls.LinesOf(it, true)
   if #it.order == 0 then lines = {}
   elseif it.winner or it.allpassed then table.remove(lines) end
   table.insert(lines, 1, Hud.StatusText(it))
@@ -226,9 +250,8 @@ function Hud.RosterText(it)
 end
 
 local function titleOf(it)
-  if it.link then return it.link end
+  local name = (type(it.link) == "string" and string.match(it.link, "|h%[(.-)%]|h")) or it.key or "?"
   local c = ns.Rolls.QualityColor and ns.Rolls.QualityColor(ns.Rolls.Quality(it))
-  local name = it.key or "?"
   if c then return string.format("|cff%02x%02x%02x%s|r", c[1] * 255 + 0.5, c[2] * 255 + 0.5, c[3] * 255 + 0.5, name) end
   return name
 end
@@ -287,13 +310,18 @@ local function feed()
         if not shown then tip:AddLine(it.key or "?", 1, 0.82, 0.3) end
         tip:AddLine(" ")
         tip:AddLine("GuildHorizon · Wer hat gewählt?", 1, 0.82, 0.3)
-        for _, l in ipairs(ns.Rolls.LinesOf(it)) do tip:AddLine(l, 1, 1, 1, true) end
+        for _, l in ipairs(ns.Rolls.LinesOf(it, true)) do tip:AddLine(l, 1, 1, 1, true) end
         tip:Show()
       end)
       if not okTip then
         if Hud.lastTipError == nil then ns.say("Tooltip-Fehler im Würfel-Feed (bitte melden): " .. tostring(errTip)) end
         Hud.lastTipError = tostring(errTip)
       end
+    end)
+    hover:RegisterForClicks("LeftButtonUp")
+    hover:SetScript("OnClick", function()
+      local it = bl.it
+      if it then Hud.ClickItem(it) end
     end)
     hover:SetScript("OnLeave", function()
       local tip = ns.api("GameTooltip")
@@ -335,10 +363,10 @@ function Hud.ResolveItems()
   local changed = false
   for _, bl in ipairs(f.blocks) do
     local it = bl.it
-    if it and not it.icon then
+    if it and (not it.icon or not it.link) then
       local info = ns.Rolls.ItemInfo(it.link or itemIdOf(it))
       if info and info.name then
-        it.key = info.name; it.link = info.link or it.link; it.quality = info.quality or it.quality
+        it.key = info.name; it.link = info.link or it.link; it.named = true; it.quality = info.quality or it.quality
         if info.icon then it.icon = info.icon end
         changed = true
       end
