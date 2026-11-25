@@ -54,6 +54,10 @@ UI.media = media
 -- ---------------------------------------------------------------- Schrift
 -- body: Barlow -> ARIALN -> Vorlage; display (Ueberschriften, GROSSBUCHSTABEN wie auf der Website): Cinzel -> FRIZQT -> Vorlage.
 local function setFont(fs, size, weight)
+  if weight == "game" then   -- Spielernamen: Blizzard-Schrift (ARIALN) wegen kyrillischer/anderer Zeichen, die unsere Schrift nicht hat
+    local okg, resg = pcall(fs.SetFont, fs, "Fonts\\ARIALN.TTF", size, "")
+    if okg and resg then return "game" end
+  end
   local mine = media(weight == "display" and "font_display.ttf" or (weight == "medium" and "font_medium.ttf" or "font.ttf"))
   local ok, res = pcall(fs.SetFont, fs, mine, size, "")
   if ok and res then return "own" end
@@ -82,7 +86,7 @@ UI.fontMode = nil
 local function text(parent, size, role, justify, weight)
   local fs = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
   local mode = setFont(fs, size or 12, weight)
-  if weight ~= "display" then UI.fontMode = mode else UI.displayMode = mode end
+  if weight ~= "display" and weight ~= "game" then UI.fontMode = mode elseif weight == "display" then UI.displayMode = mode end
   fs:SetJustifyH(justify or "LEFT")
   if fs.SetJustifyV then fs:SetJustifyV("TOP") end
   if fs.SetWordWrap then fs:SetWordWrap(false) end

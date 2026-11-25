@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.5.10] – 2026-11-26 (Würfel-Feed: verschiebbar, keine Doppelkarten, kyrillische Namen)
+
+Auswertung der Praxis-Screenshots (Gruppenwürfe in Zul'Farrak).
+
+### Behoben
+- **Feed ließ sich nicht verschieben:** Die Karten fingen die Maus ab und gaben den Zug nicht weiter. Jetzt zieht ein Zug über eine Karte den ganzen Feed (Einstellungen › „Anzeigen verschieben“).
+- **Doppelte Karten für denselben Gegenstand** (eine leere „Gewonnen“-Karte aus dem Chat plus eine Karte aus dem Beuteverlauf): Sobald `C_LootHistory` Würfe liefert, wird der Chat nicht mehr zusätzlich ausgewertet; ein kurz zuvor per Chat abgeschlossener Eintrag wird vom Verlauf übernommen.
+- **Kästchen statt kyrillischer Namen** („Сосед Караком“): Spielernamen nutzen jetzt die Blizzard-Schrift ARIALN (unsere Schrift hat keine kyrillischen Zeichen). Nicht im Client verifiziert.
+- **Würfe wie „15392257“:** Der Client liefert für noch nicht gewürfelte Spieler Platzhalterwerte; gültig sind nur 1–100.
+- Karten höher (Liste wurde unten abgeschnitten).
+
 ## [0.5.9] – 2026-11-25 (Würfel-Feed: Klassenfarben überall, größer und einstellbar)
 
 ### Geändert

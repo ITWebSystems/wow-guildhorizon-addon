@@ -1159,6 +1159,12 @@ do
   local txt = table.concat(R.LinesOf(it), "\n"); check(txt:find("Offen") and txt:find("Thrall"), "Offen-Zeile")
   drop.rollInfos[3].state = 0; drop.rollInfos[3].roll = 95; drop.rollInfos[1].isWinner = true
   H.fire(env, "LOOT_HISTORY_UPDATE_ENCOUNTER", 7)
+  drop.rollInfos[2].roll = 15392257   -- Platzhalterwert des Clients
+  H.fire(env, "LOOT_HISTORY_UPDATE_ENCOUNTER", 7)
+  eq(it.players.Jaina.roll, nil, "Wurf ausserhalb 1-100 wird verworfen")
+  local n0 = #R.Items()
+  H.fire(env, "CHAT_MSG_LOOT", "Arthas hat " .. drop.itemHyperlink .. " gewonnen.")
+  eq(#R.Items(), n0, "Chat wird nicht doppelt ausgewertet, sobald der Beuteverlauf liefert")
   eq(it.winner, "Arthas", "Gewinner aus dem Verlauf"); check(it.done, "abgeschlossen")
   eq(#R.History(), 1, "wird archiviert")
   local f = Hud.Frames().feed
@@ -1179,6 +1185,13 @@ do
   check(R.ClassName("Jaina"):find("^|cff40c7eb"), "Klassenfarbe ueber UnitClass(party1)")
   eq(Hud.FeedScale(), 1.2, "Feed-Groesse Standard 120 %"); eq(Hud.SetFeedScale(5), 1.8, "Feed-Groesse begrenzt")
   Hud.SetFeedScale(1.2)
+  -- Verschieben: Zug ueber eine Karte bewegt den ganzen Feed
+  Hud.SetUnlocked(true)
+  local moved = false
+  f.StartMoving = function() moved = true end
+  f.blocks[1].btn.scripts.OnDragStart(f.blocks[1].btn); check(moved, "Karte zieht den Feed beim Verschieben")
+  f.blocks[1].btn.scripts.OnDragStop(f.blocks[1].btn)
+  Hud.SetUnlocked(false)
   local late = { id = 17182, players = {}, order = {}, test = true, at = ns.now(), icon = "x", key = "Gegenstand 17182" }
   env.C_Item.GetItemInfo = function(x) if x == 17182 or x == nil then return "Sulfuras", "|cffff8000|Hitem:17182::::::::30:|h[Sulfuras]|h|r", 5, 60, 1, "", "", 1, "", 1 end end
   Hud.RollUpdate(late); Hud.ResolveItems()

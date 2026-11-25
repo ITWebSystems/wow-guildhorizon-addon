@@ -55,19 +55,25 @@ function Hud.ResetPositions()
   for key, f in pairs(frames) do Hud.Place(f, key) end
 end
 
+local dragFns = {}   -- key -> { start, stop }: auch Kinder (Karten) koennen den Container ziehen
 local function makeMovable(f, key)
   f:SetMovable(true)
   f:SetClampedToScreen(true)
   f:RegisterForDrag("LeftButton")
-  f:SetScript("OnDragStart", function(self) if Hud.unlocked then self:StartMoving() end end)
-  f:SetScript("OnDragStop", function(self)
+  local function stop(self)
     self:StopMovingOrSizing()
     local ok, point, _, rel, x, y = pcall(self.GetPoint, self)
     if ok and point and GuildHorizonDB then
       GuildHorizonDB.hud = GuildHorizonDB.hud or {}
       GuildHorizonDB.hud[key] = { point, rel or point, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
     end
-  end)
+  end
+  dragFns[key] = {
+    start = function() if Hud.unlocked then f:StartMoving() end end,
+    stop = function() stop(f) end,
+  }
+  f:SetScript("OnDragStart", function(self) if Hud.unlocked then self:StartMoving() end end)
+  f:SetScript("OnDragStop", stop)
 end
 
 -- ---------------------------------------------------------------- Frames (beim ersten Gebrauch, fehlergeschuetzt)
@@ -198,7 +204,7 @@ end
 
 -- Karten wie im Spiel-Wurffenster: Symbol, Name in Qualitaetsfarbe, Fortschrittsbalken, Zaehler fuer Bedarf/Gepasst/Gier.
 -- Texturpfade der Wuerfel-/X-/Muenz-Symbole sind die ueblichen Blizzard-Pfade (UNVERIFIED im Forever-Client).
-local CARD_W, CARD_H, GAP, CARDS = 340, 98, 6, 3
+local CARD_W, CARD_H, GAP, CARDS = 340, 114, 6, 3
 local BAR_W = 158
 local CHOICE_TEX = {
   need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
@@ -301,7 +307,7 @@ local function feed()
     UI.nine(track, "BACKGROUND", UI.COLORS.line, 3, 0)
     bl.fillF = UI.create("Frame", nil, c); bl.fillF:SetSize(BAR_W, 8); bl.fillF:SetPoint("TOPLEFT", c, "TOPLEFT", 62, -29)
     bl.fill = UI.nine(bl.fillF, "ARTWORK", UI.COLORS.accentHi, 3, 0)
-    bl.roster = UI.text(c, 11, "text", "LEFT"); bl.roster:SetPoint("TOPLEFT", c, "TOPLEFT", 62, -43); bl.roster:SetWidth(270); bl.roster:SetHeight(52)
+    bl.roster = UI.text(c, 12, "text", "LEFT", "game"); bl.roster:SetPoint("TOPLEFT", c, "TOPLEFT", 62, -43); bl.roster:SetWidth(270); bl.roster:SetHeight(68)
     if bl.roster.SetWordWrap then bl.roster:SetWordWrap(true) end
     if bl.roster.SetJustifyV then bl.roster:SetJustifyV("TOP") end
     bl.count = {}
@@ -335,6 +341,9 @@ local function feed()
       end
     end)
     hover:RegisterForClicks("LeftButtonUp")
+    hover:RegisterForDrag("LeftButton")   -- Karte zieht den ganzen Feed (beim Verschieben)
+    hover:SetScript("OnDragStart", function() if dragFns.feed then dragFns.feed.start() end end)
+    hover:SetScript("OnDragStop", function() if dragFns.feed then dragFns.feed.stop() end end)
     hover:SetScript("OnClick", function()
       local it = bl.it
       if it then Hud.ClickItem(it) end

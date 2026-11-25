@@ -221,7 +221,7 @@ function R.Tracked(it)
   return q == nil or (q >= 2 and q <= 5)
 end
 
-function R.Reset() S().rolls = { items = {}, diag = { lines = 0, event = nil, hooks = 0 } } end
+function R.Reset() R.histSeen = nil; S().rolls = { items = {}, diag = { lines = 0, event = nil, hooks = 0 } } end
 local function store()
   local st = S()
   if not st.rolls then R.Reset() end
@@ -260,6 +260,7 @@ local function setPlayer(it, player, kind, roll)
 end
 
 function R.Feed(text, event)
+  if R.histSeen then return false end   -- Beuteverlauf des Clients liefert die Wuerfe: Chat nicht doppelt auswerten
   local r = R.Parse(text)
   local d = store().diag
   if not r then
@@ -388,6 +389,13 @@ function R.FromHistory(encID, listKey, allowNew)
   for i = #st.items, 1, -1 do if st.items[i].histKey == hk then it = st.items[i]; break end end
   if not it then
     it = openEntryFor(d.itemHyperlink)
+    if not it then   -- vorher per Chat abgeschlossener Eintrag desselben Gegenstands (frisch, ohne Verlaufsschluessel): uebernehmen
+      local key = itemKey(d.itemHyperlink)
+      for i = #st.items, 1, -1 do
+        local x = st.items[i]
+        if x.key == key and not x.histKey and not x.archived and (ns.now() - (x.at or 0)) < 180 then it = x; it.done = nil; it.winner = nil; break end
+      end
+    end
     if not it and allowNew then it = entry(d.itemHyperlink) end
     if not it then return false end
     it.histKey = hk
@@ -398,12 +406,14 @@ function R.FromHistory(encID, listKey, allowNew)
   for _, ri in ipairs(type(d.rollInfos) == "table" and d.rollInfos or {}) do
     local n = ri.playerName
     if type(n) == "string" and n ~= "" and #order < R.MAX_PLAYERS then
-      players[n] = { choice = STATE_KIND[ri.state] or "open", roll = (tonumber(ri.roll) or 0) > 0 and tonumber(ri.roll) or nil, class = ri.playerClass }
+      local rv = tonumber(ri.roll)   -- gueltig nur 1-100 (der Client liefert fuer "noch nicht gewuerfelt" Platzhalterwerte)
+      players[n] = { choice = STATE_KIND[ri.state] or "open", roll = (rv and rv >= 1 and rv <= 100) and rv or nil, class = ri.playerClass }
       order[#order + 1] = n
       if ri.isWinner then winner = n end
     end
   end
   it.players, it.order = players, order
+  R.histSeen = true
   if winner then it.winner, it.done = winner, true
   elseif d.allPassed then it.allpassed, it.done = true, true end
   if it.done then pcall(R.Archive, it) end
