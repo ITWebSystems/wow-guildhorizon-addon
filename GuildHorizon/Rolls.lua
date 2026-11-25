@@ -333,7 +333,28 @@ function R.Stats()
 end
 
 -- Spielername in Klassenfarbe (RAID_CLASS_COLORS), sonst unveraendert
+-- Klasse eines Spielers im Raid/der Gruppe (UnitClass, unverified); Ergebnis wird gemerkt
+local classCache = {}
+function R.ClassFor(name)
+  if type(name) ~= "string" then return nil end
+  if classCache[name] then return classCache[name] end
+  local function tryUnit(u)
+    local okn, n = ns.call("UnitName", u)
+    if okn and n == name then
+      local okc, _, file = ns.call("UnitClass", u)
+      if okc and type(file) == "string" then classCache[name] = file; return file end
+    end
+  end
+  local f = tryUnit("player")
+  if f then return f end
+  for i = 1, 4 do f = tryUnit("party" .. i); if f then return f end end
+  for i = 1, 40 do f = tryUnit("raid" .. i); if f then return f end end
+  return nil
+end
+function R.ClearClassCache() classCache = {} end
+
 function R.ClassName(name, class)
+  class = class or R.ClassFor(name)
   local tbl = class and ns.api("RAID_CLASS_COLORS")
   local c = type(tbl) == "table" and tbl[class]
   if type(c) == "table" and c.r then

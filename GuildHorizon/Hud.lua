@@ -26,6 +26,21 @@ function Hud.BannerOn() return enabled("banner", true) end
 function Hud.SoundOn() return enabled("banner_sound", true) end
 function Hud.FeedOn() return enabled("roll_feed", true) end
 
+-- Groesse des Wuerfel-Feeds (Einstellung feed_scale, Standard 1.2)
+Hud.FEED_SCALE_MIN, Hud.FEED_SCALE_MAX, Hud.FEED_SCALE_STEP = 0.8, 1.8, 0.1
+function Hud.FeedScale()
+  local v = tonumber(set().feed_scale)
+  if not v then return 1.2 end
+  return math.max(Hud.FEED_SCALE_MIN, math.min(Hud.FEED_SCALE_MAX, v))
+end
+function Hud.SetFeedScale(v)
+  v = math.floor(math.max(Hud.FEED_SCALE_MIN, math.min(Hud.FEED_SCALE_MAX, v)) * 10 + 0.5) / 10
+  if GuildHorizonDB and GuildHorizonDB.settings then GuildHorizonDB.settings.feed_scale = v end
+  if frames.feed then frames.feed:SetScale(v) end
+  if ns.UI and ns.UI.w and ns.UI.w.feedScaleText then ns.UI.w.feedScaleText:SetText(math.floor(v * 100 + 0.5) .. " %") end
+  return v
+end
+
 -- ---------------------------------------------------------------- Position
 function Hud.Place(f, key)
   local pos = GuildHorizonDB and GuildHorizonDB.hud and GuildHorizonDB.hud[key]
@@ -267,6 +282,7 @@ local function feed()
   local UI = ns.UI
   local f = build("feed", CARD_W, CARDS * (CARD_H + GAP) - GAP, true)
   if not f then return nil end
+  f:SetScale(Hud.FeedScale())
   f.blocks = {}
   for i = 1, CARDS do
     local bl = {}
@@ -467,9 +483,11 @@ function Hud.TestFeed(itemID)
   local okn, me = ns.call("UnitName", "player")
   me = (okn and type(me) == "string") and me or "Du"
   local it = { key = name, link = link, id = itemID, icon = tex, players = {}, order = {}, test = true, at = ns.now(), quality = q }
+  local okc, _, myClass = ns.call("UnitClass", "player")
+  local CLASSES = { Arthas = "WARRIOR", Jaina = "MAGE", Thrall = "SHAMAN" }
   local function pick(n2, choice, roll)
     if not it.players[n2] then it.order[#it.order + 1] = n2 end
-    it.players[n2] = { choice = choice, roll = roll }
+    it.players[n2] = { choice = choice, roll = roll, class = CLASSES[n2] or (n2 == me and okc and myClass) or nil }
   end
   local steps = {
     { 0.0, function() pick("Arthas", "need") end },
@@ -540,7 +558,7 @@ function Hud.SetUnlocked(on)
     if b then fill(b, ns.ACHIEVEMENTS[1] or { title = "Beispiel", points = 10, tier = "easy" }) end
     if f then
       local sample = { key = "Beispiel-Gegenstand", quality = 4, id = nil, icon = QMARK, order = { "Anna", "Bob", "Cara", "Dirk" }, at = ns.now(),
-        players = { Anna = { choice = "need", roll = 87 }, Bob = { choice = "need", roll = 45 }, Cara = { choice = "greed", roll = 63 }, Dirk = { choice = "pass" } } }
+        players = { Anna = { choice = "need", roll = 87, class = "PRIEST" }, Bob = { choice = "need", roll = 45, class = "ROGUE" }, Cara = { choice = "greed", roll = 63, class = "DRUID" }, Dirk = { choice = "pass", class = "HUNTER" } } }
       Hud.RenderFeed({ sample })
     end
   end

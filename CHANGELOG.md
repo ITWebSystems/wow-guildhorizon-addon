@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.5.9] – 2026-11-25 (Würfel-Feed: Klassenfarben überall, größer und einstellbar)
+
+### Geändert
+- **Klassenfarben immer:** Spielernamen werden auch bei Chat-erkannten Würfen und im Test in Klassenfarbe gezeigt (Klasse über `UnitClass` für dich, `party1-4`, `raid1-40`; sonst aus `C_LootHistory`). Unbekannte Klasse = unverändert.
+- **Würfel-Feed größer:** Standard jetzt 120 %. Einstellungen › Würfel › „Größe des Würfel-Feeds“ (− / +, 80–180 %, Schritt 10 %, `feed_scale`). Nur Mock-getestet.
+
 ## [0.5.8] – 2026-11-25 (Würfel-Karten: echter Name, Shift+Klick, Symbolliste)
 
 ### Geändert

@@ -1171,6 +1171,14 @@ do
   env.ChatEdit_InsertLink = function(l) inserted = l; return true end
   f.blocks[1].btn.scripts.OnClick(f.blocks[1].btn)
   eq(inserted, drop.itemHyperlink, "Shift+Klick fuegt den Link in den Chat ein")
+  -- Klassenfarben auch ohne Klasse im Verlauf (UnitClass) und Feed-Groesse
+  env.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
+  env.UnitName = function(u) if u == "party1" then return "Jaina" end return "Ich" end
+  env.UnitClass = function(u) if u == "party1" then return "Magier", "MAGE" end return "Krieger", "WARRIOR" end
+  R.ClearClassCache()
+  check(R.ClassName("Jaina"):find("^|cff40c7eb"), "Klassenfarbe ueber UnitClass(party1)")
+  eq(Hud.FeedScale(), 1.2, "Feed-Groesse Standard 120 %"); eq(Hud.SetFeedScale(5), 1.8, "Feed-Groesse begrenzt")
+  Hud.SetFeedScale(1.2)
   local late = { id = 17182, players = {}, order = {}, test = true, at = ns.now(), icon = "x", key = "Gegenstand 17182" }
   env.C_Item.GetItemInfo = function(x) if x == 17182 or x == nil then return "Sulfuras", "|cffff8000|Hitem:17182::::::::30:|h[Sulfuras]|h|r", 5, 60, 1, "", "", 1, "", 1 end end
   Hud.RollUpdate(late); Hud.ResolveItems()
