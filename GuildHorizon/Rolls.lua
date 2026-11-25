@@ -382,7 +382,13 @@ function R.OnStart(rollID)
       st.links = st.links or {}
       st.links[rollID] = l
       st.lastLink = l
-      entry(l)
+      local it = entry(l)
+      -- Symbol/Qualitaet aus dem Wurffenster (GetLootRollItemInfo, unverified): zuverlaessiger als GetItemInfo
+      local oki, tex, _, _, qual = ns.call("GetLootRollItemInfo", rollID)
+      if it and oki then
+        if tex and not it.icon then it.icon = tex end
+        if tonumber(qual) and not it.quality then it.quality = tonumber(qual) end
+      end
     end
   end
   R.InstallHooks()

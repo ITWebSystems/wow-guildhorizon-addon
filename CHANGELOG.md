@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.5.6] – 2026-11-25 (Würfel-Feed: Übersicht auf der Karte, Symbol nachladen)
+
+### Geändert
+- **Übersicht pro Karte:** Statuszeile plus je eine farbige Zeile für Bedarf, Gier und Gepasst mit Namen und Würfen – ein Blick genügt, ohne Mausklick. Karten höher, dafür maximal 3 Stück.
+- **Symbol „?“ behoben (soweit möglich):** bei echten Würfen kommt das Symbol aus `GetLootRollItemInfo` (Wurffenster), sonst wird `GetItemInfo` jede Sekunde erneut versucht (der Client kennt unbekannte Gegenstände erst nach dem Laden). Der Test-Würfelfeed stößt das Laden per Tooltip-Abfrage an; Name, Link, Qualität und Symbol folgen dann automatisch.
+- Fehler im Maus-Tooltip des Feeds werden einmalig im Chat gemeldet (Diagnose, weil der Hover im Client nicht erschien). Nicht im Client verifiziert.
+
 ## [0.5.5] – 2026-11-25 (Würfel-Feed als Karten, nur Grün bis Legendär)
 
 ### Geändert

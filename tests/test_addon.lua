@@ -1100,14 +1100,14 @@ do
   env.GuildHorizonDB.settings.roll_history = false
   chat("Mira hat für [Zweites] Bedarf gewählt."); chat("Mira hat [Zweites] gewonnen.")
   eq(#ns.Rolls.History(), 0, "Verlauf abschaltbar")
-  local function tb() for i = 1, 2 do local b = ff.blocks[i]; if b.it and b.it.test then return b end end end
+  local function tb() for i = 1, 3 do local b = ff.blocks[i]; if b.it and b.it.test then return b end end end
   -- Test-Wuerfelfeed (Simulation): nichts im Verlauf
   env.GuildHorizonDB.settings.roll_history = true
   local nh = #ns.Rolls.History()
   Hud.TestFeed(2291)
   check(ff:IsShown() and tb() and tb().count.need:GetText() == "1", "Test-Feed zeigt den ersten Spieler"); check(tb().icon.texture ~= nil, "Test-Feed: Symbol gesetzt")
   H.advance(env, 8)
-  check(ff.blocks[1].body:GetText():find("Gewonnen") or ff.blocks[2].body:GetText():find("Gewonnen"), "Test-Feed endet mit Gewinner")
+  check(ff.blocks[1].roster:GetText():find("Gewonnen") or ff.blocks[2].roster:GetText():find("Gewonnen"), "Test-Feed endet mit Gewinner"); check(ff.blocks[1].roster:GetText():find("Bedarf") or ff.blocks[2].roster:GetText():find("Bedarf"), "Karte listet Namen je Wahl")
   eq(#ns.Rolls.History(), nh, "Test-Feed schreibt nichts in den Verlauf"); eq(Hud.sim, nil, "Simulation beendet")
   Hud.TestFeed(); Hud.HideFeed(); eq(Hud.sim, nil, "Schliessen bricht den Test ab")
   env.SlashCmdList.GUILDHORIZON("wurftest 2291"); check(Hud.sim ~= nil, "/gh wurftest startet den Test"); Hud.HideFeed()

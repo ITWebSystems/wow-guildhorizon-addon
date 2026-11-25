@@ -190,7 +190,7 @@ end
 
 -- Karten wie im Spiel-Wurffenster: Symbol, Name in Qualitaetsfarbe, Fortschrittsbalken, Zaehler fuer Bedarf/Gepasst/Gier.
 -- Texturpfade der Wuerfel-/X-/Muenz-Symbole sind die ueblichen Blizzard-Pfade (UNVERIFIED im Forever-Client).
-local CARD_W, CARD_H, GAP, CARDS = 340, 62, 6, 4
+local CARD_W, CARD_H, GAP, CARDS = 340, 98, 6, 3
 local BAR_W = 158
 local CHOICE_TEX = {
   need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
@@ -221,6 +221,15 @@ function Hud.StatusText(it)
   end
   if best then return "|cff5fd06aFührt:|r " .. best .. " (" .. bn .. ")" end
   return "|cff9a9a9aLaufender Wurf …|r"
+end
+
+-- Uebersicht "wer hat was": Statuszeile plus Zeilen je Wahl (Bedarf/Gier/Gepasst) mit Namen und Wuerfen
+function Hud.RosterText(it)
+  local lines = ns.Rolls.LinesOf(it)
+  if #it.order == 0 then lines = {}
+  elseif it.winner or it.allpassed then table.remove(lines) end
+  table.insert(lines, 1, Hud.StatusText(it))
+  return table.concat(lines, "\n")
 end
 
 local function titleOf(it)
@@ -260,7 +269,9 @@ local function feed()
     UI.nine(track, "BACKGROUND", UI.COLORS.line, 3, 0)
     bl.fillF = UI.create("Frame", nil, c); bl.fillF:SetSize(BAR_W, 8); bl.fillF:SetPoint("TOPLEFT", c, "TOPLEFT", 62, -29)
     bl.fill = UI.nine(bl.fillF, "ARTWORK", UI.COLORS.accentHi, 3, 0)
-    bl.body = UI.text(c, 11, "text", "LEFT"); bl.body:SetPoint("TOPLEFT", c, "TOPLEFT", 62, -43); bl.body:SetWidth(266)
+    bl.roster = UI.text(c, 11, "text", "LEFT"); bl.roster:SetPoint("TOPLEFT", c, "TOPLEFT", 62, -43); bl.roster:SetWidth(270); bl.roster:SetHeight(52)
+    if bl.roster.SetWordWrap then bl.roster:SetWordWrap(true) end
+    if bl.roster.SetJustifyV then bl.roster:SetJustifyV("TOP") end
     bl.count = {}
     for k, kind in ipairs(COUNTERS) do
       local x = 232 + (k - 1) * 34
@@ -274,7 +285,7 @@ local function feed()
       local it = bl.it
       local tip = ns.api("GameTooltip")
       if not (it and type(tip) == "table") then return end
-      pcall(function()
+      local okTip, errTip = pcall(function()
         tip:SetOwner(self, "ANCHOR_LEFT")
         local hyper = it.link or (itemIdOf(it) and ("item:" .. itemIdOf(it)))
         local shown = false
@@ -285,6 +296,10 @@ local function feed()
         for _, l in ipairs(ns.Rolls.LinesOf(it)) do tip:AddLine(l, 1, 1, 1, true) end
         tip:Show()
       end)
+      if not okTip then
+        if Hud.lastTipError == nil then ns.say("Tooltip-Fehler im Würfel-Feed (bitte melden): " .. tostring(errTip)) end
+        Hud.lastTipError = tostring(errTip)
+      end
     end)
     ringF:SetScript("OnLeave", function()
       local tip = ns.api("GameTooltip")
@@ -295,6 +310,7 @@ local function feed()
   end
   f.hint = UI.text(f, 11, "muted", "CENTER"); f.hint:SetPoint("BOTTOM", f, "TOP", 0, 4); f.hint:SetWidth(CARD_W)
   f.timer = 0
+  f.retry = 0
   f:SetScript("OnUpdate", function(self, elapsed)
     if Hud.unlocked then return end
     Hud.StepSim(elapsed or 0)
@@ -304,10 +320,34 @@ local function feed()
       if it and not it.done and frac(it) > 0 then self.timer = math.max(self.timer, 3) end
     end
     Hud.UpdateBars()
+    self.retry = (self.retry or 0) - (elapsed or 0)
+    if self.retry <= 0 then self.retry = 1; Hud.ResolveItems() end
     self.timer = self.timer - (elapsed or 0)
     if self.timer <= 0 then self:Hide() end
   end)
   return f
+end
+
+-- Gegenstandsdaten nachladen (Client kennt den Gegenstand oft erst spaeter): Symbol, Name, Link, Qualitaet
+function Hud.ResolveItems()
+  local f = frames.feed
+  if not f then return end
+  local changed = false
+  for _, bl in ipairs(f.blocks) do
+    local it = bl.it
+    if it and not it.icon then
+      local id = itemIdOf(it)
+      if id then
+        local ok, n, l, q, _, _, _, _, _, _, tex = ns.call("GetItemInfo", id)
+        if ok and type(n) == "string" then
+          it.key = n; it.link = l or it.link; it.quality = tonumber(q) or it.quality
+          if tex then it.icon = tex end
+          changed = true
+        end
+      end
+    end
+  end
+  if changed then Hud.RenderFeed() end
 end
 
 -- Balken: laufender Wurf = abnehmend (Zeit), abgeschlossen = voll (gruen bzw. grau bei "alle gepasst")
@@ -344,7 +384,7 @@ function Hud.RenderFeed(list)
       local qc = ns.Rolls.QualityColor and ns.Rolls.QualityColor(ns.Rolls.Quality(it))
       bl.ring:SetColor(qc or ns.UI.COLORS.line)
       bl.title:SetText(titleOf(it))
-      bl.body:SetText(Hud.StatusText(it))
+      bl.roster:SetText(Hud.RosterText(it))
       local c = Hud.Counts(it)
       for _, kind in ipairs(COUNTERS) do bl.count[kind]:SetText(tostring(c[kind])) end
     else
@@ -393,6 +433,10 @@ function Hud.TestFeed(itemID)
   local ok, n, l, q, _, _, _, _, _, _, tex = ns.call("GetItemInfo", itemID)
   if ok and type(n) == "string" then name = n end
   if ok and type(l) == "string" then link = l end
+  if not name then   -- unbekannt: Client zum Laden anstossen (Tooltip-Abfrage), Symbol/Name folgen per ResolveItems
+    local tip = ns.api("GameTooltip")
+    if type(tip) == "table" then pcall(function() tip:SetOwner(ns.api("UIParent"), "ANCHOR_NONE"); tip:SetHyperlink("item:" .. itemID); tip:Hide() end) end
+  end
   name = name or ("Gegenstand " .. itemID)
   local okn, me = ns.call("UnitName", "player")
   me = (okn and type(me) == "string") and me or "Du"
