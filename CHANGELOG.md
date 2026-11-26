@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.5.11] – 2026-11-26 (Würfel-Karten: X zum Wegklicken, neues Aussehen)
+
+### Hinzugefügt
+- **X an jeder Karte:** blendet die Karte aus; sie kommt auch bei weiteren Würfen nicht wieder. Schließt man alle, verschwindet der Feed.
+
+### Geändert
+- **Neues Kartenlayout:** Rand in der Qualitätsfarbe des Gegenstands, größeres Symbol, die drei Zähler als Pillen (Würfel / rotes X / Münze, leere Zähler gedimmt), dünner Zeitbalken mit **„noch 42 s“**, darunter nur noch die Spieler je Wahl in Klassenfarbe. Gewinner-Zeile in Gold. Kartenhöhe passt sich der Spielerzahl an. Etwas breiter (350 px). Nur Mock-getestet, Optik im Client nicht verifiziert.
+
 ## [0.5.10] – 2026-11-26 (Würfel-Feed: verschiebbar, keine Doppelkarten, kyrillische Namen)
 
 Auswertung der Praxis-Screenshots (Gruppenwürfe in Zul'Farrak).

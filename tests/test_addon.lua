@@ -1192,6 +1192,13 @@ do
   f.blocks[1].btn.scripts.OnDragStart(f.blocks[1].btn); check(moved, "Karte zieht den Feed beim Verschieben")
   f.blocks[1].btn.scripts.OnDragStop(f.blocks[1].btn)
   Hud.SetUnlocked(false)
+  -- X: Karte wegklicken
+  Hud.RollUpdate({ key = "Weg damit", quality = 3, order = {}, players = {}, at = ns.now(), id = 99 })
+  local top = f.blocks[1]
+  check(top.frame:IsShown() and top.close ~= nil, "Karte hat ein X")
+  local gone = top.it
+  top.close:Click()
+  check(gone.dismissed and top.it ~= gone, "X blendet die Karte aus"); Hud.RollUpdate(gone); check(f.blocks[1].it ~= gone, "weggeklickte Karte kommt nicht wieder")
   local late = { id = 17182, players = {}, order = {}, test = true, at = ns.now(), icon = "x", key = "Gegenstand 17182" }
   env.C_Item.GetItemInfo = function(x) if x == 17182 or x == nil then return "Sulfuras", "|cffff8000|Hitem:17182::::::::30:|h[Sulfuras]|h|r", 5, 60, 1, "", "", 1, "", 1 end end
   Hud.RollUpdate(late); Hud.ResolveItems()

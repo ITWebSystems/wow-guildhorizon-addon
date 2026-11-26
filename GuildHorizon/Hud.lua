@@ -204,8 +204,8 @@ end
 
 -- Karten wie im Spiel-Wurffenster: Symbol, Name in Qualitaetsfarbe, Fortschrittsbalken, Zaehler fuer Bedarf/Gepasst/Gier.
 -- Texturpfade der Wuerfel-/X-/Muenz-Symbole sind die ueblichen Blizzard-Pfade (UNVERIFIED im Forever-Client).
-local CARD_W, CARD_H, GAP, CARDS = 340, 114, 6, 3
-local BAR_W = 158
+local CARD_W, CARD_H, GAP, CARDS = 350, 112, 8, 3
+local BAR_W = CARD_W - 78
 local CHOICE_TEX = {
   need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
   pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
@@ -226,15 +226,10 @@ function Hud.Counts(it)
 end
 
 function Hud.StatusText(it)
-  if it.winner then return "|cffffd24aGewonnen:|r " .. it.winner end
+  if it.winner then return "|cffffd24aGewonnen:|r " .. ns.Rolls.ClassName(it.winner, (it.players[it.winner] or {}).class) end
   if it.allpassed then return "|cff9a9a9aAlle haben gepasst|r" end
-  local best, bn
-  for _, n in ipairs(it.order or {}) do
-    local p = it.players[n]
-    if p.roll and (not bn or p.roll > bn) then best, bn = n, p.roll end
-  end
-  if best then return "|cff5fd06aFührt:|r " .. best .. " (" .. bn .. ")" end
-  return "|cff9a9a9aLaufender Wurf …|r"
+  if #(it.order or {}) == 0 then return "|cff9a9a9aWarte auf Wahlen …|r" end
+  return nil
 end
 
 -- Klick auf die Karte wie im Spiel: Shift+Linksklick fuegt den Link in die Chatzeile ein, Strg+Linksklick = Anprobe
@@ -266,8 +261,9 @@ function Hud.RosterText(it)
   local lines = ns.Rolls.LinesOf(it, true)
   if #it.order == 0 then lines = {}
   elseif it.winner or it.allpassed then table.remove(lines) end
-  table.insert(lines, 1, Hud.StatusText(it))
-  return table.concat(lines, "\n")
+  local st = Hud.StatusText(it)
+  if st then table.insert(lines, 1, st) end
+  return table.concat(lines, "\n"), #lines
 end
 
 local function titleOf(it)
@@ -296,29 +292,31 @@ local function feed()
     c:SetSize(CARD_W, CARD_H)
     c:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(i - 1) * (CARD_H + GAP))
     bl.frame = c
-    bl.surf = UI.surface(c, "bg", 9, "accent")
-    local ringF = UI.create("Button", nil, c); ringF:SetSize(44, 44); ringF:SetPoint("TOPLEFT", c, "TOPLEFT", 9, -9)
+    bl.surf = UI.surface(c, "bg", 10, "accent")   -- Rand wird je Karte in Qualitaetsfarbe gesetzt
+    local ringF = UI.create("Frame", nil, c); ringF:SetSize(46, 46); ringF:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -12)
     bl.ring = UI.nine(ringF, "BACKGROUND", UI.COLORS.line, 9, 0)
     UI.nine(ringF, "BORDER", UI.COLORS.bg, 7, 2)
-    bl.icon = ringF:CreateTexture(nil, "ARTWORK"); bl.icon:SetSize(36, 36); bl.icon:SetPoint("CENTER", ringF, "CENTER", 0, 0)
-    bl.btn = ringF
-    bl.title = UI.text(c, 13, "bone", "LEFT", "medium"); bl.title:SetPoint("TOPLEFT", c, "TOPLEFT", 62, -9); bl.title:SetWidth(266)
-    local track = UI.create("Frame", nil, c); track:SetSize(BAR_W, 8); track:SetPoint("TOPLEFT", c, "TOPLEFT", 62, -29)
-    UI.nine(track, "BACKGROUND", UI.COLORS.line, 3, 0)
-    bl.fillF = UI.create("Frame", nil, c); bl.fillF:SetSize(BAR_W, 8); bl.fillF:SetPoint("TOPLEFT", c, "TOPLEFT", 62, -29)
-    bl.fill = UI.nine(bl.fillF, "ARTWORK", UI.COLORS.accentHi, 3, 0)
-    bl.roster = UI.text(c, 12, "text", "LEFT", "game"); bl.roster:SetPoint("TOPLEFT", c, "TOPLEFT", 62, -43); bl.roster:SetWidth(270); bl.roster:SetHeight(68)
-    if bl.roster.SetWordWrap then bl.roster:SetWordWrap(true) end
-    if bl.roster.SetJustifyV then bl.roster:SetJustifyV("TOP") end
+    bl.icon = ringF:CreateTexture(nil, "ARTWORK"); bl.icon:SetSize(38, 38); bl.icon:SetPoint("CENTER", ringF, "CENTER", 0, 0)
+    bl.title = UI.text(c, 14, "bone", "LEFT", "medium"); bl.title:SetPoint("TOPLEFT", c, "TOPLEFT", 68, -12); bl.title:SetWidth(238)
+    -- Zaehler als Pillen: Wuerfel (Bedarf), rotes X (Gepasst), Muenze (Gier)
     bl.count = {}
     for k, kind in ipairs(COUNTERS) do
-      local x = 232 + (k - 1) * 34
-      local t = c:CreateTexture(nil, "ARTWORK"); t:SetSize(16, 16); t:SetPoint("TOPLEFT", c, "TOPLEFT", x, -26)
+      local pf = UI.create("Frame", nil, c); pf:SetSize(52, 22); pf:SetPoint("TOPLEFT", c, "TOPLEFT", 68 + (k - 1) * 58, -33)
+      UI.surface(pf, "panel2", 8, "line")
+      local t = pf:CreateTexture(nil, "ARTWORK"); t:SetSize(15, 15); t:SetPoint("LEFT", pf, "LEFT", 6, 0)
       t:SetTexture(CHOICE_TEX[kind])
-      local n = UI.text(c, 12, "bone", "LEFT", "medium"); n:SetPoint("TOPLEFT", c, "TOPLEFT", x + 18, -27); n:SetWidth(14)
+      local n = UI.text(pf, 13, { 1, 1, 1 }, "LEFT", "medium"); n:SetPoint("LEFT", pf, "LEFT", 26, 0); n:SetWidth(22)
       bl.count[kind] = n
     end
-    -- Maus ueber Symbol: Gegenstands-Tooltip (Hyperlink) plus die Wahlen
+    bl.time = UI.text(c, 12, "muted", "RIGHT", "game"); bl.time:SetPoint("TOPRIGHT", c, "TOPRIGHT", -14, -37); bl.time:SetWidth(90)
+    local track = UI.create("Frame", nil, c); track:SetSize(BAR_W, 5); track:SetPoint("TOPLEFT", c, "TOPLEFT", 68, -62)
+    UI.nine(track, "BACKGROUND", UI.COLORS.line, 2, 0)
+    bl.fillF = UI.create("Frame", nil, c); bl.fillF:SetSize(BAR_W, 5); bl.fillF:SetPoint("TOPLEFT", c, "TOPLEFT", 68, -62)
+    bl.fill = UI.nine(bl.fillF, "ARTWORK", UI.COLORS.accentHi, 2, 0)
+    bl.roster = UI.text(c, 12, "text", "LEFT", "game"); bl.roster:SetPoint("TOPLEFT", c, "TOPLEFT", 68, -74); bl.roster:SetWidth(272); bl.roster:SetHeight(32)
+    if bl.roster.SetWordWrap then bl.roster:SetWordWrap(true) end
+    if bl.roster.SetJustifyV then bl.roster:SetJustifyV("TOP") end
+    -- ganze Karte: Tooltip, Shift+Klick = Link in den Chat, Ziehen verschiebt den Feed
     local hover = UI.create("Button", nil, c); hover:SetAllPoints(c); bl.btn = hover
     hover:SetScript("OnEnter", function(self)
       local it = bl.it
@@ -341,7 +339,7 @@ local function feed()
       end
     end)
     hover:RegisterForClicks("LeftButtonUp")
-    hover:RegisterForDrag("LeftButton")   -- Karte zieht den ganzen Feed (beim Verschieben)
+    hover:RegisterForDrag("LeftButton")
     hover:SetScript("OnDragStart", function() if dragFns.feed then dragFns.feed.start() end end)
     hover:SetScript("OnDragStop", function() if dragFns.feed then dragFns.feed.stop() end end)
     hover:SetScript("OnClick", function()
@@ -352,6 +350,9 @@ local function feed()
       local tip = ns.api("GameTooltip")
       if type(tip) == "table" then pcall(function() tip:Hide() end) end
     end)
+    -- X: diese Karte wegklicken (zuletzt erzeugt = liegt ueber dem Klickfeld der Karte)
+    bl.close = UI.Button(c, "×", 22, 22, false, function() if bl.it then Hud.Dismiss(bl.it) end end)
+    bl.close:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -8)
     c:Hide()
     f.blocks[i] = bl
   end
@@ -381,6 +382,14 @@ local function feed()
   return f
 end
 
+-- Karte wegklicken: bleibt weg, auch wenn der Wurf noch Updates bekommt
+function Hud.Dismiss(it)
+  if type(it) ~= "table" then return end
+  it.dismissed = true
+  if Hud.sim and Hud.sim.it == it then Hud.sim = nil end
+  Hud.RenderFeed()
+end
+
 -- Gegenstandsdaten nachladen (Client kennt den Gegenstand oft erst spaeter): Symbol, Name, Link, Qualitaet
 function Hud.ResolveItems()
   local f = frames.feed
@@ -400,7 +409,7 @@ function Hud.ResolveItems()
   if changed then Hud.RenderFeed() end
 end
 
--- Balken: laufender Wurf = abnehmend (Zeit), abgeschlossen = voll (gruen bzw. grau bei "alle gepasst")
+-- Balken: laufender Wurf = abnehmend (Zeit), abgeschlossen = voll (gruen bzw. grau bei "alle gepasst"); Restzeit daneben
 function Hud.UpdateBars()
   local f = frames.feed
   if not f then return end
@@ -408,39 +417,71 @@ function Hud.UpdateBars()
     local it = bl.it
     if it then
       local fr = frac(it)
-      bl.fillF:SetWidth(math.max(6, BAR_W * fr))
+      bl.fillF:SetWidth(math.max(4, BAR_W * fr))
       if fr <= 0 then bl.fillF:Hide() else bl.fillF:Show() end
       local col = ns.UI.COLORS.accentHi
       if it.allpassed then col = ns.UI.COLORS.muted
       elseif it.done then col = { 0.37, 0.82, 0.42 } end
       bl.fill:SetColor(col)
+      if it.done then bl.time:SetText("")
+      else bl.time:SetText(fr > 0 and ("noch " .. math.ceil(fr * (ns.Rolls.ROLL_SECONDS or 60)) .. " s") or "") end
     end
   end
 end
 
--- Feed neu zeichnen: bis zu vier Gegenstaende, neuester oben. `list` ersetzt die echten Eintraege (Beispielansicht).
+-- Geschaetzte Zeilenzahl (Umbruch ab ca. 44 sichtbaren Zeichen)
+local function visualLines(text)
+  local n = 0
+  for line in string.gmatch(text .. "\n", "(.-)\n") do
+    line = string.gsub(line, "|T.-|t", "xx")
+    line = string.gsub(line, "|c%x%x%x%x%x%x%x%x", "")
+    line = string.gsub(line, "|r", "")
+    n = n + math.max(1, math.ceil(#line / 44))
+  end
+  return n
+end
+
+-- Feed neu zeichnen: bis zu drei Gegenstaende, neuester oben, Hoehe je nach Zeilenzahl. `list` ersetzt die echten Eintraege.
 function Hud.RenderFeed(list)
   local f = frames.feed
   if not f then return end
-  list = list or feedItems
-  local n = #list
+  local src = list or feedItems
+  local vis = {}
+  for _, it in ipairs(src) do if not it.dismissed then vis[#vis + 1] = it end end
+  local n = #vis
+  local y = 0
   for i = 1, CARDS do
-    local it = list[n - i + 1]
+    local it = vis[n - i + 1]
     local bl = f.blocks[i]
     bl.it = it
     if it then
+      local txt, cnt = Hud.RosterText(it)
+      local lines = math.min(7, visualLines(txt))
+      local h = 82 + 15 * lines
+      bl.frame:SetHeight(h)
+      bl.frame:ClearAllPoints(); bl.frame:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -y)
+      y = y + h + GAP
+      bl.roster:SetHeight(15 * lines)
       bl.frame:Show()
       bl.icon:SetTexture(Hud.IconFor(it))
       local qc = ns.Rolls.QualityColor and ns.Rolls.QualityColor(ns.Rolls.Quality(it))
       bl.ring:SetColor(qc or ns.UI.COLORS.line)
+      if bl.surf.edge then bl.surf.edge:SetColor(qc or ns.UI.COLORS.accent) end
       bl.title:SetText(titleOf(it))
-      bl.roster:SetText(Hud.RosterText(it))
+      bl.roster:SetText(txt)
       local c = Hud.Counts(it)
-      for _, kind in ipairs(COUNTERS) do bl.count[kind]:SetText(tostring(c[kind])) end
+      local dim = ns.UI.COLORS.muted
+      for _, kind in ipairs(COUNTERS) do
+        bl.count[kind]:SetText(tostring(c[kind]))
+        local col = c[kind] > 0 and { 1, 1, 1 } or dim
+        bl.count[kind]:SetTextColor(col[1], col[2], col[3])
+      end
     else
       bl.frame:Hide()
     end
   end
+  f:SetHeight(math.max(10, y - GAP))
+  if n == 0 and not Hud.unlocked and f:IsShown() then f:Hide() end
   Hud.UpdateBars()
 end
 
