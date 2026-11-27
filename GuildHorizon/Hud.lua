@@ -297,6 +297,13 @@ local function feed()
   if not f then return nil end
   f:SetScale(Hud.FeedScale())
   f.blocks = {}
+  local frameTex = {}   -- Rahmenstreifen: graues Bild, per Vertexfarbe im Farbton des Schemas
+  if UI.reg then
+    UI.reg(function()
+      local col = UI.COLORS.accentHi or { 1, 1, 1 }
+      for _, t in ipairs(frameTex) do t:SetVertexColor(col[1] * 0.9 + 0.1, col[2] * 0.9 + 0.1, col[3] * 0.9 + 0.1, 1) end
+    end)
+  end
   for i = 1, CARDS do
     local bl = {}
     local c = UI.create("Frame", nil, f)
@@ -317,12 +324,15 @@ local function feed()
       t:SetPoint(p1, p, p1, x1, 0)
       t:SetPoint(p2, p, p2, x2, 0)
       if w then t:SetWidth(w) end
+      frameTex[#frameTex + 1] = t
       return t
     end
     slice("roll_l", "TOPLEFT", 0, "BOTTOMLEFT", 0, SLICE_W, { 0, 240 / 256 })
     slice("roll_m", "TOPLEFT", SLICE_W, "BOTTOMRIGHT", -SLICE_W, nil, { 0, 1 })
     slice("roll_r", "TOPRIGHT", 0, "BOTTOMRIGHT", 0, SLICE_W, { 0, 240 / 256 })
-    local ringF = UI.create("Frame", nil, p); ringF:SetSize(46, 46); ringF:SetPoint("TOPLEFT", p, "TOPLEFT", 38, -50)
+    local col0 = UI.COLORS.accentHi
+    if col0 then for _, t in ipairs({ frameTex[#frameTex - 2], frameTex[#frameTex - 1], frameTex[#frameTex] }) do t:SetVertexColor(col0[1] * 0.9 + 0.1, col0[2] * 0.9 + 0.1, col0[3] * 0.9 + 0.1, 1) end end
+    local ringF = UI.create("Button", nil, p); ringF:SetSize(46, 46); ringF:SetPoint("TOPLEFT", p, "TOPLEFT", 38, -50); bl.btn = ringF
     bl.ring = UI.nine(ringF, "BACKGROUND", UI.COLORS.line, 9, 0)
     UI.nine(ringF, "BORDER", UI.COLORS.bg, 7, 2)
     bl.icon = ringF:CreateTexture(nil, "ARTWORK"); bl.icon:SetSize(38, 38); bl.icon:SetPoint("CENTER", ringF, "CENTER", 0, 0)
@@ -335,8 +345,8 @@ local function feed()
     bl.roster = UI.text(p, 12, "text", "LEFT", "game"); bl.roster:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -76); bl.roster:SetWidth(CARD_W - CONTENT_X - 74); bl.roster:SetHeight(32)
     if bl.roster.SetWordWrap then bl.roster:SetWordWrap(true) end
     if bl.roster.SetJustifyV then bl.roster:SetJustifyV("TOP") end
-    -- ganze Karte: Tooltip, Shift+Klick = Link in den Chat, Ziehen verschiebt den Feed
-    local hover = UI.create("Button", nil, p); hover:SetAllPoints(p); bl.btn = hover
+    -- nur das Symbol: Tooltip, Shift+Klick = Link in den Chat, Ziehen verschiebt den Feed (der Rest der Karte bleibt fuer die Maus frei)
+    local hover = ringF
     hover:SetScript("OnEnter", function(self)
       local it = bl.it
       local tip = ns.api("GameTooltip")
@@ -395,6 +405,7 @@ local function feed()
     -- X: diese Karte wegklicken (zuletzt erzeugt = liegt ueber dem Klickfeld der Karte)
     bl.close = UI.Button(p, "×", 22, 22, false, function() if bl.it then Hud.Dismiss(bl.it) end end)
     bl.close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -26, -12)
+    pcall(function() bl.close:SetFrameLevel(p:GetFrameLevel() + 10) end)
     c:Hide()
     f.blocks[i] = bl
   end

@@ -1192,6 +1192,12 @@ do
   f.blocks[1].btn.scripts.OnDragStart(f.blocks[1].btn); check(moved, "Karte zieht den Feed beim Verschieben")
   f.blocks[1].btn.scripts.OnDragStop(f.blocks[1].btn)
   Hud.SetUnlocked(false)
+  -- Rahmen folgt dem Farbschema (graues Bild, per Vertexfarbe eingefaerbt)
+  local function rollTex() for _, wd in ipairs(env.widgets) do local tx = rawget(wd, "texture"); if tx and tx:find("Media\\roll_l$") then return wd end end end
+  ns.UI.SetTheme("stonefield"); local rt = rollTex(); check(rt ~= nil, "Rahmentextur vorhanden")
+  local red = { rt.vertex[1], rt.vertex[2], rt.vertex[3] }
+  ns.UI.SetTheme("alliance")
+  check(rt.vertex[3] > rt.vertex[1] and red[1] > red[3], "Rahmen wechselt mit dem Farbschema (Rot -> Blau)")
   -- X: Karte wegklicken
   Hud.RollUpdate({ key = "Weg damit", quality = 3, order = {}, players = {}, at = ns.now(), id = 99 })
   local top = f.blocks[1]

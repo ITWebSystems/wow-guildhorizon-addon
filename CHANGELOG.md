@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.6.1] – 2026-11-27 (Rahmen folgt dem Farbschema, Hover nur am Symbol, X zuverlässiger)
+
+### Geändert
+- **Rahmen folgt dem Farbschema:** Das Rahmenbild wird zu Helligkeit (grau) umgerechnet (`tools/make_roll.py`) und per Vertexfarbe im Farbton des gewählten Schemas eingefärbt (wie das Hintergrundbild); Wechsel des Schemas wirkt sofort. Vorher blieb es immer rot.
+- **Hover nur über dem Gegenstandssymbol:** Tooltip, Shift+Klick (Link in den Chat) und Strg+Klick gelten nur noch am Symbol. Das unsichtbare Klickfeld über der ganzen Karte ist entfernt; der Rest der Karte lässt die Maus frei.
+- **X zum Schließen:** Das Klickfeld über der Karte, das den Klick auf das X abfangen konnte, entfällt; das X liegt zusätzlich eine Frame-Ebene höher. Nur Mock-getestet, im Client NOT VERIFIED.
+
 ## [0.6.0] – 2026-11-27 (Würfelfenster im Gildenstil: Würfeln direkt in der Karte, ersetzt das Blizzard-Fenster)
 
 ### Hinzugefügt

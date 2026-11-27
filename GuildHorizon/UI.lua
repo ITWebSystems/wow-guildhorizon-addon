@@ -19,6 +19,7 @@ UI.SCALE_MIN, UI.SCALE_MAX, UI.SCALE_STEP = 0.6, 1.6, 0.05   -- stufenloser Regl
 
 local themed = {}                  -- Registry: Funktionen, die ihre Farben aus C neu setzen
 local function reg(fn) themed[#themed + 1] = fn; fn() end
+UI.reg = reg                       -- fuer Hud: Farben folgen dem Farbschema
 
 function UI.BgOn()
   return not (GuildHorizonDB and GuildHorizonDB.settings and GuildHorizonDB.settings.bg_image == false)
