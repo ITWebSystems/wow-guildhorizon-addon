@@ -1280,6 +1280,13 @@ do
   local n = #rolled; b6.pills.need.btn.scripts.OnClick(); eq(#rolled, n, "nicht erlaubte Wahl wird nicht gesendet")
   b6.pills.need.btn.scripts.OnEnter(b6.pills.need.btn)
   check(env.GameTooltip.lines and #env.GameTooltip.lines > 0, "Tooltip am Knopf")
+  -- Entzaubern erlaubt: Knopf sichtbar, kein Fehler (Regression: Zaehler fehlte fuer "disenchant")
+  env.GetLootRollItemInfo = function() return 135349, "Kang", 1, 4, true, true, true, true, nil, nil, nil, nil, false end
+  H.fire(env, "START_LOOT_ROLL", 7, 60000)
+  local b7; for i = 1, 4 do if f.blocks[i].it and f.blocks[i].it.rollID == 7 then b7 = f.blocks[i] end end
+  check(b7 and b7.pills.disenchant.btn:IsShown(), "Entzaubern-Knopf sichtbar"); n = #rolled
+  b7.pills.disenchant.btn.scripts.OnClick(); eq(rolled[n + 1][2], 3, "Entzaubern = 3")
+  check(not ns.Rolls.replaceFailed and ns.state.lastError == nil, "Entzaubern ohne Fehler")
   -- eigener Bedarfswurf und Ende
   local function cardOf(id) for i = 1, 4 do if f.blocks[i].it and (f.blocks[i].it.rollID == id or f.blocks[i].it.lastRoll == id) then return f.blocks[i] end end end
   local c5 = cardOf(5)

@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.6.5] – 2026-11-27 (Würfelfenster: Absturz bei Entzaubern-Knopf behoben, Fehler werden protokolliert)
+
+### Behoben
+- **Kein Würfelfenster bei einem Drop** („Würfelfenster-Fehler … Hud.lua:643: attempt to compare number with nil“): Bei Gegenständen, die man entzaubern darf, gibt es einen Entzaubern-Knopf, für den kein Zähler existierte (`nil > 0`). Dadurch scheiterte das Zeichnen der Karte, und das Blizzard-Fenster blieb aktiv. Regressionstest mit erlaubtem Entzaubern ergänzt (reproduziert den Fehler vor dem Fix).
+
+### Geändert
+- **Fehler im Würfelfenster werden protokolliert:** Sie landen in `/gh status` („FEHLER im Addon“) und in `GuildHorizonDB.meta.last_error` (SavedVariables, `WTF/…/SavedVariables/GuildHorizon.lua`, nach /reload oder Abmelden), nicht nur einmalig im Chat. Auch Fehler beim Aktualisieren aus dem Beuteverlauf werden nicht mehr verschluckt.
+
 ## [0.6.4] – 2026-11-27 (Würfel-Karten: Rahmen nicht mehr verdeckt)
 
 ### Behoben

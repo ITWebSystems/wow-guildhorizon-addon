@@ -635,7 +635,7 @@ function Hud.RenderFeed(list)
           pill.btn:Show()
           pill.btn:ClearAllPoints(); pill.btn:SetPoint("TOPLEFT", bl.frame, "TOPLEFT", x, -30)
           x = x + PILL_W + 6
-          local n = c[kind]
+          local n = c[kind] or 0   -- Entzaubern hat keinen Zaehler
           pill.count:SetText(kind == "disenchant" and "" or tostring(n))
           local dim = active and not allowed
           local g = dim and 0.35 or 1

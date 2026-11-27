@@ -281,7 +281,7 @@ function R.Feed(text, event)
   elseif r.won then it.winner, it.done = r.player or myName(), true
   else setPlayer(it, r.player, r.kind, r.roll) end
   if it.done then pcall(R.Archive, it) end
-  if ns.Hud then pcall(ns.Hud.RollUpdate, it) end
+  R.HudUpdate(it)
   return true
 end
 
@@ -333,6 +333,13 @@ function R.Stats()
   for n, c in pairs(st.wins) do if c > bn or (c == bn and best and n < best) then best, bn = n, c end end
   st.top, st.topCount = best, bn
   return st
+end
+
+-- Karte im Feed aktualisieren; Fehler werden protokolliert (ns.Fail), nicht verschluckt
+function R.HudUpdate(it)
+  if not ns.Hud then return end
+  local ok, err = pcall(ns.Hud.RollUpdate, it)
+  if not ok then ns.Fail("Wuerfel-Feed", err) end
 end
 
 -- Spielername in Klassenfarbe (RAID_CLASS_COLORS), sonst unveraendert
@@ -419,7 +426,7 @@ function R.FromHistory(encID, listKey, allowNew)
   if winner then it.winner, it.done = winner, true
   elseif d.allPassed then it.allpassed, it.done = true, true end
   if it.done then pcall(R.Archive, it) end
-  if ns.Hud then pcall(ns.Hud.RollUpdate, it) end
+  R.HudUpdate(it)
   return true
 end
 
@@ -594,7 +601,11 @@ function R.OnStart(rollID, duration)
         pcall(R.SuppressBlizzard, rollID)
         if ns.Hud then
           local okh, err = pcall(ns.Hud.RollUpdate, it)
-          if not okh then R.replaceFailed = true; ns.say("Würfelfenster-Fehler, Blizzard-Fenster bleibt aktiv: " .. tostring(err)) end
+          if not okh then
+            R.replaceFailed = true   -- bis zum naechsten /reload bleibt Blizzards Fenster aktiv
+            ns.Fail("Würfelfenster", err)   -- landet in /gh status und GuildHorizonDB.meta.last_error
+            ns.say("Würfelfenster-Fehler, Blizzard-Fenster bleibt aktiv: " .. tostring(err))
+          end
         end
       end
     end
@@ -605,18 +616,18 @@ end
 -- Wurf beendet (CANCEL_LOOT_ROLL): Knoepfe inaktiv, Ergebnis kommt aus dem Beuteverlauf
 function R.OnRollEnd(rollID)
   local it = rollID and rollEntry(rollID)
-  if it then it.rollEnded, it.rollID = true, nil; if ns.Hud then pcall(ns.Hud.RollUpdate, it) end end
+  if it then it.rollEnded, it.rollID = true, nil; R.HudUpdate(it) end
 end
 function R.OnRollEndAll()
   for _, it in ipairs(store().items) do
-    if it.rollID then it.rollEnded, it.rollID = true, nil; if ns.Hud then pcall(ns.Hud.RollUpdate, it) end end
+    if it.rollID then it.rollEnded, it.rollID = true, nil; R.HudUpdate(it) end
   end
 end
 
 -- MAIN_SPEC_NEED_ROLL(rollID, roll, isWinning): eigener Bedarfswurf
 function R.OnNeedRoll(rollID, roll, isWinning)
   local it = rollID and rollEntry(rollID)
-  if it then it.needRoll, it.needWin = tonumber(roll), isWinning and true or false; if ns.Hud then pcall(ns.Hud.RollUpdate, it) end end
+  if it then it.needRoll, it.needWin = tonumber(roll), isWinning and true or false; R.HudUpdate(it) end
 end
 
 -- Nach Ladebildschirm/Reload: laufende Wuerfe wieder zeigen
