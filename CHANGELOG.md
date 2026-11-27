@@ -2,6 +2,15 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.6.3] – 2026-11-27 (Würfel-Karten: Namen optional, sichtbarer Rand ohne Rahmentextur)
+
+Auswertung des Screenshots: Die Rahmenornamente (Textur) fehlten komplett.
+
+### Geändert
+- **Namen im Fenster optional:** Standard jetzt nur das **Ergebnis** (Gewinner, „alle gepasst“, dein eigener Wurf). Einstellungen › Würfel › „Namen im Würfelfenster zeigen“ (`roll_names`, Standard aus) blendet während des Würfelns wieder die Liste je Wahl ein. **Die Namen bleiben standardmäßig per Maus über Würfel/Münze/X sichtbar** (Tooltip je Knopf). Karten sind dadurch standardmäßig niedriger (112 px).
+- **Rand auch ohne Rahmentextur:** Die dunkle Fläche der Karte hat einen Rand im Schematon, sodass die Karte sauber aussieht, falls der Client `roll_frame.tga` nicht lädt. Die Ornamente erscheinen nur, wenn die Datei geladen wird; neue Textur-Dateien kennt der Client erst nach einem **vollständigen Neustart des Spiels** (nicht nach `/reload`). NOT VERIFIED.
+- Einstellungsseite „Banner & Würfel“ enger gesetzt (fünf Schalter, kürzere Hinweise).
+
 ## [0.6.2] – 2026-11-27 (Rahmen als eine Textur, größeres X, Test mit 5 Spielern und 3 parallelen Drops)
 
 Auswertung des Screenshots: Es war nur das linke Rahmenende zu sehen, Mitte und rechtes Ende fehlten.

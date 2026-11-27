@@ -25,6 +25,8 @@ end
 function Hud.BannerOn() return enabled("banner", true) end
 function Hud.SoundOn() return enabled("banner_sound", true) end
 function Hud.FeedOn() return enabled("roll_feed", true) end
+-- Namen je Wahl unter dem Titel? Standard aus: nur der Gewinner; die Namen stehen im Tooltip der Knoepfe
+function Hud.NamesOn() return set().roll_names == true end
 
 -- Groesse des Wuerfel-Feeds (Einstellung feed_scale, Standard 1.0)
 Hud.FEED_SCALE_MIN, Hud.FEED_SCALE_MAX, Hud.FEED_SCALE_STEP = 0.8, 1.8, 0.1
@@ -204,7 +206,7 @@ end
 
 -- Karten wie im Spiel-Wurffenster: Symbol, Name in Qualitaetsfarbe, Fortschrittsbalken, Zaehler fuer Bedarf/Gepasst/Gier.
 -- Texturpfade der Wuerfel-/X-/Muenz-Symbole sind die ueblichen Blizzard-Pfade (UNVERIFIED im Forever-Client).
-local CARD_W, CARD_H, GAP, CARDS = 400, 150, 8, 4
+local CARD_W, CARD_H, GAP, CARDS = 400, 112, 8, 4
 local SLICE_W = 70                 -- Breite der Rahmen-Enden (Media/roll_l/roll_r), die Mitte (roll_m) wird gedehnt
 local CONTENT_X = 92               -- Textbeginn rechts vom Symbol (die Zierkrallen links liegen davor)
 local BAR_W = 190
@@ -266,11 +268,17 @@ end
 
 -- Uebersicht "wer hat was": Statuszeile plus Zeilen je Wahl (Bedarf/Gier/Gepasst) mit Namen und Wuerfen
 function Hud.RosterText(it)
-  local lines = ns.Rolls.LinesOf(it, true)
-  if #it.order == 0 then lines = {}
-  elseif it.winner or it.allpassed then table.remove(lines) end
-  local st = Hud.StatusText(it)
-  if st then table.insert(lines, 1, st) end
+  local lines = {}
+  if Hud.NamesOn() then
+    lines = ns.Rolls.LinesOf(it, true)
+    if #it.order == 0 then lines = {}
+    elseif it.winner or it.allpassed then table.remove(lines) end
+    local st = Hud.StatusText(it)
+    if st then table.insert(lines, 1, st) end
+  else   -- nur Ergebnis: eigener Wurf, Gewinner, "alle gepasst"
+    local st = Hud.StatusText(it)
+    if st and (it.winner or it.allpassed or (it.needRoll and not it.done)) then lines[1] = st end
+  end
   return table.concat(lines, "\n"), #lines
 end
 
@@ -313,7 +321,7 @@ local function feed()
     -- dunkle Flaeche (leicht eingerueckt) unter dem Zierrahmen
     local inner = UI.create("Frame", nil, c)
     inner:SetPoint("TOPLEFT", c, "TOPLEFT", 5, -6); inner:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -5, 6)
-    bl.surf = UI.surface(inner, "bg", 8)
+    bl.surf = UI.surface(inner, "bg", 8, "accentDim")   -- Rand bleibt auch ohne Rahmentextur sichtbar
     -- p: Rahmen (Texturen) + alle Inhalte; liegt ueber der Flaeche
     local p = UI.create("Frame", nil, c)
     p:SetAllPoints(c)

@@ -1107,10 +1107,22 @@ do
   Hud.TestFeed(2291)
   check(ff:IsShown() and tb() and tb().pills.need.count:GetText() == "1", "Test-Feed zeigt den ersten Spieler"); check(tb().icon.texture ~= nil, "Test-Feed: Symbol gesetzt")
   H.advance(env, 14)
+  env.GuildHorizonDB.settings.roll_names = true; Hud.RenderFeed()
   check(ff.blocks[1].roster:GetText():find("Gewonnen") or ff.blocks[2].roster:GetText():find("Gewonnen"), "Test-Feed endet mit Gewinner"); check(ff.blocks[1].roster:GetText():find("UI%-GroupLoot%-Dice") or ff.blocks[2].roster:GetText():find("UI%-GroupLoot%-Dice"), "Karte listet Namen je Wahl mit Symbol")
   eq(#ns.Rolls.History(), nh, "Test-Feed schreibt nichts in den Verlauf"); eq(Hud.sim, nil, "Simulation beendet")
   Hud.TestFeed(2291); Hud.HideFeed(); eq(Hud.sim, nil, "Schliessen bricht den Test ab")
   env.SlashCmdList.GUILDHORIZON("wurftest 2291"); check(Hud.sim ~= nil, "/gh wurftest startet den Test"); Hud.HideFeed()
+  -- Standard: Namen nur im Tooltip, Karte zeigt nur das Ergebnis
+  env.GuildHorizonDB.settings.roll_names = nil
+  check(not Hud.NamesOn(), "Namen im Fenster standardmaessig aus")
+  Hud.TestFeed(2291)
+  H.advance(env, 4)
+  check(not tb().roster:GetText():find("Arthas"), "ohne Option: keine Namensliste waehrend des Wuerfelns")
+  H.advance(env, 12)
+  check(tb().roster:GetText():find("Gewonnen"), "Gewinner wird angezeigt"); Hud.HideFeed()
+  env.GuildHorizonDB.settings.roll_names = true
+  Hud.TestFeed(2291); H.advance(env, 4)
+  check(tb().roster:GetText():find("Arthas"), "mit Option: Namen waehrend des Wuerfelns"); Hud.HideFeed()
   -- Mehrere parallele Test-Drops mit 5 Spielern
   Hud.TestFeed()
   local tests = {}
@@ -1164,6 +1176,7 @@ do
     GetAllEncounterInfos = function() return { { encounterID = 7 } } end,
     GetSortedDropsForEncounter = function() return { { lootListKey = 1 } } end }
   H.login(env, ns)
+  env.GuildHorizonDB.settings.roll_names = true
   local R, Hud = ns.Rolls, ns.Hud
   local info = R.ItemInfo(2291)
   eq(info.name, "Kang", "C_Item.GetItemInfo genutzt"); eq(info.icon, 135349, "Symbol aus 10. Rueckgabewert"); eq(info.quality, 4, "Qualitaet")
