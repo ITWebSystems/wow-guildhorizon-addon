@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.6.8] – 2026-11-27 (Veraltete Drops verschwinden aus dem Feed)
+
+### Behoben
+- **Alte Drops blieben im Feed stehen** und erschienen beim nächsten Wurf wieder mit. Jetzt blendet der Feed **abgeschlossene Drops 20 s nach dem Ergebnis** aus (`Hud.DONE_SECONDS`), nicht mehr laufende, aber nie abgeschlossene nach 120 s. Ein späteres Update aus dem Beuteverlauf oder Chat bringt einen veralteten Drop nicht zurück; ist keine Karte mehr übrig, verschwindet der Feed. Laufende Würfe bleiben immer sichtbar. Regressionstest ergänzt.
+
 ## [0.6.7] – 2026-11-27 (Test-Drops tauchen im Livebetrieb nicht mehr auf)
 
 ### Behoben

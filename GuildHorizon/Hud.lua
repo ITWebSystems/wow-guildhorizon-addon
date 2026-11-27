@@ -442,6 +442,8 @@ local function feed()
     self.retry = (self.retry or 0) - (elapsed or 0)
     if self.retry <= 0 then
       self.retry = 1
+      Hud.Prune()
+      Hud.RenderFeed()   -- abgelaufene Karten ausblenden
       Hud.ResolveItems()
       for _, bl in ipairs(self.blocks) do   -- offene Wuerfe gegen C_LootHistory abgleichen (Ereignisse kommen nicht fuer jede Aenderung)
         if bl.it and not bl.it.done and not bl.it.test then pcall(ns.Rolls.RefreshHistory); break end
@@ -579,16 +581,28 @@ local function visualLines(text)
   return n
 end
 
+-- Veraltete Drops nicht mehr zeigen: abgeschlossene nach DONE_SECONDS, nicht mehr laufende, nie abgeschlossene nach STALE_SECONDS
+Hud.DONE_SECONDS, Hud.STALE_SECONDS = 20, 120
+local function expired(it)
+  local now = ns.now() or 0
+  if it.done then return it.doneAt ~= nil and now - it.doneAt > Hud.DONE_SECONDS end
+  if Hud.IsActive(it) then return false end
+  return now - (it.at or now) > Hud.STALE_SECONDS
+end
+function Hud.Prune()
+  for i = #feedItems, 1, -1 do if expired(feedItems[i]) then table.remove(feedItems, i) end end
+end
+
 -- Welche Karten zeigen? Laufende Wuerfe immer (neueste zuerst), Rest mit den neuesten Eintraegen auffuellen.
 local function pickCards(src)
   local chosen, taken = {}, {}
   for i = #src, 1, -1 do
     local it = src[i]
-    if not it.dismissed and Hud.IsActive(it) and it.rollID and #chosen < CARDS then chosen[#chosen + 1] = i; taken[i] = true end
+    if not it.dismissed and not expired(it) and Hud.IsActive(it) and it.rollID and #chosen < CARDS then chosen[#chosen + 1] = i; taken[i] = true end
   end
   for i = #src, 1, -1 do
     local it = src[i]
-    if not it.dismissed and not taken[i] and #chosen < CARDS then chosen[#chosen + 1] = i; taken[i] = true end
+    if not it.dismissed and not taken[i] and not expired(it) and #chosen < CARDS then chosen[#chosen + 1] = i; taken[i] = true end
   end
   table.sort(chosen, function(a, b) return a > b end)
   local out = {}
@@ -649,6 +663,7 @@ function Hud.RenderFeed(list)
   f:SetHeight(math.max(10, y - GAP))
   if #vis == 0 and not Hud.unlocked and f:IsShown() then f:Hide() end
   Hud.UpdateBars()
+  return #vis
 end
 
 -- Textzeilen des Feeds (rein, testbar): die letzten zwei Gegenstaende mit Wahlen
@@ -667,6 +682,9 @@ end
 function Hud.RollUpdate(it)
   if type(it) ~= "table" then return end
   if not it.test then Hud.PurgeTests() end   -- ein echter Wurf verdraengt alle Test-Karten
+  if it.done and not it.doneAt then it.doneAt = ns.now() end
+  if expired(it) then return end   -- veralteter Drop (z. B. spaetes Update aus dem Beuteverlauf): nicht wieder zeigen
+  Hud.Prune()
   if not (it.test or it.rollID or ns.Rolls.Tracked(it)) then return end
   local known = false
   for i, x in ipairs(feedItems) do if x == it then known = true end end
@@ -677,7 +695,7 @@ function Hud.RollUpdate(it)
   if not Hud.FeedOn() or Hud.unlocked then return end
   local f = feed()
   if not f then return end
-  Hud.RenderFeed()
+  if Hud.RenderFeed() == 0 then return end
   f.timer = Hud.FEED_SECONDS
   f:Show()
 end

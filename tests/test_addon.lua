@@ -1198,6 +1198,7 @@ do
   eq(#R.History(), 1, "wird archiviert")
   local f = Hud.Frames().feed
   check(f and f.blocks[1].icon.texture == 135349, "Karte zeigt Symbol aus C_Item")
+
   local rt = f.blocks[1].roster:GetText()
   check(rt:find("UI%-GroupLoot%-Dice") and rt:find("UI%-GroupLoot%-Coin") and rt:find("UI%-GroupLoot%-Pass") and not rt:find("Bedarf"), "Liste mit Wuerfel/Muenze/Pass-Symbolen")
   -- Shift+Klick: Link in den Chat; Name spaeter nachgeladen
@@ -1238,6 +1239,28 @@ do
   env.C_Item.GetItemInfo = function(x) if x == 17182 or x == nil then return "Sulfuras", "|cffff8000|Hitem:17182::::::::30:|h[Sulfuras]|h|r", 5, 60, 1, "", "", 1, "", 1 end end
   Hud.RollUpdate(late); Hud.ResolveItems()
   eq(late.key, "Sulfuras", "Name wird nachgeladen, auch wenn schon ein Symbol da ist")
+  check(ns.state.lastError == nil, "keine Addon-Fehler")
+end
+
+-- Veraltete Drops verschwinden aus dem Feed
+do
+  local env, ns = fresh()
+  local drop = { itemHyperlink = "|cffa335ee|Hitem:2291::::::::30:|h[Kang]|h|r", allPassed = false, rollInfos = {
+    { state = 1, playerName = "Arthas", playerClass = "WARRIOR", roll = 87, isWinner = true }, { state = 5, playerName = "Jaina", playerClass = "MAGE" } } }
+  env.C_LootHistory = { GetSortedInfoForDrop = function(e, k) if e == 7 and k == 1 then return drop end end,
+    GetAllEncounterInfos = function() return { { encounterID = 7 } } end, GetSortedDropsForEncounter = function() return { { lootListKey = 1 } } end }
+  H.login(env, ns)
+  local Hud = ns.Hud
+  H.fire(env, "LOOT_HISTORY_UPDATE_DROP", 7, 1)
+  local f = Hud.Frames().feed
+  check(f and f:IsShown() and f.blocks[1].frame:IsShown(), "frisch abgeschlossener Drop ist sichtbar")
+  H.advance(env, 10); check(f.blocks[1].frame:IsShown(), "nach 10 s noch sichtbar")
+  H.advance(env, 15)
+  check(not f.blocks[1].frame:IsShown() and not f:IsShown(), "veralteter Drop wird nach 20 s ausgeblendet")
+  H.fire(env, "LOOT_HISTORY_UPDATE_ENCOUNTER", 7)
+  check(not f:IsShown(), "abgeschlossener alter Drop erscheint nicht erneut")
+  H.fire(env, "LOOT_HISTORY_UPDATE_DROP", 7, 1)
+  check(not f:IsShown(), "auch ein erneutes DROP-Ereignis zeigt ihn nicht wieder")
   check(ns.state.lastError == nil, "keine Addon-Fehler")
 end
 
