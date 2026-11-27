@@ -2,6 +2,16 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.7.0] – 2026-11-28 (Farbschemata Horde und Allianz)
+
+### Hinzugefügt
+- **Zwei neue Farbschemata zur manuellen Wahl:** „Horde (Bild)“ und „Allianz (Bild)“ (Einstellungen › Farbschema). Sie setzen Farbtöne passend zur Fraktion und zeigen **farbige Bilder**: ein Fenster-Hintergrund (`Media/bg_horde.tga`, `bg_allianz.tga`, 1024², unverändert statt eingefärbt) und ein Hintergrund für jede Würfel-Karte (`Media/roll_horde.tga`, `roll_allianz.tga`, 1024×256, Mittelband des Motivs, 55 % deckend über der dunklen Kartenfläche). Bei diesen Schemata entfallen die grauen Rahmenstreifen der Karten. Die übrigen Schemata und „Automatisch“ bleiben unverändert.
+- `tools/make_faction.py` erzeugt die vier Texturen aus `assets/img/horde|allianz/` (Workspace, nicht im Repo).
+
+### Geändert
+- Farbfelder in den Einstellungen etwas kleiner (40 px), damit acht nebeneinander passen.
+- Neue Texturen: **vollständiger Neustart des Spiels nötig**, `/reload` genügt nicht.
+
 ## [0.6.9] – 2026-11-27 (Würfelfenster blendet weich aus, Anzeigedauer einstellbar)
 
 ### Geändert

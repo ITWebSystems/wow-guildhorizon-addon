@@ -721,7 +721,15 @@ do
     if th.id == "gold" then check(th.tokens.panel[3] < th.tokens.panel[1], "Gold-Schema: warme Flaechen, kein Blau") end
   end
   check(ns.THEME_BY_ID.stonefield.tokens.panel[4] == 1, "Theme-Tabellen bleiben unveraendert (Transparenz nur in Kopien)")
-  UI.SetTheme("emerald"); UI.SetTheme("auto")
+  UI.SetTheme("horde")
+  eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg_horde", "Horde-Schema: farbiges Fensterbild")
+  eq(UI.bgTex.vertex and UI.bgTex.vertex[1], 1, "Horde-Schema: Bild unveraendert (nicht eingefaerbt)")
+  UI.SetTheme("allianz")
+  eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg_allianz", "Allianz-Schema: farbiges Fensterbild")
+  check(ns.THEME_BY_ID.horde and ns.THEME_BY_ID.allianz and ns.THEME_BY_ID.allianz.art == "allianz", "Fraktions-Schemata registriert")
+  UI.SetTheme("emerald")
+  eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg", "anderes Schema: wieder graues Bild")
+  UI.SetTheme("auto")
   -- Skalierung: stufenloser Regler (+/- und Ziehen), Standard 1.0
   eq(UI.CurrentScale(), 1, "Standardgroesse 100 %")
   w.scalePlus:Click(); eq(env.GuildHorizonDB.settings.scale, 1.05, "+ erhoeht um 5 %")

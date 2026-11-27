@@ -304,10 +304,17 @@ local function feed()
   f:SetScale(Hud.FeedScale())
   f.blocks = {}
   local frameTex = {}   -- Rahmenstreifen: graues Bild, per Vertexfarbe im Farbton des Schemas
+  local artTex = {}     -- Fraktions-Schemata (Horde/Allianz): farbiges Kartenbild statt Rahmenstreifen
   if UI.reg then
     UI.reg(function()
       local col = UI.COLORS.accentHi or { 1, 1, 1 }
-      for _, t in ipairs(frameTex) do t:SetVertexColor(col[1] * 0.9 + 0.1, col[2] * 0.9 + 0.1, col[3] * 0.9 + 0.1, 1) end
+      for _, t in ipairs(frameTex) do
+        t:SetVertexColor(col[1] * 0.9 + 0.1, col[2] * 0.9 + 0.1, col[3] * 0.9 + 0.1, 1)
+        if UI.art then t:Hide() else t:Show() end
+      end
+      for _, t in ipairs(artTex) do
+        if UI.art then t:SetTexture(UI.media("roll_" .. UI.art)); t:Show() else t:Hide() end
+      end
     end)
   end
   for i = 1, CARDS do
@@ -325,6 +332,11 @@ local function feed()
     -- p: Rahmen (Texturen) + alle Inhalte; liegt ueber der Flaeche
     local p = UI.create("Frame", nil, c)
     p:SetAllPoints(c)
+    local art = p:CreateTexture(nil, "BACKGROUND")
+    art:SetPoint("TOPLEFT", p, "TOPLEFT", 2, -2); art:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -2, 2)
+    art:SetVertexColor(1, 1, 1, 0.55)   -- abgedunkelt durch die Karten-Flaeche darunter: Schrift bleibt lesbar
+    art:Hide()
+    artTex[#artTex + 1] = art
     local function slice(file, p1, x1, p2, x2, w, coords)
       local t = p:CreateTexture(nil, "BACKGROUND")
       t:SetTexture(UI.media(file))
@@ -341,6 +353,10 @@ local function feed()
     slice("roll_frame", "TOPRIGHT", 0, "BOTTOMRIGHT", 0, SLICE_W, { 256 / 512, 496 / 512 })
     local col0 = UI.COLORS.accentHi
     if col0 then for _, t in ipairs({ frameTex[#frameTex - 2], frameTex[#frameTex - 1], frameTex[#frameTex] }) do t:SetVertexColor(col0[1] * 0.9 + 0.1, col0[2] * 0.9 + 0.1, col0[3] * 0.9 + 0.1, 1) end end
+    if UI.art then   -- Karte entsteht unter einem Fraktions-Schema
+      art:SetTexture(UI.media("roll_" .. UI.art)); art:Show()
+      for _, t in ipairs({ frameTex[#frameTex - 2], frameTex[#frameTex - 1], frameTex[#frameTex] }) do t:Hide() end
+    end
     local ringF = UI.create("Button", nil, p); ringF:SetSize(46, 46); ringF:SetPoint("TOPLEFT", p, "TOPLEFT", 38, -50); bl.btn = ringF
     bl.ring = UI.nine(ringF, "BACKGROUND", UI.COLORS.line, 9, 0)
     UI.nine(ringF, "BORDER", UI.COLORS.bg, 7, 2)

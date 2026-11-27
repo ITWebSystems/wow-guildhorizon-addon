@@ -38,6 +38,7 @@ function UI.ApplyTokens(id)
   local ac, bg = C.accent, C.bg
   C.accentDim = { ac[1] * 0.55 + bg[1] * 0.45, ac[2] * 0.55 + bg[2] * 0.45, ac[3] * 0.55 + bg[3] * 0.45, 1 }
   UI.themeId = th.id
+  UI.art = th.art                -- nil = graue Bilder, per Farbe eingefaerbt; sonst Name der farbigen Fraktions-Bilder
 end
 UI.ApplyTokens(ns.DEFAULT_THEME)
 
@@ -1256,15 +1257,15 @@ local function buildSettings(p, w)
   for _, th in ipairs(ns.THEMES) do entries[#entries + 1] = { id = th.id, name = th.name, tokens = th.tokens } end
   for i, e in ipairs(entries) do
     local b = create("Button", nil, c1)
-    b:SetSize(48, 48)
-    b:SetPoint("TOPLEFT", c1, "TOPLEFT", 18 + (i - 1) * 56, -338)
+    b:SetSize(40, 40)
+    b:SetPoint("TOPLEFT", c1, "TOPLEFT", 18 + (i - 1) * 44, -338)
     b.surf = surface(b, "panel", 10, "line")
     if e.tokens then
-      local inner = create("Frame", nil, b); inner:SetSize(30, 30); inner:SetPoint("CENTER", b, "CENTER", 0, 0)
+      local inner = create("Frame", nil, b); inner:SetSize(24, 24); inner:SetPoint("CENTER", b, "CENTER", 0, 0)
       nine(inner, "ARTWORK", e.tokens.accent, 8, 0)
     else
-      local l = rect(b, "ARTWORK", ns.THEME_BY_ID.stonefield.tokens.accent); l:SetSize(15, 30); l:SetPoint("CENTER", b, "CENTER", -7.5, 0)
-      local r = rect(b, "ARTWORK", ns.THEME_BY_ID.alliance.tokens.accent); r:SetSize(15, 30); r:SetPoint("CENTER", b, "CENTER", 7.5, 0)
+      local l = rect(b, "ARTWORK", ns.THEME_BY_ID.stonefield.tokens.accent); l:SetSize(12, 24); l:SetPoint("CENTER", b, "CENTER", -6, 0)
+      local r = rect(b, "ARTWORK", ns.THEME_BY_ID.alliance.tokens.accent); r:SetSize(12, 24); r:SetPoint("CENTER", b, "CENTER", 6, 0)
     end
     b:SetScript("OnClick", function() UI.SetTheme(e.id) end)
     b:SetScript("OnEnter", function() w.themeName:SetText(e.name) end)
@@ -1380,7 +1381,13 @@ function UI.ApplyBackground(retheme)
   if not t then return end
   if UI.BgOn() then t:Show() else t:Hide() end
   local c = C.accentHi or { 1, 1, 1 }
-  t:SetVertexColor(c[1] * 0.88 + 0.12, c[2] * 0.88 + 0.12, c[3] * 0.88 + 0.12, 1)   -- graues Bild, je Farbschema eingefaerbt
+  if UI.art then
+    t:SetTexture(media("bg_" .. UI.art))
+    t:SetVertexColor(1, 1, 1, 1)                                                      -- farbiges Fraktionsbild, unveraendert
+  else
+    t:SetTexture(media("bg"))
+    t:SetVertexColor(c[1] * 0.88 + 0.12, c[2] * 0.88 + 0.12, c[3] * 0.88 + 0.12, 1)   -- graues Bild, je Farbschema eingefaerbt
+  end
   if retheme then
     UI.ApplyTokens(UI.CurrentThemeSetting())
     for _, fn in ipairs(themed) do fn() end
