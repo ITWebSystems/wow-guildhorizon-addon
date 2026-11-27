@@ -318,10 +318,12 @@ local function feed()
     c:SetSize(CARD_W, CARD_H)
     c:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(i - 1) * (CARD_H + GAP))
     bl.frame = c
-    -- dunkle Flaeche (leicht eingerueckt) unter dem Zierrahmen
-    local inner = UI.create("Frame", nil, c)
-    inner:SetPoint("TOPLEFT", c, "TOPLEFT", 5, -6); inner:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -5, 6)
-    bl.surf = UI.surface(inner, "bg", 8, "accentDim")   -- Rand bleibt auch ohne Rahmentextur sichtbar
+    -- dunkle Flaeche + schmaler Rand als Texturen der Karte selbst (nicht als Kind-Frame: ein Kind-Frame wuerde ueber den
+    -- Rahmen-Texturen der Karte liegen und die Ornamente verdecken)
+    local fillN = UI.nine(c, "BORDER", UI.COLORS.bg, 8, 5)
+    local edgeN = UI.nine(c, "BACKGROUND", UI.COLORS.accentDim, 9, 4, true)
+    bl.fillN, bl.edgeN = fillN, edgeN
+    if UI.reg then UI.reg(function() fillN:SetColor(UI.COLORS.bg); edgeN:SetColor(UI.COLORS.accentDim) end) end
     -- p: Rahmen (Texturen) + alle Inhalte; liegt ueber der Flaeche
     local p = UI.create("Frame", nil, c)
     p:SetAllPoints(c)

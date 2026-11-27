@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.6.4] – 2026-11-27 (Würfel-Karten: Rahmen nicht mehr verdeckt)
+
+### Behoben
+- **Der schwarze Hintergrund der Karte verdeckte den Zierrahmen** (nur der äußerste Rand war sichtbar): Die dunkle Fläche war ein eigener Kind-Frame und lag dadurch über den Rahmen-Texturen. Jetzt sind Fläche und Rand Texturen der Karte selbst und liegen sicher unter dem Rahmen und allen Inhalten. Nur Mock-getestet, im Client NOT VERIFIED.
+
 ## [0.6.3] – 2026-11-27 (Würfel-Karten: Namen optional, sichtbarer Rand ohne Rahmentextur)
 
 Auswertung des Screenshots: Die Rahmenornamente (Textur) fehlten komplett.
