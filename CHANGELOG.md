@@ -2,6 +2,18 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.6.0] – 2026-11-27 (Würfelfenster im Gildenstil: Würfeln direkt in der Karte, ersetzt das Blizzard-Fenster)
+
+### Hinzugefügt
+- **Würfeln im GuildHorizon-Fenster** statt in zwei Fenstern: Jede laufende Verteilung ist eine Karte mit den Knöpfen **Bedarf (Würfel), Gier bzw. Transmog (Münze), Entzaubern (nur wenn möglich) und Passen (rotes X)** wie im Blizzard-Fenster. Klick = `RollOnLoot(rollID, Art)`. Nicht erlaubte Wahlen sind abgedunkelt und tun nichts, der Grund steht im Tooltip (`LOOT_ROLL_INELIGIBLE_REASON…`). Die Zahl im Knopf = wie viele diese Wahl getroffen haben; Maus darüber listet die Namen in Klassenfarbe. Die gewählte Art ist hervorgehoben. Restzeit aus `GetLootRollTimeLeft`, eigener Bedarfswurf aus `MAIN_SPEC_NEED_ROLL` („Dein Wurf: 77“). Maus über die Karte: Gegenstands-Tooltip (`SetLootRollItem`), Shift+Klick Link in den Chat. Laufende Würfe nach Reload über `GetActiveLootRollIDs`.
+- **Blizzards Würfelrahmen werden ersetzt** (Einstellungen › Würfel › „Blizzard-Würfelfenster ersetzen“, Standard an): Haken auf `GroupLootContainer_OpenNewFrame`, der den Rahmen über `GroupLootContainer_RemoveFrame` schließt (Vorgehen von BetterGroupLoot, MIT, Karl-Heinz Schneider; nur das Verfahren, kein Code übernommen). Ersetzt wird nur, wenn der Feed an und bereit ist; bei einem Fehler bleibt das Blizzard-Fenster. Das Bestätigungsfenster bei Beute, die beim Aufheben gebunden wird, bleibt das von Blizzard.
+- **Neuer Kartenrahmen** aus `assets/img/guild_bg_addon_roll.png` (dreigeteilt: Media/roll_l/roll_m/roll_r.tga, erzeugt mit `tools/make_roll.py`), dunkle Fläche darunter. Karten bis 4 gleichzeitig; laufende Würfe haben Vorrang. Der Feed bleibt verschiebbar (Karte ziehen) und skalierbar (Standard jetzt 100 %).
+- Test-Würfelfeed (`/gh wurftest`) ist jetzt bedienbar: Bedarf/Gier/Passen selbst klicken, die anderen antworten, nach 12 s endet der Wurf.
+
+### Geändert
+- Derselbe Gegenstand zweimal gleichzeitig bekommt zwei Karten (Zuordnung zum Beuteverlauf nach unbeanspruchten Einträgen).
+- Alles nur Mock-getestet; im echten Client NOT VERIFIED (Knöpfe, Rahmen, Unterdrückung des Blizzard-Fensters, `GetLootRollItemInfo`-Rückgabefolge).
+
 ## [0.5.11] – 2026-11-26 (Würfel-Karten: X zum Wegklicken, neues Aussehen)
 
 ### Hinzugefügt

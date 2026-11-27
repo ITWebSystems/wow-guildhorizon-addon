@@ -26,11 +26,11 @@ function Hud.BannerOn() return enabled("banner", true) end
 function Hud.SoundOn() return enabled("banner_sound", true) end
 function Hud.FeedOn() return enabled("roll_feed", true) end
 
--- Groesse des Wuerfel-Feeds (Einstellung feed_scale, Standard 1.2)
+-- Groesse des Wuerfel-Feeds (Einstellung feed_scale, Standard 1.0)
 Hud.FEED_SCALE_MIN, Hud.FEED_SCALE_MAX, Hud.FEED_SCALE_STEP = 0.8, 1.8, 0.1
 function Hud.FeedScale()
   local v = tonumber(set().feed_scale)
-  if not v then return 1.2 end
+  if not v then return 1.0 end
   return math.max(Hud.FEED_SCALE_MIN, math.min(Hud.FEED_SCALE_MAX, v))
 end
 function Hud.SetFeedScale(v)
@@ -204,14 +204,19 @@ end
 
 -- Karten wie im Spiel-Wurffenster: Symbol, Name in Qualitaetsfarbe, Fortschrittsbalken, Zaehler fuer Bedarf/Gepasst/Gier.
 -- Texturpfade der Wuerfel-/X-/Muenz-Symbole sind die ueblichen Blizzard-Pfade (UNVERIFIED im Forever-Client).
-local CARD_W, CARD_H, GAP, CARDS = 350, 112, 8, 3
-local BAR_W = CARD_W - 78
+local CARD_W, CARD_H, GAP, CARDS = 400, 150, 8, 4
+local SLICE_W = 70                 -- Breite der Rahmen-Enden (Media/roll_l/roll_r), die Mitte (roll_m) wird gedehnt
+local CONTENT_X = 92               -- Textbeginn rechts vom Symbol (die Zierkrallen links liegen davor)
+local BAR_W = 190
+local PILL_W = 54
 local CHOICE_TEX = {
   need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
   pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
   greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
+  disenchant = "Interface\\Buttons\\UI-GroupLoot-DE-Up",
 }
 local COUNTERS = { "need", "pass", "greed" }   -- Entzaubern zaehlt zu Gier
+local PILLS = { "need", "greed", "disenchant", "pass" }
 
 -- Zaehler eines Eintrags: Bedarf / Gepasst / Gier (inkl. Entzaubern)
 function Hud.Counts(it)
@@ -226,6 +231,9 @@ function Hud.Counts(it)
 end
 
 function Hud.StatusText(it)
+  if it.needRoll and not it.done then
+    return (it.needWin and "|cff5fd06a" or "|cffff5a4a") .. "Dein Wurf: " .. it.needRoll .. "|r"
+  end
   if it.winner then return "|cffffd24aGewonnen:|r " .. ns.Rolls.ClassName(it.winner, (it.players[it.winner] or {}).class) end
   if it.allpassed then return "|cff9a9a9aAlle haben gepasst|r" end
   if #(it.order or {}) == 0 then return "|cff9a9a9aWarte auf Wahlen …|r" end
@@ -275,8 +283,11 @@ end
 
 local function frac(it)
   if it.done then return 1 end
+  local tl, total = ns.Rolls.TimeLeft(it)
+  if tl then return math.max(0, math.min(1, tl / math.max(total, 1))) end
+  local total2 = (it.duration and it.duration > 0) and it.duration / 1000 or (ns.Rolls.ROLL_SECONDS or 60)
   local age = (ns.now() or 0) - (it.at or ns.now() or 0)
-  return math.max(0, math.min(1, 1 - age / (ns.Rolls.ROLL_SECONDS or 60)))
+  return math.max(0, math.min(1, 1 - age / total2))
 end
 
 local function feed()
@@ -292,32 +303,40 @@ local function feed()
     c:SetSize(CARD_W, CARD_H)
     c:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(i - 1) * (CARD_H + GAP))
     bl.frame = c
-    bl.surf = UI.surface(c, "bg", 10, "accent")   -- Rand wird je Karte in Qualitaetsfarbe gesetzt
-    local ringF = UI.create("Frame", nil, c); ringF:SetSize(46, 46); ringF:SetPoint("TOPLEFT", c, "TOPLEFT", 12, -12)
+    -- dunkle Flaeche (leicht eingerueckt) unter dem Zierrahmen
+    local inner = UI.create("Frame", nil, c)
+    inner:SetPoint("TOPLEFT", c, "TOPLEFT", 5, -6); inner:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -5, 6)
+    bl.surf = UI.surface(inner, "bg", 8)
+    -- p: Rahmen (Texturen) + alle Inhalte; liegt ueber der Flaeche
+    local p = UI.create("Frame", nil, c)
+    p:SetAllPoints(c)
+    local function slice(file, p1, x1, p2, x2, w, coords)
+      local t = p:CreateTexture(nil, "BACKGROUND")
+      t:SetTexture(UI.media(file))
+      t:SetTexCoord(coords[1], coords[2], 0, 1)
+      t:SetPoint(p1, p, p1, x1, 0)
+      t:SetPoint(p2, p, p2, x2, 0)
+      if w then t:SetWidth(w) end
+      return t
+    end
+    slice("roll_l", "TOPLEFT", 0, "BOTTOMLEFT", 0, SLICE_W, { 0, 240 / 256 })
+    slice("roll_m", "TOPLEFT", SLICE_W, "BOTTOMRIGHT", -SLICE_W, nil, { 0, 1 })
+    slice("roll_r", "TOPRIGHT", 0, "BOTTOMRIGHT", 0, SLICE_W, { 0, 240 / 256 })
+    local ringF = UI.create("Frame", nil, p); ringF:SetSize(46, 46); ringF:SetPoint("TOPLEFT", p, "TOPLEFT", 38, -50)
     bl.ring = UI.nine(ringF, "BACKGROUND", UI.COLORS.line, 9, 0)
     UI.nine(ringF, "BORDER", UI.COLORS.bg, 7, 2)
     bl.icon = ringF:CreateTexture(nil, "ARTWORK"); bl.icon:SetSize(38, 38); bl.icon:SetPoint("CENTER", ringF, "CENTER", 0, 0)
-    bl.title = UI.text(c, 14, "bone", "LEFT", "medium"); bl.title:SetPoint("TOPLEFT", c, "TOPLEFT", 68, -12); bl.title:SetWidth(238)
-    -- Zaehler als Pillen: Wuerfel (Bedarf), rotes X (Gepasst), Muenze (Gier)
-    bl.count = {}
-    for k, kind in ipairs(COUNTERS) do
-      local pf = UI.create("Frame", nil, c); pf:SetSize(52, 22); pf:SetPoint("TOPLEFT", c, "TOPLEFT", 68 + (k - 1) * 58, -33)
-      UI.surface(pf, "panel2", 8, "line")
-      local t = pf:CreateTexture(nil, "ARTWORK"); t:SetSize(15, 15); t:SetPoint("LEFT", pf, "LEFT", 6, 0)
-      t:SetTexture(CHOICE_TEX[kind])
-      local n = UI.text(pf, 13, { 1, 1, 1 }, "LEFT", "medium"); n:SetPoint("LEFT", pf, "LEFT", 26, 0); n:SetWidth(22)
-      bl.count[kind] = n
-    end
-    bl.time = UI.text(c, 12, "muted", "RIGHT", "game"); bl.time:SetPoint("TOPRIGHT", c, "TOPRIGHT", -14, -37); bl.time:SetWidth(90)
-    local track = UI.create("Frame", nil, c); track:SetSize(BAR_W, 5); track:SetPoint("TOPLEFT", c, "TOPLEFT", 68, -62)
+    bl.title = UI.text(p, 14, "bone", "LEFT", "medium"); bl.title:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -13); bl.title:SetWidth(214)
+    bl.time = UI.text(p, 12, "muted", "RIGHT", "game"); bl.time:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X + BAR_W + 6, -60); bl.time:SetWidth(40)
+    local track = UI.create("Frame", nil, p); track:SetSize(BAR_W, 5); track:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -64)
     UI.nine(track, "BACKGROUND", UI.COLORS.line, 2, 0)
-    bl.fillF = UI.create("Frame", nil, c); bl.fillF:SetSize(BAR_W, 5); bl.fillF:SetPoint("TOPLEFT", c, "TOPLEFT", 68, -62)
+    bl.fillF = UI.create("Frame", nil, p); bl.fillF:SetSize(BAR_W, 5); bl.fillF:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -64)
     bl.fill = UI.nine(bl.fillF, "ARTWORK", UI.COLORS.accentHi, 2, 0)
-    bl.roster = UI.text(c, 12, "text", "LEFT", "game"); bl.roster:SetPoint("TOPLEFT", c, "TOPLEFT", 68, -74); bl.roster:SetWidth(272); bl.roster:SetHeight(32)
+    bl.roster = UI.text(p, 12, "text", "LEFT", "game"); bl.roster:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -76); bl.roster:SetWidth(CARD_W - CONTENT_X - 74); bl.roster:SetHeight(32)
     if bl.roster.SetWordWrap then bl.roster:SetWordWrap(true) end
     if bl.roster.SetJustifyV then bl.roster:SetJustifyV("TOP") end
     -- ganze Karte: Tooltip, Shift+Klick = Link in den Chat, Ziehen verschiebt den Feed
-    local hover = UI.create("Button", nil, c); hover:SetAllPoints(c); bl.btn = hover
+    local hover = UI.create("Button", nil, p); hover:SetAllPoints(p); bl.btn = hover
     hover:SetScript("OnEnter", function(self)
       local it = bl.it
       local tip = ns.api("GameTooltip")
@@ -326,7 +345,8 @@ local function feed()
         tip:SetOwner(self, "ANCHOR_LEFT")
         local hyper = it.link or (itemIdOf(it) and ("item:" .. itemIdOf(it)))
         local shown = false
-        if hyper and type(tip.SetHyperlink) == "function" then shown = pcall(tip.SetHyperlink, tip, hyper) end
+        if it.rollID and type(tip.SetLootRollItem) == "function" then shown = pcall(tip.SetLootRollItem, tip, it.rollID) end
+        if not shown and hyper and type(tip.SetHyperlink) == "function" then shown = pcall(tip.SetHyperlink, tip, hyper) end
         if not shown then tip:AddLine(it.key or "?", 1, 0.82, 0.3) end
         tip:AddLine(" ")
         tip:AddLine("GuildHorizon · Wer hat gewählt?", 1, 0.82, 0.3)
@@ -350,9 +370,31 @@ local function feed()
       local tip = ns.api("GameTooltip")
       if type(tip) == "table" then pcall(function() tip:Hide() end) end
     end)
+    -- Wuerfel-Knoepfe wie im Blizzard-Fenster: Bedarf (Wuerfel), Gier/Transmog (Muenze), Entzaubern, Passen (rotes X).
+    -- Die Zahl im Knopf zeigt, wie viele diese Wahl getroffen haben; Maus darueber listet die Namen.
+    bl.pills = {}
+    for _, kind in ipairs(PILLS) do
+      local b = UI.create("Button", nil, p); b:SetSize(PILL_W, 26)
+      local surf = UI.surface(b, "panel2", 8, "line")
+      local t = b:CreateTexture(nil, "ARTWORK"); t:SetSize(18, 18); t:SetPoint("LEFT", b, "LEFT", 6, 0)
+      t:SetTexture(CHOICE_TEX[kind])
+      local n = UI.text(b, 13, { 1, 1, 1 }, "LEFT", "medium"); n:SetPoint("LEFT", b, "LEFT", 28, 0); n:SetWidth(22)
+      local pill = { btn = b, surf = surf, icon = t, count = n, kind = kind }
+      bl.pills[kind] = pill
+      b:RegisterForClicks("LeftButtonUp")
+      b:RegisterForDrag("LeftButton")
+      b:SetScript("OnDragStart", function() if dragFns.feed then dragFns.feed.start() end end)
+      b:SetScript("OnDragStop", function() if dragFns.feed then dragFns.feed.stop() end end)
+      b:SetScript("OnClick", function() Hud.PillClick(bl, kind) end)
+      b:SetScript("OnEnter", function(self) Hud.PillTooltip(self, bl, kind) end)
+      b:SetScript("OnLeave", function()
+        local tip = ns.api("GameTooltip")
+        if type(tip) == "table" then pcall(function() tip:Hide() end) end
+      end)
+    end
     -- X: diese Karte wegklicken (zuletzt erzeugt = liegt ueber dem Klickfeld der Karte)
-    bl.close = UI.Button(c, "×", 22, 22, false, function() if bl.it then Hud.Dismiss(bl.it) end end)
-    bl.close:SetPoint("TOPRIGHT", c, "TOPRIGHT", -8, -8)
+    bl.close = UI.Button(p, "×", 22, 22, false, function() if bl.it then Hud.Dismiss(bl.it) end end)
+    bl.close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -26, -12)
     c:Hide()
     f.blocks[i] = bl
   end
@@ -365,7 +407,7 @@ local function feed()
     -- laufende Wuerfe halten den Feed offen, solange der Balken laeuft
     for _, bl in ipairs(self.blocks) do
       local it = bl.it
-      if it and not it.done and frac(it) > 0 then self.timer = math.max(self.timer, 3) end
+      if it and Hud.IsActive(it) and (it.rollID or frac(it) > 0) then self.timer = math.max(self.timer, 3) end
     end
     Hud.UpdateBars()
     self.retry = (self.retry or 0) - (elapsed or 0)
@@ -380,6 +422,69 @@ local function feed()
     if self.timer <= 0 then self:Hide() end
   end)
   return f
+end
+
+-- Ist der Feed einsatzbereit? (Blizzards Wuerfelfenster wird nur ersetzt, wenn ja)
+function Hud.Ready() return Hud.FeedOn() and feed() ~= nil end
+
+-- Laeuft der Wurf noch (und kann man antworten)?
+function Hud.IsActive(it)
+  return type(it) == "table" and not it.done and (it.rollID ~= nil or it.test == true)
+end
+
+-- Welche Knoepfe: { sichtbar, erlaubt, Wurfart, Grund } je Wahl
+function Hud.PillState(it, kind)
+  local info = it.rollItem
+  local active = Hud.IsActive(it)
+  if kind == "need" then
+    return true, not active or not info or info.canNeed, "need", info and info.reasonNeed
+  elseif kind == "greed" then
+    if info and info.canTransmog then return true, true, "transmog", nil end
+    return true, not active or not info or info.canGreed, "greed", info and info.reasonGreed
+  elseif kind == "disenchant" then
+    local show = active and info and (info.canDisenchant or info.reasonDisenchant ~= nil) or false
+    return show, info and info.canDisenchant or false, "disenchant", info and info.reasonDisenchant
+  end
+  return true, true, "pass", nil
+end
+
+-- Klick auf einen Knopf: antworten wie im Blizzard-Fenster (nur bei laufendem Wurf und erlaubter Wahl)
+function Hud.PillClick(bl, kind)
+  local it = bl.it
+  if not it or not Hud.IsActive(it) then return false end
+  local _, allowed, rollKind = Hud.PillState(it, kind)
+  if not allowed then return false end
+  local ok = ns.Rolls.Roll(it, rollKind)
+  if ok then Hud.RenderFeed() end
+  return ok
+end
+
+local CHOICE_LABEL = { need = "Bedarf", greed = "Gier", disenchant = "Entzaubern", pass = "Passen", transmog = "Transmog" }
+local TIP_KINDS = { need = { "need" }, greed = { "greed", "disenchant" }, disenchant = { "greed", "disenchant" }, pass = { "pass" } }
+
+function Hud.PillTooltip(owner, bl, kind)
+  local it = bl.it
+  local tip = ns.api("GameTooltip")
+  if not (it and type(tip) == "table") then return end
+  pcall(function()
+    local _, allowed, rollKind, reason = Hud.PillState(it, kind)
+    tip:SetOwner(owner, "ANCHOR_RIGHT")
+    tip:SetText(CHOICE_LABEL[rollKind] or kind, 1, 1, 1)
+    if Hud.IsActive(it) and not allowed and reason then tip:AddLine(reason, 1, 0.2, 0.2, true) end
+    local n = 0
+    for _, name in ipairs(it.order or {}) do
+      local pl = it.players[name]
+      for _, k in ipairs(TIP_KINDS[kind]) do
+        if pl and pl.choice == k then
+          n = n + 1
+          if n == 1 then tip:AddLine(" ") end
+          tip:AddDoubleLine(ns.Rolls.ClassName(name, pl.class or ns.Rolls.ClassFor(name)), pl.roll and tostring(pl.roll) or "", 1, 1, 1, 1, 0.82, 0.3)
+        end
+      end
+    end
+    if n == 0 then tip:AddLine("Noch niemand.", 0.6, 0.6, 0.6) end
+    tip:Show()
+  end)
 end
 
 -- Karte wegklicken: bleibt weg, auch wenn der Wurf noch Updates bekommt
@@ -423,8 +528,12 @@ function Hud.UpdateBars()
       if it.allpassed then col = ns.UI.COLORS.muted
       elseif it.done then col = { 0.37, 0.82, 0.42 } end
       bl.fill:SetColor(col)
-      if it.done then bl.time:SetText("")
-      else bl.time:SetText(fr > 0 and ("noch " .. math.ceil(fr * (ns.Rolls.ROLL_SECONDS or 60)) .. " s") or "") end
+      if it.done or fr <= 0 then bl.time:SetText("")
+      else
+        local tl, total = ns.Rolls.TimeLeft(it)
+        local sec = tl or (fr * (((it.duration and it.duration > 0) and it.duration / 1000) or ns.Rolls.ROLL_SECONDS or 60))
+        bl.time:SetText(math.ceil(sec) .. " s")
+      end
     end
   end
 end
@@ -441,23 +550,37 @@ local function visualLines(text)
   return n
 end
 
--- Feed neu zeichnen: bis zu drei Gegenstaende, neuester oben, Hoehe je nach Zeilenzahl. `list` ersetzt die echten Eintraege.
+-- Welche Karten zeigen? Laufende Wuerfe immer (neueste zuerst), Rest mit den neuesten Eintraegen auffuellen.
+local function pickCards(src)
+  local chosen, taken = {}, {}
+  for i = #src, 1, -1 do
+    local it = src[i]
+    if not it.dismissed and Hud.IsActive(it) and it.rollID and #chosen < CARDS then chosen[#chosen + 1] = i; taken[i] = true end
+  end
+  for i = #src, 1, -1 do
+    local it = src[i]
+    if not it.dismissed and not taken[i] and #chosen < CARDS then chosen[#chosen + 1] = i; taken[i] = true end
+  end
+  table.sort(chosen, function(a, b) return a > b end)
+  local out = {}
+  for _, i in ipairs(chosen) do out[#out + 1] = src[i] end
+  return out
+end
+
+-- Feed neu zeichnen: bis zu vier Karten, Hoehe je nach Zeilenzahl. `list` ersetzt die echten Eintraege (Beispielansicht).
 function Hud.RenderFeed(list)
   local f = frames.feed
   if not f then return end
-  local src = list or feedItems
-  local vis = {}
-  for _, it in ipairs(src) do if not it.dismissed then vis[#vis + 1] = it end end
-  local n = #vis
+  local vis = pickCards(list or feedItems)
   local y = 0
   for i = 1, CARDS do
-    local it = vis[n - i + 1]
+    local it = vis[i]
     local bl = f.blocks[i]
     bl.it = it
     if it then
-      local txt, cnt = Hud.RosterText(it)
+      local txt = Hud.RosterText(it)
       local lines = math.min(7, visualLines(txt))
-      local h = 82 + 15 * lines
+      local h = math.max(CARD_H, 76 + 15 * lines + 22)
       bl.frame:SetHeight(h)
       bl.frame:ClearAllPoints(); bl.frame:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -y)
       y = y + h + GAP
@@ -466,22 +589,36 @@ function Hud.RenderFeed(list)
       bl.icon:SetTexture(Hud.IconFor(it))
       local qc = ns.Rolls.QualityColor and ns.Rolls.QualityColor(ns.Rolls.Quality(it))
       bl.ring:SetColor(qc or ns.UI.COLORS.line)
-      if bl.surf.edge then bl.surf.edge:SetColor(qc or ns.UI.COLORS.accent) end
       bl.title:SetText(titleOf(it))
       bl.roster:SetText(txt)
       local c = Hud.Counts(it)
-      local dim = ns.UI.COLORS.muted
-      for _, kind in ipairs(COUNTERS) do
-        bl.count[kind]:SetText(tostring(c[kind]))
-        local col = c[kind] > 0 and { 1, 1, 1 } or dim
-        bl.count[kind]:SetTextColor(col[1], col[2], col[3])
+      local active = Hud.IsActive(it)
+      local x = CONTENT_X
+      for _, kind in ipairs(PILLS) do
+        local pill = bl.pills[kind]
+        local show, allowed, rollKind = Hud.PillState(it, kind)
+        if show then
+          pill.btn:Show()
+          pill.btn:ClearAllPoints(); pill.btn:SetPoint("TOPLEFT", bl.frame, "TOPLEFT", x, -30)
+          x = x + PILL_W + 6
+          local n = c[kind]
+          pill.count:SetText(kind == "disenchant" and "" or tostring(n))
+          local dim = active and not allowed
+          local g = dim and 0.35 or 1
+          pill.icon:SetVertexColor(g, g, g)
+          local col = (n > 0 and not dim) and { 1, 1, 1 } or ns.UI.COLORS.muted
+          pill.count:SetTextColor(col[1], col[2], col[3])
+          pill.surf:SetEdge((it.myChoice == rollKind or (kind == "greed" and it.myChoice == "greed")) and "accentHi" or "line")
+        else
+          pill.btn:Hide()
+        end
       end
     else
       bl.frame:Hide()
     end
   end
   f:SetHeight(math.max(10, y - GAP))
-  if n == 0 and not Hud.unlocked and f:IsShown() then f:Hide() end
+  if #vis == 0 and not Hud.unlocked and f:IsShown() then f:Hide() end
   Hud.UpdateBars()
 end
 
@@ -500,7 +637,7 @@ end
 
 function Hud.RollUpdate(it)
   if type(it) ~= "table" then return end
-  if not (it.test or ns.Rolls.Tracked(it)) then return end
+  if not (it.test or it.rollID or ns.Rolls.Tracked(it)) then return end
   local known = false
   for i, x in ipairs(feedItems) do if x == it then known = true end end
   if not known then
@@ -539,14 +676,23 @@ function Hud.TestFeed(itemID)
     if not it.players[n2] then it.order[#it.order + 1] = n2 end
     it.players[n2] = { choice = choice, roll = roll, class = CLASSES[n2] or (n2 == me and okc and myClass) or nil }
   end
+  -- Du kannst im Test selbst Bedarf/Gier/Passen klicken; die anderen Spieler antworten nacheinander, nach 12 s ist der Wurf vorbei
+  it.duration = 12000
+  it.rollItem = { canNeed = true, canGreed = true, canDisenchant = false, canTransmog = false }
+  it.onRoll = function(kind)
+    pick(me, (kind == "transmog") and "greed" or kind)
+    Hud.RollUpdate(it)
+  end
   local steps = {
     { 0.0, function() pick("Arthas", "need") end },
-    { 1.2, function() pick("Jaina", "greed") end },
-    { 2.2, function() pick(me, "need") end },
-    { 3.2, function() pick("Thrall", "pass") end },
-    { 4.4, function() it.players.Arthas.roll = 87 end },
-    { 5.2, function() it.players[me].roll = 94 end },
-    { 6.4, function() it.winner = me; it.done = true end },
+    { 1.5, function() pick("Jaina", "greed") end },
+    { 3.0, function() pick("Thrall", "pass") end },
+    { 10.0, function() it.players.Arthas.roll = 87; local m = it.players[me]; if m and m.choice == "need" then m.roll = 94 end end },
+    { 12.0, function()
+        local m = it.players[me]
+        it.winner = (m and m.choice == "need") and me or "Arthas"
+        it.done = true
+      end },
   }
   Hud.sim = { it = it, steps = steps, t = 0, i = 1 }
   feedItems[#feedItems + 1] = it
@@ -607,7 +753,7 @@ function Hud.SetUnlocked(on)
   if Hud.unlocked then
     if b then fill(b, ns.ACHIEVEMENTS[1] or { title = "Beispiel", points = 10, tier = "easy" }) end
     if f then
-      local sample = { key = "Beispiel-Gegenstand", quality = 4, id = nil, icon = QMARK, order = { "Anna", "Bob", "Cara", "Dirk" }, at = ns.now(),
+      local sample = { key = "Beispiel-Gegenstand", quality = 4, id = nil, icon = QMARK, test = true, duration = 60000, rollItem = { canNeed = true, canGreed = true }, order = { "Anna", "Bob", "Cara", "Dirk" }, at = ns.now(),
         players = { Anna = { choice = "need", roll = 87, class = "PRIEST" }, Bob = { choice = "need", roll = 45, class = "ROGUE" }, Cara = { choice = "greed", roll = 63, class = "DRUID" }, Dirk = { choice = "pass", class = "HUNTER" } } }
       Hud.RenderFeed({ sample })
     end

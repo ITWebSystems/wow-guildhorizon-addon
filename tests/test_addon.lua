@@ -1074,7 +1074,7 @@ do
   chat("Arthas hat für " .. link .. " Bedarf gewählt.")
   chat("Jaina hat für " .. link .. " Gier gewählt.")
   local ff = Hud.Frames().feed
-  check(ff:IsShown() and Hud.FeedText():find("Arthas") and ff.blocks[1].it and ff.blocks[1].count.need:GetText() == "1" and ff.blocks[1].count.greed:GetText() == "1", "Feed zeigt die Wahl live (Zaehler)")
+  check(ff:IsShown() and Hud.FeedText():find("Arthas") and ff.blocks[1].it and ff.blocks[1].pills.need.count:GetText() == "1" and ff.blocks[1].pills.greed.count:GetText() == "1", "Feed zeigt die Wahl live (Zaehler)")
   check(ns.Rolls.Quality(ff.blocks[1].it) == 4 and ff.blocks[1].frame:IsShown() and not ff.blocks[2].frame:IsShown(), "Karte: Qualitaet Episch, nur eine Karte")
   -- Qualitaetsfilter: weisse/graue Gegenstaende erscheinen weder im Feed noch im Verlauf
   local white = "|cffffffff|Hitem:2::::::::30:|h[Weisses Ding]|h|r"
@@ -1105,8 +1105,8 @@ do
   env.GuildHorizonDB.settings.roll_history = true
   local nh = #ns.Rolls.History()
   Hud.TestFeed(2291)
-  check(ff:IsShown() and tb() and tb().count.need:GetText() == "1", "Test-Feed zeigt den ersten Spieler"); check(tb().icon.texture ~= nil, "Test-Feed: Symbol gesetzt")
-  H.advance(env, 8)
+  check(ff:IsShown() and tb() and tb().pills.need.count:GetText() == "1", "Test-Feed zeigt den ersten Spieler"); check(tb().icon.texture ~= nil, "Test-Feed: Symbol gesetzt")
+  H.advance(env, 14)
   check(ff.blocks[1].roster:GetText():find("Gewonnen") or ff.blocks[2].roster:GetText():find("Gewonnen"), "Test-Feed endet mit Gewinner"); check(ff.blocks[1].roster:GetText():find("UI%-GroupLoot%-Dice") or ff.blocks[2].roster:GetText():find("UI%-GroupLoot%-Dice"), "Karte listet Namen je Wahl mit Symbol")
   eq(#ns.Rolls.History(), nh, "Test-Feed schreibt nichts in den Verlauf"); eq(Hud.sim, nil, "Simulation beendet")
   Hud.TestFeed(); Hud.HideFeed(); eq(Hud.sim, nil, "Schliessen bricht den Test ab")
@@ -1183,8 +1183,8 @@ do
   env.UnitClass = function(u) if u == "party1" then return "Magier", "MAGE" end return "Krieger", "WARRIOR" end
   R.ClearClassCache()
   check(R.ClassName("Jaina"):find("^|cff40c7eb"), "Klassenfarbe ueber UnitClass(party1)")
-  eq(Hud.FeedScale(), 1.2, "Feed-Groesse Standard 120 %"); eq(Hud.SetFeedScale(5), 1.8, "Feed-Groesse begrenzt")
-  Hud.SetFeedScale(1.2)
+  eq(Hud.FeedScale(), 1.0, "Feed-Groesse Standard 100 %"); eq(Hud.SetFeedScale(5), 1.8, "Feed-Groesse begrenzt")
+  Hud.SetFeedScale(1.0)
   -- Verschieben: Zug ueber eine Karte bewegt den ganzen Feed
   Hud.SetUnlocked(true)
   local moved = false
@@ -1203,6 +1203,60 @@ do
   env.C_Item.GetItemInfo = function(x) if x == 17182 or x == nil then return "Sulfuras", "|cffff8000|Hitem:17182::::::::30:|h[Sulfuras]|h|r", 5, 60, 1, "", "", 1, "", 1 end end
   Hud.RollUpdate(late); Hud.ResolveItems()
   eq(late.key, "Sulfuras", "Name wird nachgeladen, auch wenn schon ein Symbol da ist")
+  check(ns.state.lastError == nil, "keine Addon-Fehler")
+end
+
+-- Eigenes Wuerfelfenster: Wurf annehmen, antworten, Blizzard-Rahmen schliessen
+do
+  local env, ns = fresh()
+  local rolled, removed = {}, {}
+  local canNeed = true
+  env.GetLootRollItemLink = function() return "|cffa335ee|Hitem:2291::::::::30:|h[Kang]|h|r" end
+  env.GetLootRollItemInfo = function() return 135349, "Kang", 1, 4, true, canNeed, true, false, 2, nil, nil, nil, false end
+  env.LOOT_ROLL_INELIGIBLE_REASON2 = "Du kannst diesen Gegenstand nicht benutzen."
+  env.GetLootRollTimeLeft = function() return 30000 end
+  env.RollOnLoot = function(id, t) rolled[#rolled + 1] = { id, t } end
+  local frame1 = { rollID = 5, IsShown = function() return true end }
+  env.GroupLootFrame1 = frame1
+  env.GroupLootContainer = {}
+  env.GroupLootContainer_OpenNewFrame = function() end
+  env.GroupLootContainer_RemoveFrame = function(_, f) removed[#removed + 1] = f end
+  H.login(env, ns)
+  local Hud = ns.Hud
+  H.fire(env, "START_LOOT_ROLL", 5, 60000)
+  local f = Hud.Frames().feed
+  check(f and f:IsShown(), "laufender Wurf zeigt den Feed")
+  local bl = f.blocks[1]
+  check(bl.it and bl.it.rollID == 5, "Karte gehoert zum Wurf 5"); eq(bl.title:GetText():find("Kang") ~= nil, true, "Name aus dem Wurffenster")
+  eq(bl.time:GetText(), "30 s", "Restzeit aus GetLootRollTimeLeft")
+  eq(#removed, 1, "Blizzard-Rahmen wird beim Wurfstart geschlossen")
+  removed = {}; env.GroupLootContainer_OpenNewFrame(5)
+  eq(#removed, 1, "Haken auf GroupLootContainer_OpenNewFrame schliesst den Rahmen (GroupLootContainer_RemoveFrame)")
+  bl.pills.greed.btn.scripts.OnClick(); eq(rolled[1][2], 2, "Gier = RollOnLoot(id, 2)"); eq(rolled[1][1], 5, "richtige Wurf-Nr.")
+  bl.pills.pass.btn.scripts.OnClick(); eq(rolled[2][2], 0, "Passen = 0")
+  bl.pills.need.btn.scripts.OnClick(); eq(rolled[3][2], 1, "Bedarf = 1")
+  check(not bl.pills.disenchant.btn:IsShown(), "Entzaubern nur wenn erlaubt/begruendet")
+  -- Bedarf nicht erlaubt: Klick wird ignoriert, Grund im Tooltip
+  canNeed = false
+  H.fire(env, "START_LOOT_ROLL", 6, 60000)
+  local b6
+  for i = 1, 4 do if f.blocks[i].it and f.blocks[i].it.rollID == 6 then b6 = f.blocks[i] end end
+  check(b6 ~= nil, "zweiter paralleler Wurf hat eine eigene Karte")
+  local n = #rolled; b6.pills.need.btn.scripts.OnClick(); eq(#rolled, n, "nicht erlaubte Wahl wird nicht gesendet")
+  b6.pills.need.btn.scripts.OnEnter(b6.pills.need.btn)
+  check(env.GameTooltip.lines and #env.GameTooltip.lines > 0, "Tooltip am Knopf")
+  -- eigener Bedarfswurf und Ende
+  local function cardOf(id) for i = 1, 4 do if f.blocks[i].it and (f.blocks[i].it.rollID == id or f.blocks[i].it.lastRoll == id) then return f.blocks[i] end end end
+  local c5 = cardOf(5)
+  H.fire(env, "MAIN_SPEC_NEED_ROLL", 5, 77, true)
+  check(c5.roster:GetText():find("77"), "eigener Wurf wird angezeigt")
+  c5.it.lastRoll = 5
+  H.fire(env, "CANCEL_LOOT_ROLL", 5)
+  bl = cardOf(5)
+  eq(bl.it.rollID, nil, "Wurf beendet"); n = #rolled; bl.pills.need.btn.scripts.OnClick(); eq(#rolled, n, "nach Ende kein Wuerfeln mehr")
+  -- Option aus: Blizzard bleibt
+  env.GuildHorizonDB.settings.roll_replace = false
+  removed = {}; env.GroupLootContainer_OpenNewFrame(5); eq(#removed, 0, "Option aus: Blizzard-Fenster bleibt")
   check(ns.state.lastError == nil, "keine Addon-Fehler")
 end
 

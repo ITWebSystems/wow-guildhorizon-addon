@@ -17,7 +17,7 @@ local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYE
 local COMBAT_EVENT = "COMBAT_LOG_EVENT_UNFILTERED"   -- hochfrequent: nur registriert, solange das Addon aktiv ist
 local REWARD_EVENTS = { "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_COMBAT_HONOR_GAIN" }   -- Ruf-/Ehre-Meldungen (Kills zaehlen nur damit)
 local ACTIVE_EVENTS = { COMBAT_EVENT, REWARD_EVENTS[1], REWARD_EVENTS[2], "START_LOOT_ROLL",
-                        "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER" }
+                        "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "MAIN_SPEC_NEED_ROLL" }
 S.diag = S.diag or { combat = 0, kills = 0, rewards = 0, counted = 0, killMsg = 0, chat = {} }
 -- Kandidaten fuer die Chat-Zeile "Euer Charakter besiegt ..." (welches Ereignis sie liefert, ist unverified)
 local CHAT_EVENTS = {
@@ -201,6 +201,7 @@ local function handleEvent(event, arg1, ...)
   elseif event == "PLAYER_LOGIN" then
     if type(GuildHorizonDB) ~= "table" then ns.InitDB() end
     ns.RefreshActive()
+    if ns.Rolls then pcall(ns.Rolls.HideBlizzard) end
     S.lastActiveCheck = ns.now()
     ns.say("v" .. ns.VERSION .. " geladen - /gh oeffnet das Fenster, /gh help zeigt die Befehle."
            .. (S.active and (" Erster Snapshot in ca. " .. ns.STARTUP_DELAY .. " s.") or " Keine Gilde erkannt - das Addon ruht."))
@@ -226,7 +227,15 @@ local function handleEvent(event, arg1, ...)
     if ns.Progress then ns.Progress.OnChat(event, arg1) end
     if ns.Rolls then ns.Rolls.OnChat(event, arg1) end
   elseif event == "START_LOOT_ROLL" then
-    if ns.Rolls and S.active then ns.Rolls.OnStart(arg1) end
+    if ns.Rolls and S.active then ns.Rolls.OnStart(arg1, ...) end
+  elseif event == "CANCEL_LOOT_ROLL" then
+    if ns.Rolls and S.active then ns.Rolls.OnRollEnd(arg1) end
+  elseif event == "CANCEL_ALL_LOOT_ROLLS" then
+    if ns.Rolls and S.active then ns.Rolls.OnRollEndAll() end
+  elseif event == "MAIN_SPEC_NEED_ROLL" then
+    if ns.Rolls and S.active then ns.Rolls.OnNeedRoll(arg1, ...) end
+  elseif event == "PLAYER_ENTERING_WORLD" then
+    if ns.Rolls and S.active then ns.Rolls.SyncActive() end
   elseif event == "LOOT_HISTORY_UPDATE_DROP" or event == "LOOT_HISTORY_UPDATE_ENCOUNTER" then
     if ns.Rolls and S.active then ns.Rolls.OnHistory(event, arg1, ...) end
   elseif event == "ZONE_CHANGED_NEW_AREA" or event == "ZONE_CHANGED" then

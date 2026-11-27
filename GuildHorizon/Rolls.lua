@@ -229,15 +229,17 @@ local function store()
 end
 function R.Items() return store().items end
 
-local function entry(link)
+-- rollID: ein laufender Wurf bekommt einen eigenen Eintrag, wenn der offene Eintrag schon zu einem anderen Wurf gehoert
+-- (derselbe Gegenstand zweimal gleichzeitig)
+local function entry(link, rollID)
   local st = store()
   local key = itemKey(link)
   if not key then return nil end
   for i = #st.items, 1, -1 do
     local it = st.items[i]
     if it.key == key then
-      if not it.done then return it end
-      break   -- bereits abgeschlossener Wurf: neuer Eintrag (gleicher Gegenstand erneut)
+      if not it.done and not (rollID and it.rollID and it.rollID ~= rollID) then return it end
+      if it.done then break end   -- bereits abgeschlossener Wurf: neuer Eintrag (gleicher Gegenstand erneut)
     end
   end
   local it = { key = key, link = link, players = {}, order = {}, at = ns.now() }
@@ -374,7 +376,7 @@ local function openEntryFor(link)
   local key = itemKey(link)
   for i = #st.items, 1, -1 do
     local it = st.items[i]
-    if it.key == key and not it.done then return it end
+    if it.key == key and not it.done and not it.histKey then return it end
   end
   return nil
 end
@@ -517,8 +519,59 @@ local function showTooltip(frame)
 end
 R.ShowTooltip = showTooltip
 
--- Roll beginnt: Gegenstand merken (Zuordnung rollID -> Link) und fehlende Haken nachholen
-function R.OnStart(rollID)
+-- ---------------------------------------------------------------- Eigenes Wuerfelfenster (ersetzt das von Blizzard)
+-- Vorbild: BetterGroupLoot (MIT, Karl-Heinz Schneider). Ablauf wie dort: START_LOOT_ROLL(rollID, Dauer), GetLootRollItemInfo,
+-- RollOnLoot(rollID, Art), GetLootRollTimeLeft, Blizzards GroupLootFrame1-4 werden ueber GroupLootContainer_RemoveFrame geschlossen.
+-- Alles im GuildHorizon-Addon unverified (im Client nicht geprueft).
+R.ROLLTYPE = { pass = 0, need = 1, greed = 2, disenchant = 3, transmog = 4 }
+
+function R.ReplaceOn()
+  local set = GuildHorizonDB and GuildHorizonDB.settings or {}
+  return set.roll_replace ~= false and set.roll_feed ~= false and ns.Active() and not R.replaceFailed
+end
+
+-- Daten eines laufenden Wurfs (rein aus der API): Symbol, Name, Qualitaet und was erlaubt ist
+function R.RollItem(rollID)
+  local ok, tex, name, count, quality, bop, canNeed, canGreed, canDE, rN, rG, rD, _, canTM = ns.call("GetLootRollItemInfo", rollID)
+  if not ok or type(name) ~= "string" then return nil end
+  local function reason(allowed, code)
+    if allowed or not code then return nil end
+    local g = ns.api("LOOT_ROLL_INELIGIBLE_REASON" .. tostring(code))
+    return type(g) == "string" and g or nil
+  end
+  return { name = name, texture = tex, count = tonumber(count) or 1, quality = tonumber(quality) or 1, bop = bop and true or false,
+           canNeed = canNeed and true or false, canGreed = canGreed and true or false, canDisenchant = canDE and true or false,
+           canTransmog = canTM and true or false,
+           reasonNeed = reason(canNeed, rN), reasonGreed = reason(canGreed, rG), reasonDisenchant = reason(canDE, rD) }
+end
+
+local blizzHooked = false
+-- Blizzards Wuerfelrahmen schliessen (nur wenn unser Fenster wirklich bereit ist)
+function R.SuppressBlizzard(rollID)
+  if not (R.ReplaceOn() and ns.Hud and ns.Hud.Ready and ns.Hud.Ready()) then return end
+  for i = 1, 4 do
+    local f = ns.api("GroupLootFrame" .. i)
+    if type(f) == "table" and f.rollID == rollID and f:IsShown() then
+      ns.call("GroupLootContainer_RemoveFrame", ns.api("GroupLootContainer"), f)
+    end
+  end
+end
+
+function R.HideBlizzard()
+  if blizzHooked then return end
+  local hs = ns.api("hooksecurefunc")
+  if type(hs) ~= "function" or type(ns.api("GroupLootContainer_OpenNewFrame")) ~= "function" then return end
+  if pcall(hs, "GroupLootContainer_OpenNewFrame", function(rollID) pcall(R.SuppressBlizzard, rollID) end) then blizzHooked = true end
+end
+
+local function rollEntry(rollID)
+  for i = #store().items, 1, -1 do
+    if store().items[i].rollID == rollID then return store().items[i] end
+  end
+end
+
+-- Roll beginnt: Gegenstand merken (Zuordnung rollID -> Link), Wurfdaten lesen, Karte zeigen, fehlende Haken nachholen
+function R.OnStart(rollID, duration)
   local st = store()
   if rollID then
     local ok, l = ns.call("GetLootRollItemLink", rollID)
@@ -526,16 +579,75 @@ function R.OnStart(rollID)
       st.links = st.links or {}
       st.links[rollID] = l
       st.lastLink = l
-      local it = entry(l)
-      -- Symbol/Qualitaet aus dem Wurffenster (GetLootRollItemInfo, unverified): zuverlaessiger als GetItemInfo
-      local oki, tex, _, _, qual = ns.call("GetLootRollItemInfo", rollID)
-      if it and oki then
-        if tex and not it.icon then it.icon = tex end
-        if tonumber(qual) and not it.quality then it.quality = tonumber(qual) end
+      local it = rollEntry(rollID) or entry(l, rollID)
+      if it then
+        it.rollID, it.link = rollID, l
+        it.duration = tonumber(duration) or it.duration
+        it.rollEnded, it.dismissed = nil, nil
+        -- Symbol/Qualitaet/erlaubte Wuerfe aus dem Wurffenster (GetLootRollItemInfo, unverified)
+        local info = R.RollItem(rollID)
+        if info then
+          it.rollItem = info
+          if info.texture then it.icon = info.texture end
+          it.quality = info.quality
+        end
+        pcall(R.SuppressBlizzard, rollID)
+        if ns.Hud then
+          local okh, err = pcall(ns.Hud.RollUpdate, it)
+          if not okh then R.replaceFailed = true; ns.say("Würfelfenster-Fehler, Blizzard-Fenster bleibt aktiv: " .. tostring(err)) end
+        end
       end
     end
   end
   R.InstallHooks()
+end
+
+-- Wurf beendet (CANCEL_LOOT_ROLL): Knoepfe inaktiv, Ergebnis kommt aus dem Beuteverlauf
+function R.OnRollEnd(rollID)
+  local it = rollID and rollEntry(rollID)
+  if it then it.rollEnded, it.rollID = true, nil; if ns.Hud then pcall(ns.Hud.RollUpdate, it) end end
+end
+function R.OnRollEndAll()
+  for _, it in ipairs(store().items) do
+    if it.rollID then it.rollEnded, it.rollID = true, nil; if ns.Hud then pcall(ns.Hud.RollUpdate, it) end end
+  end
+end
+
+-- MAIN_SPEC_NEED_ROLL(rollID, roll, isWinning): eigener Bedarfswurf
+function R.OnNeedRoll(rollID, roll, isWinning)
+  local it = rollID and rollEntry(rollID)
+  if it then it.needRoll, it.needWin = tonumber(roll), isWinning and true or false; if ns.Hud then pcall(ns.Hud.RollUpdate, it) end end
+end
+
+-- Nach Ladebildschirm/Reload: laufende Wuerfe wieder zeigen
+function R.SyncActive()
+  local ok, ids = ns.call("GetActiveLootRollIDs")
+  if not ok or type(ids) ~= "table" then return end
+  for _, id in ipairs(ids) do
+    if not rollEntry(id) then
+      local okd, dur = ns.call("C_Loot.GetLootRollDuration", id)
+      pcall(R.OnStart, id, okd and dur or nil)
+    end
+  end
+end
+
+-- Verbleibende Zeit eines laufenden Wurfs: Sekunden, Gesamtdauer (oder nil)
+function R.TimeLeft(it)
+  if it.rollID then
+    local ok, ms = ns.call("GetLootRollTimeLeft", it.rollID)
+    if ok and tonumber(ms) then return ms / 1000, (it.duration and it.duration > 0 and it.duration or (R.ROLL_SECONDS * 1000)) / 1000 end
+  end
+  return nil
+end
+
+-- Auf einen Wurf antworten (Bedarf/Gier/Entzaubern/Transmog/Passen)
+function R.Roll(it, kind)
+  if type(it) ~= "table" or not R.ROLLTYPE[kind] then return false end
+  if it.onRoll then it.onRoll(kind); it.myChoice = kind; return true end
+  if not it.rollID then return false end
+  local ok = ns.call("RollOnLoot", it.rollID, R.ROLLTYPE[kind])
+  if ok then it.myChoice = kind end
+  return ok and true or false
 end
 
 local BUTTONS = { "NeedButton", "GreedButton", "DisenchantButton", "PassButton", "IconFrame" }
