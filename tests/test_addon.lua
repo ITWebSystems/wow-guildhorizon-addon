@@ -1258,13 +1258,20 @@ do
   env.GroupLootContainer_RemoveFrame = function(_, f) removed[#removed + 1] = f end
   H.login(env, ns)
   local Hud = ns.Hud
+  -- Test-Karten duerfen im Livebetrieb nicht wieder auftauchen
+  Hud.TestFeed(); H.advance(env, 14); H.advance(env, 40)
+  check(not Hud.Frames().feed:IsShown(), "Test-Feed ist nach Ablauf aus")
   H.fire(env, "START_LOOT_ROLL", 5, 60000)
+  for i = 1, 4 do local b = Hud.Frames().feed.blocks[i]; check(not (b.it and b.it.test), "Livewurf: keine Test-Karte (Karte " .. i .. ")") end
+  Hud.TestFeed(2291); H.fire(env, "START_LOOT_ROLL", 5, 60000)
+  for i = 1, 4 do local b = Hud.Frames().feed.blocks[i]; check(not (b.it and b.it.test), "Test laeuft, echter Wurf kommt: Test weg (Karte " .. i .. ")") end
+  eq(Hud.sim, nil, "Simulation beendet")
   local f = Hud.Frames().feed
   check(f and f:IsShown(), "laufender Wurf zeigt den Feed")
   local bl = f.blocks[1]
   check(bl.it and bl.it.rollID == 5, "Karte gehoert zum Wurf 5"); eq(bl.title:GetText():find("Kang") ~= nil, true, "Name aus dem Wurffenster")
   eq(bl.time:GetText(), "30 s", "Restzeit aus GetLootRollTimeLeft")
-  eq(#removed, 1, "Blizzard-Rahmen wird beim Wurfstart geschlossen")
+  check(#removed >= 1, "Blizzard-Rahmen wird beim Wurfstart geschlossen")
   removed = {}; env.GroupLootContainer_OpenNewFrame(5)
   eq(#removed, 1, "Haken auf GroupLootContainer_OpenNewFrame schliesst den Rahmen (GroupLootContainer_RemoveFrame)")
   bl.pills.greed.btn.scripts.OnClick(); eq(rolled[1][2], 2, "Gier = RollOnLoot(id, 2)"); eq(rolled[1][1], 5, "richtige Wurf-Nr.")

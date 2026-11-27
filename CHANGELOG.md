@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.6.7] – 2026-11-27 (Test-Drops tauchen im Livebetrieb nicht mehr auf)
+
+### Behoben
+- **Test-Karten blieben im Feed zurück** und erschienen beim nächsten echten Wurf wieder. Test-Würfe werden jetzt entfernt, sobald der Feed schließt, nach Ablauf des Feeds und sobald ein echter Wurf kommt (laufende Simulationen werden dann beendet). Test-Karten gibt es nur noch beim manuellen Test (`/gh wurftest`, Test-Button). Regressionstests ergänzt.
+
 ## [0.6.6] – 2026-11-27 (Entzaubern komplett entfernt)
 
 ### Entfernt

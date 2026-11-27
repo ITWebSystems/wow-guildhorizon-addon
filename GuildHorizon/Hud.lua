@@ -448,7 +448,7 @@ local function feed()
       end
     end
     self.timer = self.timer - (elapsed or 0)
-    if self.timer <= 0 then self:Hide() end
+    if self.timer <= 0 then Hud.PurgeTests(); self:Hide() end
   end)
   return f
 end
@@ -666,6 +666,7 @@ end
 
 function Hud.RollUpdate(it)
   if type(it) ~= "table" then return end
+  if not it.test then Hud.PurgeTests() end   -- ein echter Wurf verdraengt alle Test-Karten
   if not (it.test or it.rollID or ns.Rolls.Tracked(it)) then return end
   local known = false
   for i, x in ipairs(feedItems) do if x == it then known = true end end
@@ -694,9 +695,12 @@ local TEST_SCRIPTS = {
   { choices = { "pass", "pass", "greed", "need" }, rolls = { nil, nil, 66, 83 } },
 }
 
-local function purgeTests()
+-- Test-Wuerfe aus dem Feed nehmen (beim Schliessen, nach Ablauf des Feeds und sobald ein echter Wurf kommt)
+function Hud.PurgeTests()
   for i = #feedItems, 1, -1 do if feedItems[i].test then table.remove(feedItems, i) end end
+  Hud.sim = nil
 end
+local function purgeTests() Hud.PurgeTests() end
 
 local function newTestRoll(itemID, idx, me, myClass)
   local info = ns.Rolls.ItemInfo(itemID)
