@@ -118,10 +118,10 @@ In Phase 0 wurden diese Quellen **nicht** online abgerufen; Inhalte sind nicht G
 | API / Ereignis | Zweck | Status |
 | --- | --- | --- |
 | `CHAT_MSG_LOOT`, `CHAT_MSG_SYSTEM` | Roll-Zeilen (Kandidaten, bereits registriert) | unverified |
-| Global-Strings `LOOT_ROLL_NEED/GREED/DISENCHANT/PASSED/ROLLED_*/WON/…` | Muster der Zeilen; Fallback deutsch/englisch | unverified |
+| Global-Strings `LOOT_ROLL_NEED/GREED/PASSED/ROLLED_*/WON/…` | Muster der Zeilen; Fallback deutsch/englisch | unverified |
 | `PlaySound(888 / "LEVELUPSOUND" / "UI_Alert_AchievementGained")` | Ton beim Erfolgs-Banner (erste Kennung ohne Fehler) | unverified |
 | `START_LOOT_ROLL`, `GetLootRollItemLink(rollID)` | rollID → Gegenstand | unverified |
-| `GroupLootFrame1–4` (`NeedButton`, `GreedButton`, `DisenchantButton`, `PassButton`, `IconFrame`, `.rollID`), `HookScript("OnEnter")`, `GameTooltip:AddLine` | Tooltip-Haken | unverified |
+| `GroupLootFrame1–4` (`NeedButton`, `GreedButton`, `PassButton`, `IconFrame`, `.rollID`), `HookScript("OnEnter")`, `GameTooltip:AddLine` | Tooltip-Haken | unverified |
 
 ## 0.4.9 – Berufe (unverified)
 | API / Ereignis | Zweck | Status |
@@ -151,10 +151,10 @@ In Phase 0 wurden diese Quellen **nicht** online abgerufen; Inhalte sind nicht G
 
 | API | Verwendung | Stand |
 | --- | --- | --- |
-| `RollOnLoot(rollID, 0 Passen / 1 Bedarf / 2 Gier / 3 Entzaubern / 4 Transmog)` | Knopfklick | unverified |
-| `GetLootRollItemInfo(rollID)` → Symbol, Name, Anzahl, Qualität, BoP, canNeed, canGreed, canDisenchant, reasonNeed/Greed/Disenchant, (12.), canTransmog (13.) | Karte, erlaubte Wahlen | unverified |
+| `RollOnLoot(rollID, 0 Passen / 1 Bedarf / 2 Gier / 4 Transmog; Entzaubern (3) gibt es im Forever-Client nicht)` | Knopfklick | unverified |
+| `GetLootRollItemInfo(rollID)` → Symbol, Name, Anzahl, Qualität, BoP, canNeed, canGreed, (8. = canDisenchant, ungenutzt), reasonNeed/Greed, canTransmog (13.) | Karte, erlaubte Wahlen | unverified |
 | `GetLootRollItemLink`, `GetLootRollTimeLeft` (ms), `C_Loot.GetLootRollDuration`, `GetActiveLootRollIDs` | Link, Restzeit, Wiederaufnahme | unverified |
 | Ereignisse `START_LOOT_ROLL(rollID, ms)`, `CANCEL_LOOT_ROLL`, `CANCEL_ALL_LOOT_ROLLS`, `MAIN_SPEC_NEED_ROLL(rollID, roll, isWinning)` | Wurfverlauf | unverified |
 | `hooksecurefunc("GroupLootContainer_OpenNewFrame")`, `GroupLootContainer_RemoveFrame(GroupLootContainer, frame)`, `GroupLootFrame1-4.rollID` | Blizzard-Rahmen schließen | unverified |
 | `GameTooltip:SetLootRollItem(rollID)`, `LOOT_ROLL_INELIGIBLE_REASON<Code>` | Tooltip, Gründe | unverified |
-| Texturen `Interface\\Buttons\\UI-GroupLoot-Dice/Coin/Pass/DE-Up` | Knopfsymbole | unverified |
+| Texturen `Interface\\Buttons\\UI-GroupLoot-Dice/Coin/Pass-Up` | Knopfsymbole | unverified |

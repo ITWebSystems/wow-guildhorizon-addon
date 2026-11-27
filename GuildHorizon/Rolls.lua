@@ -1,5 +1,5 @@
 -- Wuerfel-Uebersicht (Bedarf/Gier): sammelt die Loot-Roll-Zeilen aus dem Chat (wer hat fuer welchen Gegenstand was gewaehlt,
--- welcher Wurf) und zeigt sie als Zusatzzeilen im Tooltip der Blizzard-Wuerfelfenster (Maus ueber Bedarf/Gier/Entzaubern/Passen
+-- welcher Wurf) und zeigt sie als Zusatzzeilen im Tooltip der Blizzard-Wuerfelfenster (Maus ueber Bedarf/Gier/Passen
 -- oder das Gegenstandssymbol). Rein lokal, nichts wird gespeichert oder gesendet.
 -- UNVERIFIED im Forever-Client: Chat-Ereignis der Roll-Zeilen (Kandidaten CHAT_MSG_LOOT/SYSTEM), Global-Strings LOOT_ROLL_*,
 -- Frames GroupLootFrame1-4 samt Schaltflaechen, GetLootRollItemLink, Ereignis START_LOOT_ROLL.
@@ -11,41 +11,39 @@ ns.Rolls = R
 R.MAX_ITEMS = 12
 R.MAX_PLAYERS = 40
 R.EVENTS = { CHAT_MSG_LOOT = true, CHAT_MSG_SYSTEM = true }
-R.CHOICE_LABEL = { need = "Bedarf", greed = "Gier", disenchant = "Entzaubern", pass = "Gepasst" }
-R.CHOICE_COLOR = { need = "ff5fd06a", greed = "ffffd24a", disenchant = "ffb58cff", pass = "ff9a9a9a" }
-R.CHOICE_ORDER = { "need", "greed", "disenchant", "pass" }
+R.CHOICE_LABEL = { need = "Bedarf", greed = "Gier", pass = "Gepasst" }
+R.CHOICE_COLOR = { need = "ff5fd06a", greed = "ffffd24a", pass = "ff9a9a9a" }
+R.CHOICE_ORDER = { "need", "greed", "pass" }   -- Entzaubern gibt es im Forever-Client nicht
 R.CHOICE_LABEL.open, R.CHOICE_COLOR.open = "Offen", "ff7fa6d6"
 R.CHOICE_ICON = { need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up", greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
-                  disenchant = "Interface\\Buttons\\UI-GroupLoot-DE-Up", pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up" }
-local LIST_ORDER = { "need", "greed", "disenchant", "pass", "open" }   -- Anzeige inkl. "noch nicht entschieden" (nur aus C_LootHistory)
+                  pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up" }
+local LIST_ORDER = { "need", "greed", "pass", "open" }   -- Anzeige inkl. "noch nicht entschieden" (nur aus C_LootHistory)
 
 -- { Global-String, Art, selbst?, Wurf?, Gewinner?, alle gepasst? }
 local SPECS = {
-  { "LOOT_ROLL_NEED", "need" }, { "LOOT_ROLL_GREED", "greed" }, { "LOOT_ROLL_DISENCHANT", "disenchant" },
+  { "LOOT_ROLL_NEED", "need" }, { "LOOT_ROLL_GREED", "greed" },
   { "LOOT_ROLL_PASSED", "pass" }, { "LOOT_ROLL_PASSED_AUTO", "pass" }, { "LOOT_ROLL_PASSED_AUTO_FEMALE", "pass" },
   { "LOOT_ROLL_NEED_SELF", "need", true }, { "LOOT_ROLL_GREED_SELF", "greed", true },
-  { "LOOT_ROLL_DISENCHANT_SELF", "disenchant", true }, { "LOOT_ROLL_PASSED_SELF", "pass", true },
+  { "LOOT_ROLL_PASSED_SELF", "pass", true },
   { "LOOT_ROLL_PASSED_SELF_AUTO", "pass", true },
   { "LOOT_ROLL_ROLLED_NEED", "need", false, true }, { "LOOT_ROLL_ROLLED_GREED", "greed", false, true },
-  { "LOOT_ROLL_ROLLED_DE", "disenchant", false, true },
   { "LOOT_ROLL_WON", nil, false, false, true }, { "LOOT_ROLL_YOU_WON", nil, true, false, true },
   { "LOOT_ROLL_ALL_PASSED", nil, false, false, false, true },
 }
 -- Fallback, falls die Global-Strings fehlen (deutsch/englisch, Wortlaut unverified)
 local FALLBACK = {
   LOOT_ROLL_NEED = "%s hat für %s Bedarf gewählt.", LOOT_ROLL_GREED = "%s hat für %s Gier gewählt.",
-  LOOT_ROLL_DISENCHANT = "%s hat für %s Entzaubern gewählt.", LOOT_ROLL_PASSED = "%s hat für %s gepasst.",
+  LOOT_ROLL_PASSED = "%s hat für %s gepasst.",
   LOOT_ROLL_NEED_SELF = "Ihr habt für %s Bedarf gewählt.", LOOT_ROLL_GREED_SELF = "Ihr habt für %s Gier gewählt.",
   LOOT_ROLL_PASSED_SELF = "Ihr habt für %s gepasst.", LOOT_ROLL_WON = "%s hat %s gewonnen.",
   LOOT_ROLL_YOU_WON = "Ihr habt %s gewonnen.",
 }
 local EN_FALLBACK = {
   LOOT_ROLL_NEED = "%s has selected Need for: %s", LOOT_ROLL_GREED = "%s has selected Greed for: %s",
-  LOOT_ROLL_DISENCHANT = "%s has selected Disenchant for: %s", LOOT_ROLL_PASSED = "%s passed on: %s",
+  LOOT_ROLL_PASSED = "%s passed on: %s",
   LOOT_ROLL_NEED_SELF = "You have selected Need for: %s", LOOT_ROLL_GREED_SELF = "You have selected Greed for: %s",
   LOOT_ROLL_PASSED_SELF = "You passed on: %s", LOOT_ROLL_WON = "%s won: %s", LOOT_ROLL_YOU_WON = "You won: %s",
   LOOT_ROLL_ROLLED_NEED = "Need Roll - %d for %s by %s", LOOT_ROLL_ROLLED_GREED = "Greed Roll - %d for %s by %s",
-  LOOT_ROLL_ROLLED_DE = "Disenchant Roll - %d for %s by %s",
 }
 
 local function S() return ns.state end
@@ -97,7 +95,6 @@ local function kindOf(word)
   word = string.lower(tostring(word or ""))
   if string.find(word, "bedarf", 1, true) then return "need" end
   if string.find(word, "gier", 1, true) then return "greed" end
-  if string.find(word, "entzaub", 1, true) then return "disenchant" end
   if string.find(word, "pass", 1, true) then return "pass" end
   return nil
 end
@@ -530,7 +527,7 @@ R.ShowTooltip = showTooltip
 -- Vorbild: BetterGroupLoot (MIT, Karl-Heinz Schneider). Ablauf wie dort: START_LOOT_ROLL(rollID, Dauer), GetLootRollItemInfo,
 -- RollOnLoot(rollID, Art), GetLootRollTimeLeft, Blizzards GroupLootFrame1-4 werden ueber GroupLootContainer_RemoveFrame geschlossen.
 -- Alles im GuildHorizon-Addon unverified (im Client nicht geprueft).
-R.ROLLTYPE = { pass = 0, need = 1, greed = 2, disenchant = 3, transmog = 4 }
+R.ROLLTYPE = { pass = 0, need = 1, greed = 2, transmog = 4 }   -- 3 (Entzaubern) gibt es im Forever-Client nicht
 
 function R.ReplaceOn()
   local set = GuildHorizonDB and GuildHorizonDB.settings or {}
@@ -539,7 +536,7 @@ end
 
 -- Daten eines laufenden Wurfs (rein aus der API): Symbol, Name, Qualitaet und was erlaubt ist
 function R.RollItem(rollID)
-  local ok, tex, name, count, quality, bop, canNeed, canGreed, canDE, rN, rG, rD, _, canTM = ns.call("GetLootRollItemInfo", rollID)
+  local ok, tex, name, count, quality, bop, canNeed, canGreed, _, rN, rG, _, _, canTM = ns.call("GetLootRollItemInfo", rollID)
   if not ok or type(name) ~= "string" then return nil end
   local function reason(allowed, code)
     if allowed or not code then return nil end
@@ -547,9 +544,9 @@ function R.RollItem(rollID)
     return type(g) == "string" and g or nil
   end
   return { name = name, texture = tex, count = tonumber(count) or 1, quality = tonumber(quality) or 1, bop = bop and true or false,
-           canNeed = canNeed and true or false, canGreed = canGreed and true or false, canDisenchant = canDE and true or false,
+           canNeed = canNeed and true or false, canGreed = canGreed and true or false,
            canTransmog = canTM and true or false,
-           reasonNeed = reason(canNeed, rN), reasonGreed = reason(canGreed, rG), reasonDisenchant = reason(canDE, rD) }
+           reasonNeed = reason(canNeed, rN), reasonGreed = reason(canGreed, rG) }
 end
 
 local blizzHooked = false
@@ -651,7 +648,7 @@ function R.TimeLeft(it)
   return nil
 end
 
--- Auf einen Wurf antworten (Bedarf/Gier/Entzaubern/Transmog/Passen)
+-- Auf einen Wurf antworten (Bedarf/Gier/Transmog/Passen)
 function R.Roll(it, kind)
   if type(it) ~= "table" or not R.ROLLTYPE[kind] then return false end
   if it.onRoll then it.onRoll(kind); it.myChoice = kind; return true end
@@ -661,7 +658,7 @@ function R.Roll(it, kind)
   return ok and true or false
 end
 
-local BUTTONS = { "NeedButton", "GreedButton", "DisenchantButton", "PassButton", "IconFrame" }
+local BUTTONS = { "NeedButton", "GreedButton", "PassButton", "IconFrame" }
 function R.InstallHooks()
   local st = store()
   st.hooked = st.hooked or {}

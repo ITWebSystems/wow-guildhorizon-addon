@@ -1177,7 +1177,7 @@ function UI.RefreshRolls()
         local roll = e.players and e.players[e.winner] and e.players[e.winner].roll
         r.win:SetText("Gewonnen von " .. e.winner .. (roll and (" (Wurf " .. roll .. ")") or ""))
       else r.win:SetText("Gewinner nicht gesehen.") end
-      local cnt = { need = 0, greed = 0, disenchant = 0, pass = 0 }
+      local cnt = { need = 0, greed = 0, pass = 0 }
       for _, pl in pairs(e.players or {}) do if cnt[pl.choice] then cnt[pl.choice] = cnt[pl.choice] + 1 end end
       local parts = {}
       for _, k in ipairs(R.CHOICE_ORDER) do if cnt[k] > 0 then parts[#parts + 1] = R.CHOICE_LABEL[k] .. " " .. cnt[k] end end

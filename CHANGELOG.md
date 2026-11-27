@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.6.6] – 2026-11-27 (Entzaubern komplett entfernt)
+
+### Entfernt
+- **Entzaubern** gibt es im WoW-Forever-Client nicht: kein Entzaubern-Knopf mehr im Würfelfenster, kein Wurftyp 3, keine Auswertung der Entzaubern-Chatzeilen, kein Zähler/Symbol/Tooltip dafür. Meldet der Client trotzdem „Entzaubern erlaubt“, wird das ignoriert (ohne Fehler). Das behebt zugleich die Ursache des Fehlers aus 0.6.5 an der Wurzel.
+
 ## [0.6.5] – 2026-11-27 (Würfelfenster: Absturz bei Entzaubern-Knopf behoben, Fehler werden protokolliert)
 
 ### Behoben

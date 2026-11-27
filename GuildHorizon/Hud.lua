@@ -215,18 +215,16 @@ local CHOICE_TEX = {
   need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
   pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
   greed = "Interface\\Buttons\\UI-GroupLoot-Coin-Up",
-  disenchant = "Interface\\Buttons\\UI-GroupLoot-DE-Up",
 }
-local COUNTERS = { "need", "pass", "greed" }   -- Entzaubern zaehlt zu Gier
-local PILLS = { "need", "greed", "disenchant", "pass" }
+local COUNTERS = { "need", "pass", "greed" }
+local PILLS = { "need", "greed", "pass" }
 
--- Zaehler eines Eintrags: Bedarf / Gepasst / Gier (inkl. Entzaubern)
+-- Zaehler eines Eintrags: Bedarf / Gepasst / Gier
 function Hud.Counts(it)
   local c = { need = 0, pass = 0, greed = 0 }
   for _, n in ipairs(it.order or {}) do
     local p = it.players[n]
     local k = p and p.choice
-    if k == "disenchant" then k = "greed" end
     if k and c[k] then c[k] = c[k] + 1 end
   end
   return c
@@ -391,7 +389,7 @@ local function feed()
       local tip = ns.api("GameTooltip")
       if type(tip) == "table" then pcall(function() tip:Hide() end) end
     end)
-    -- Wuerfel-Knoepfe wie im Blizzard-Fenster: Bedarf (Wuerfel), Gier/Transmog (Muenze), Entzaubern, Passen (rotes X).
+    -- Wuerfel-Knoepfe wie im Blizzard-Fenster: Bedarf (Wuerfel), Gier/Transmog (Muenze), Passen (rotes X).
     -- Die Zahl im Knopf zeigt, wie viele diese Wahl getroffen haben; Maus darueber listet die Namen.
     bl.pills = {}
     for _, kind in ipairs(PILLS) do
@@ -472,9 +470,6 @@ function Hud.PillState(it, kind)
   elseif kind == "greed" then
     if info and info.canTransmog then return true, true, "transmog", nil end
     return true, not active or not info or info.canGreed, "greed", info and info.reasonGreed
-  elseif kind == "disenchant" then
-    local show = active and info and (info.canDisenchant or info.reasonDisenchant ~= nil) or false
-    return show, info and info.canDisenchant or false, "disenchant", info and info.reasonDisenchant
   end
   return true, true, "pass", nil
 end
@@ -490,8 +485,8 @@ function Hud.PillClick(bl, kind)
   return ok
 end
 
-local CHOICE_LABEL = { need = "Bedarf", greed = "Gier", disenchant = "Entzaubern", pass = "Passen", transmog = "Transmog" }
-local TIP_KINDS = { need = { "need" }, greed = { "greed", "disenchant" }, disenchant = { "greed", "disenchant" }, pass = { "pass" } }
+local CHOICE_LABEL = { need = "Bedarf", greed = "Gier", pass = "Passen", transmog = "Transmog" }
+local TIP_KINDS = { need = { "need" }, greed = { "greed" }, pass = { "pass" } }
 
 function Hud.PillTooltip(owner, bl, kind)
   local it = bl.it
@@ -635,8 +630,8 @@ function Hud.RenderFeed(list)
           pill.btn:Show()
           pill.btn:ClearAllPoints(); pill.btn:SetPoint("TOPLEFT", bl.frame, "TOPLEFT", x, -30)
           x = x + PILL_W + 6
-          local n = c[kind] or 0   -- Entzaubern hat keinen Zaehler
-          pill.count:SetText(kind == "disenchant" and "" or tostring(n))
+          local n = c[kind] or 0
+          pill.count:SetText(tostring(n))
           local dim = active and not allowed
           local g = dim and 0.35 or 1
           pill.icon:SetVertexColor(g, g, g)
@@ -712,7 +707,7 @@ local function newTestRoll(itemID, idx, me, myClass)
   end
   local it = { key = name or ("Gegenstand " .. itemID), link = info and info.link, id = itemID, icon = info and info.icon, players = {}, order = {},
                test = true, at = ns.now(), quality = info and info.quality, duration = 12000,
-               rollItem = { canNeed = true, canGreed = true, canDisenchant = false, canTransmog = false } }
+               rollItem = { canNeed = true, canGreed = true, canTransmog = false } }
   local function pick(n2, choice, class)
     if not it.players[n2] then it.order[#it.order + 1] = n2 end
     local old = it.players[n2]
