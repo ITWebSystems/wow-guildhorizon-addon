@@ -1109,8 +1109,24 @@ do
   H.advance(env, 14)
   check(ff.blocks[1].roster:GetText():find("Gewonnen") or ff.blocks[2].roster:GetText():find("Gewonnen"), "Test-Feed endet mit Gewinner"); check(ff.blocks[1].roster:GetText():find("UI%-GroupLoot%-Dice") or ff.blocks[2].roster:GetText():find("UI%-GroupLoot%-Dice"), "Karte listet Namen je Wahl mit Symbol")
   eq(#ns.Rolls.History(), nh, "Test-Feed schreibt nichts in den Verlauf"); eq(Hud.sim, nil, "Simulation beendet")
-  Hud.TestFeed(); Hud.HideFeed(); eq(Hud.sim, nil, "Schliessen bricht den Test ab")
+  Hud.TestFeed(2291); Hud.HideFeed(); eq(Hud.sim, nil, "Schliessen bricht den Test ab")
   env.SlashCmdList.GUILDHORIZON("wurftest 2291"); check(Hud.sim ~= nil, "/gh wurftest startet den Test"); Hud.HideFeed()
+  -- Mehrere parallele Test-Drops mit 5 Spielern
+  Hud.TestFeed()
+  local tests = {}
+  for i = 1, 4 do local b = ff.blocks[i]; if b.it and b.it.test then tests[#tests + 1] = b.it end end
+  eq(#tests, 3, "Test ohne Nummer: drei Gegenstaende gleichzeitig"); eq(tests[1].id ~= tests[2].id and tests[2].id ~= tests[3].id, true, "verschiedene Gegenstaende")
+  local ids = {}; for _, t in ipairs(tests) do ids[t.id] = true end
+  check(ids[2291] and ids[19019] and ids[21839], "Standard-Gegenstaende 2291, 19019, 21839")
+  H.advance(env, 5)
+  Hud.Frames().feed.blocks[1].pills.pass.btn.scripts.OnClick()   -- du passt beim neuesten Drop
+  H.advance(env, 12)
+  for _, t in ipairs(tests) do eq(#t.order, 5, "5 Spieler im Test-Wurf"); check(t.done and (t.winner or t.allpassed), "Wurf abgeschlossen") end
+  check(Hud.sim == nil, "alle Simulationen beendet")
+  Hud.HideFeed(); eq(Hud.sim, nil, "Schliessen beendet auch parallele Tests")
+  Hud.TestFeed(2291, 19019); local n2 = 0
+  for i = 1, 4 do if ff.blocks[i].it and ff.blocks[i].it.test then n2 = n2 + 1 end end
+  eq(n2, 2, "Test mit zwei Nummern: zwei Karten"); Hud.HideFeed()
   -- Tooltip am Symbol im Feed: Gegenstands-Hyperlink + Wahlen
   local hyper
   env.GameTooltip.SetHyperlink = function(_, h) hyper = h end
@@ -1193,7 +1209,7 @@ do
   f.blocks[1].btn.scripts.OnDragStop(f.blocks[1].btn)
   Hud.SetUnlocked(false)
   -- Rahmen folgt dem Farbschema (graues Bild, per Vertexfarbe eingefaerbt)
-  local function rollTex() for _, wd in ipairs(env.widgets) do local tx = rawget(wd, "texture"); if tx and tx:find("Media\\roll_l$") then return wd end end end
+  local function rollTex() for _, wd in ipairs(env.widgets) do local tx = rawget(wd, "texture"); if tx and tx:find("Media\\roll_frame$") then return wd end end end
   ns.UI.SetTheme("stonefield"); local rt = rollTex(); check(rt ~= nil, "Rahmentextur vorhanden")
   local red = { rt.vertex[1], rt.vertex[2], rt.vertex[3] }
   ns.UI.SetTheme("alliance")

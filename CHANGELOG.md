@@ -2,6 +2,16 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.6.2] – 2026-11-27 (Rahmen als eine Textur, größeres X, Test mit 5 Spielern und 3 parallelen Drops)
+
+Auswertung des Screenshots: Es war nur das linke Rahmenende zu sehen, Mitte und rechtes Ende fehlten.
+
+### Geändert
+- **Rahmen als eine Atlas-Textur** (`Media/roll_frame.tga`, 512×512: linkes Ende, rechtes Ende, Mittelstreifen) statt drei einzelner Dateien (`roll_l/m/r`, entfernt). Ursache des fehlenden Rests nicht eindeutig; vermutlich lud der Client die neuen Dateien nicht vollständig. **Nach dem Update das Spiel komplett neu starten** (ein `/reload` kennt neue Textur-Dateien nicht). Vorschau mit der Texturzuordnung geprüft, im Client NOT VERIFIED.
+- **Gewählter Knopf (z. B. Gier):** wird jetzt über die Füllfarbe (Schematon) hervorgehoben statt über eine 1-px-Kante, die bei Skalierung wie 90 % unsauber aussah.
+- **X größer und besser klickbar:** 28 px, mit größerem „×“, färbt sich beim Darüberfahren im Schematon.
+- **Test-Würfelfeed:** 5 Spieler (du, zuerst „offen“, plus Arthas, Jaina, Thrall, Sylvanas) und **drei parallele Drops** (2291, 19019, 21839) mit unterschiedlichen Wahlen; `/gh wurftest` ohne Nummer startet alle drei, `/gh wurftest 2291 19019` genau diese. Selbst klicken möglich, nach 12 s endet jeder Wurf; wer nicht klickt, passt. Fertige Test-Karten bleiben stehen, bis der Feed schließt.
+
 ## [0.6.1] – 2026-11-27 (Rahmen folgt dem Farbschema, Hover nur am Symbol, X zuverlässiger)
 
 ### Geändert

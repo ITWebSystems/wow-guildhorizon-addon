@@ -327,9 +327,10 @@ local function feed()
       frameTex[#frameTex + 1] = t
       return t
     end
-    slice("roll_l", "TOPLEFT", 0, "BOTTOMLEFT", 0, SLICE_W, { 0, 240 / 256 })
-    slice("roll_m", "TOPLEFT", SLICE_W, "BOTTOMRIGHT", -SLICE_W, nil, { 0, 1 })
-    slice("roll_r", "TOPRIGHT", 0, "BOTTOMRIGHT", 0, SLICE_W, { 0, 240 / 256 })
+    -- eine Atlas-Textur (Media/roll_frame): links 0-240, rechts 256-496, Mittelstreifen 496-512 von 512
+    slice("roll_frame", "TOPLEFT", 0, "BOTTOMLEFT", 0, SLICE_W, { 0, 240 / 512 })
+    slice("roll_frame", "TOPLEFT", SLICE_W, "BOTTOMRIGHT", -SLICE_W, nil, { 497 / 512, 511 / 512 })
+    slice("roll_frame", "TOPRIGHT", 0, "BOTTOMRIGHT", 0, SLICE_W, { 256 / 512, 496 / 512 })
     local col0 = UI.COLORS.accentHi
     if col0 then for _, t in ipairs({ frameTex[#frameTex - 2], frameTex[#frameTex - 1], frameTex[#frameTex] }) do t:SetVertexColor(col0[1] * 0.9 + 0.1, col0[2] * 0.9 + 0.1, col0[3] * 0.9 + 0.1, 1) end end
     local ringF = UI.create("Button", nil, p); ringF:SetSize(46, 46); ringF:SetPoint("TOPLEFT", p, "TOPLEFT", 38, -50); bl.btn = ringF
@@ -402,10 +403,19 @@ local function feed()
         if type(tip) == "table" then pcall(function() tip:Hide() end) end
       end)
     end
-    -- X: diese Karte wegklicken (zuletzt erzeugt = liegt ueber dem Klickfeld der Karte)
-    bl.close = UI.Button(p, "×", 22, 22, false, function() if bl.it then Hud.Dismiss(bl.it) end end)
-    bl.close:SetPoint("TOPRIGHT", p, "TOPRIGHT", -26, -12)
-    pcall(function() bl.close:SetFrameLevel(p:GetFrameLevel() + 10) end)
+    -- X: diese Karte wegklicken (28 px, wird beim Darueberfahren hervorgehoben)
+    local x = UI.create("Button", nil, p); x:SetSize(28, 28); x:SetPoint("TOPRIGHT", p, "TOPRIGHT", -22, -10)
+    local xs = UI.surface(x, "panel2", 9, "line")
+    local xl = UI.text(x, 20, "text", "CENTER", "game"); xl:SetPoint("CENTER", x, "CENTER", 0, 1); xl:SetText("×")
+    x:RegisterForClicks("LeftButtonUp")
+    x:RegisterForDrag("LeftButton")
+    x:SetScript("OnDragStart", function() if dragFns.feed then dragFns.feed.start() end end)
+    x:SetScript("OnDragStop", function() if dragFns.feed then dragFns.feed.stop() end end)
+    x:SetScript("OnEnter", function() xs:SetRole("accent") end)
+    x:SetScript("OnLeave", function() xs:SetRole("panel2") end)
+    x:SetScript("OnClick", function() if bl.it then Hud.Dismiss(bl.it) end end)
+    pcall(function() x:SetFrameLevel(p:GetFrameLevel() + 10) end)
+    bl.close = x
     c:Hide()
     f.blocks[i] = bl
   end
@@ -502,7 +512,10 @@ end
 function Hud.Dismiss(it)
   if type(it) ~= "table" then return end
   it.dismissed = true
-  if Hud.sim and Hud.sim.it == it then Hud.sim = nil end
+  if Hud.sim then
+    for k = #Hud.sim, 1, -1 do if Hud.sim[k].it == it then table.remove(Hud.sim, k) end end
+    if #Hud.sim == 0 then Hud.sim = nil end
+  end
   Hud.RenderFeed()
 end
 
@@ -619,7 +632,7 @@ function Hud.RenderFeed(list)
           pill.icon:SetVertexColor(g, g, g)
           local col = (n > 0 and not dim) and { 1, 1, 1 } or ns.UI.COLORS.muted
           pill.count:SetTextColor(col[1], col[2], col[3])
-          pill.surf:SetEdge((it.myChoice == rollKind or (kind == "greed" and it.myChoice == "greed")) and "accentHi" or "line")
+          pill.surf:SetRole((it.myChoice == rollKind) and "accentDim" or "panel2")   -- gewaehlt: Flaeche im Schematon (Kanten sind bei krummer Skalierung unsauber)
         else
           pill.btn:Hide()
         end
@@ -664,79 +677,115 @@ function Hud.RollUpdate(it)
 end
 
 -- ---------------------------------------------------------------- Test-Wuerfel (Simulation, ohne Verlauf/Chat)
--- Spielt einen kleinen Wurf fuer einen Gegenstand durch (Standard 2291): Wahlen, Wuerfe, Gewinner nacheinander.
-Hud.TEST_ITEM = 2291
-function Hud.TestFeed(itemID)
-  itemID = tonumber(itemID) or Hud.TEST_ITEM
+-- Spielt Wuerfe mit 5 Spielern durch (du, zuerst "offen", + Arthas, Jaina, Thrall, Sylvanas). Ohne Nummer laufen DREI Gegenstaende gleichzeitig
+-- (2291, 19019, 21839); mit Nummer(n) genau diese. Bedarf/Gier/Passen kannst du selbst klicken; nach 12 s endet jeder Wurf.
+Hud.TEST_ITEMS = { 2291, 19019, 21839 }
+Hud.TEST_ITEM = Hud.TEST_ITEMS[1]
+local TEST_PLAYERS = { { "Arthas", "WARRIOR" }, { "Jaina", "MAGE" }, { "Thrall", "SHAMAN" }, { "Sylvanas", "HUNTER" } }
+-- je Gegenstand: Wahl und Wurf der vier Mitspieler (Wuerfe werden erst am Ende sichtbar)
+local TEST_SCRIPTS = {
+  { choices = { "need", "greed", "pass", "greed" }, rolls = { 87, 64, nil, 72 } },
+  { choices = { "greed", "need", "need", "pass" }, rolls = { 55, 91, 48, nil } },
+  { choices = { "pass", "pass", "greed", "need" }, rolls = { nil, nil, 66, 83 } },
+}
+
+local function purgeTests()
+  for i = #feedItems, 1, -1 do if feedItems[i].test then table.remove(feedItems, i) end end
+end
+
+local function newTestRoll(itemID, idx, me, myClass)
   local info = ns.Rolls.ItemInfo(itemID)
   local name = info and info.name
-  local link = info and info.link
-  local q = info and info.quality
-  local tex = info and info.icon
   if not name then   -- unbekannt: Client zum Laden anstossen (Tooltip-Abfrage), Symbol/Name folgen per ResolveItems
     local tip = ns.api("GameTooltip")
     if type(tip) == "table" then pcall(function() tip:SetOwner(ns.api("UIParent"), "ANCHOR_NONE"); tip:SetHyperlink("item:" .. itemID); tip:Hide() end) end
   end
-  name = name or ("Gegenstand " .. itemID)
-  local okn, me = ns.call("UnitName", "player")
-  me = (okn and type(me) == "string") and me or "Du"
-  local it = { key = name, link = link, id = itemID, icon = tex, players = {}, order = {}, test = true, at = ns.now(), quality = q }
-  local okc, _, myClass = ns.call("UnitClass", "player")
-  local CLASSES = { Arthas = "WARRIOR", Jaina = "MAGE", Thrall = "SHAMAN" }
-  local function pick(n2, choice, roll)
+  local it = { key = name or ("Gegenstand " .. itemID), link = info and info.link, id = itemID, icon = info and info.icon, players = {}, order = {},
+               test = true, at = ns.now(), quality = info and info.quality, duration = 12000,
+               rollItem = { canNeed = true, canGreed = true, canDisenchant = false, canTransmog = false } }
+  local function pick(n2, choice, class)
     if not it.players[n2] then it.order[#it.order + 1] = n2 end
-    it.players[n2] = { choice = choice, roll = roll, class = CLASSES[n2] or (n2 == me and okc and myClass) or nil }
+    local old = it.players[n2]
+    it.players[n2] = { choice = choice, roll = old and old.roll or nil, class = class }
   end
-  -- Du kannst im Test selbst Bedarf/Gier/Passen klicken; die anderen Spieler antworten nacheinander, nach 12 s ist der Wurf vorbei
-  it.duration = 12000
-  it.rollItem = { canNeed = true, canGreed = true, canDisenchant = false, canTransmog = false }
   it.onRoll = function(kind)
-    pick(me, (kind == "transmog") and "greed" or kind)
+    pick(me, (kind == "transmog") and "greed" or kind, myClass)
     Hud.RollUpdate(it)
   end
-  local steps = {
-    { 0.0, function() pick("Arthas", "need") end },
-    { 1.5, function() pick("Jaina", "greed") end },
-    { 3.0, function() pick("Thrall", "pass") end },
-    { 10.0, function() it.players.Arthas.roll = 87; local m = it.players[me]; if m and m.choice == "need" then m.roll = 94 end end },
-    { 12.0, function()
-        local m = it.players[me]
-        it.winner = (m and m.choice == "need") and me or "Arthas"
-        it.done = true
-      end },
-  }
-  Hud.sim = { it = it, steps = steps, t = 0, i = 1 }
-  feedItems[#feedItems + 1] = it
+  local sc = TEST_SCRIPTS[(idx - 1) % #TEST_SCRIPTS + 1]
+  local o = (idx - 1) * 0.7
+  local steps = { { 0.0, function() pick(me, "open", myClass) end } }   -- du stehst zuerst als "offen" in der Liste
+  for k, pl in ipairs(TEST_PLAYERS) do
+    steps[#steps + 1] = { o + (k - 1) * 1.4, function() pick(pl[1], sc.choices[k], pl[2]) end }
+  end
+  steps[#steps + 1] = { 9.5, function() local m = it.players[me]; if m and m.choice == "open" then m.choice = "pass" end end }
+  steps[#steps + 1] = { 10.0, function()
+    for k, pl in ipairs(TEST_PLAYERS) do
+      local p = it.players[pl[1]]
+      if p and sc.rolls[k] and p.choice ~= "pass" then p.roll = sc.rolls[k] end
+    end
+    local m = it.players[me]
+    if m and m.choice ~= "pass" then m.roll = (m.choice == "need") and 77 or 52 end
+  end }
+  steps[#steps + 1] = { 12.0, function()
+    local best, bestRoll, tier
+    for _, kind in ipairs({ "need", "greed" }) do
+      for _, n2 in ipairs(it.order) do
+        local p = it.players[n2]
+        if p.choice == kind and p.roll and (not bestRoll or p.roll > bestRoll) then best, bestRoll = n2, p.roll end
+      end
+      if best then break end
+    end
+    it.winner, it.allpassed = best, (best == nil) or nil
+    it.done = true
+  end }
+  return it, steps
+end
+
+function Hud.TestFeed(...)
+  local ids = {}
+  for _, v in ipairs({ ... }) do local n = tonumber(v); if n then ids[#ids + 1] = n end end
+  if #ids == 0 then ids = Hud.TEST_ITEMS end
+  local okn, me = ns.call("UnitName", "player")
+  me = (okn and type(me) == "string") and me or "Du"
+  local okc, _, myClass = ns.call("UnitClass", "player")
+  purgeTests()
+  Hud.sim = {}
+  local first
+  for idx, id in ipairs(ids) do
+    local it, steps = newTestRoll(id, idx, me, okc and myClass or nil)
+    Hud.sim[#Hud.sim + 1] = { it = it, steps = steps, t = 0, i = 1 }
+    feedItems[#feedItems + 1] = it
+    first = first or it
+  end
   Hud.StepSim(0)
-  return it
+  return first
 end
 
 function Hud.StepSim(dt)
-  local sim = Hud.sim
-  if not sim then return end
-  sim.t = sim.t + dt
-  local changed = false
-  while sim.steps[sim.i] and sim.t >= sim.steps[sim.i][1] do
-    sim.steps[sim.i][2](); sim.i = sim.i + 1; changed = true
+  local list = Hud.sim
+  if not list then return end
+  local changed
+  for k = #list, 1, -1 do
+    local sim = list[k]
+    sim.t = sim.t + dt
+    while sim.steps[sim.i] and sim.t >= sim.steps[sim.i][1] do
+      sim.steps[sim.i][2](); sim.i = sim.i + 1; changed = true
+    end
+    if not sim.steps[sim.i] then table.remove(list, k) end   -- fertig; die Karte bleibt stehen
   end
   if changed then
     local was = Hud.unlocked
     Hud.unlocked = false
-    Hud.RollUpdate(sim.it)
+    for _, it in ipairs(feedItems) do if it.test then Hud.RollUpdate(it) end end
     Hud.unlocked = was
   end
-  if not sim.steps[sim.i] then
-    for i, x in ipairs(feedItems) do if x == sim.it then table.remove(feedItems, i); break end end
-    Hud.sim = nil
-  end
+  if #list == 0 then Hud.sim = nil end
 end
 
 function Hud.HideFeed()
-  local sim = Hud.sim
-  if sim then   -- Test abbrechen
-    for i, x in ipairs(feedItems) do if x == sim.it then table.remove(feedItems, i); break end end
-    Hud.sim = nil
-  end
+  Hud.sim = nil
+  purgeTests()
   if frames.feed then frames.feed:Hide() end
 end
 

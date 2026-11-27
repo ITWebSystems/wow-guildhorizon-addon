@@ -1317,7 +1317,7 @@ local function buildSettings(p, w)
   w.feedPlus = UI.Button(c4, "+", 32, 30, false, function() ns.Hud.SetFeedScale(ns.Hud.FeedScale() + ns.Hud.FEED_SCALE_STEP) end)
   w.feedPlus:SetPoint("LEFT", w.feedMinus, "RIGHT", 6, 0)
   local n4 = wrap(text(c4, 12, "muted", "LEFT"), colW - 36, 54); n4:SetPoint("TOPLEFT", c4, "TOPLEFT", 18, -456)
-  n4:SetText("Spielt einen Beispielwurf für den Gegenstand " .. ns.Hud.TEST_ITEM .. " durch – Bedarf, Gier und Passen kannst du selbst klicken. Anderer Gegenstand: /gh wurftest <Nummer>. Nichts wird gespeichert.")
+  n4:SetText("Spielt drei Würfe gleichzeitig mit 5 Spielern durch (2291, 19019, 21839) – Bedarf, Gier und Passen kannst du selbst klicken. Eigene Gegenstände: /gh wurftest <Nr.> <Nr.>. Nichts wird gespeichert.")
   B:Hide()
   UI.SetSettingsSub(UI.setSub)
 end
