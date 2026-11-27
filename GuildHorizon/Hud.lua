@@ -439,6 +439,7 @@ local function feed()
       if it and Hud.IsActive(it) and (it.rollID or frac(it) > 0) then self.timer = math.max(self.timer, 3) end
     end
     Hud.UpdateBars()
+    Hud.FadeCards()
     self.retry = (self.retry or 0) - (elapsed or 0)
     if self.retry <= 0 then
       self.retry = 1
@@ -545,6 +546,25 @@ function Hud.ResolveItems()
   if changed then Hud.RenderFeed() end
 end
 
+-- Weiches Ein-/Ausblenden: kurz einblenden, in den letzten FADE_SECONDS vor Ablauf der Anzeigedauer ausblenden
+function Hud.FadeCards()
+  local f = frames.feed
+  if not f then return end
+  local now = Hud.clock()
+  for _, bl in ipairs(f.blocks) do
+    local it = bl.it
+    if it and bl.frame:IsShown() then
+      local a = 1
+      if it.shownAt then a = math.min(a, math.max(0.15, (now - it.shownAt) / 0.25)) end
+      if it.done and it.doneAt then
+        local remain = Hud.DoneSeconds() - (now - it.doneAt)
+        a = math.min(a, math.max(0, remain / Hud.FADE_SECONDS))
+      end
+      bl.frame:SetAlpha(a)
+    end
+  end
+end
+
 -- Balken: laufender Wurf = abnehmend (Zeit), abgeschlossen = voll (gruen bzw. grau bei "alle gepasst"); Restzeit daneben
 function Hud.UpdateBars()
   local f = frames.feed
@@ -581,11 +601,33 @@ local function visualLines(text)
   return n
 end
 
--- Veraltete Drops nicht mehr zeigen: abgeschlossene nach DONE_SECONDS, nicht mehr laufende, nie abgeschlossene nach STALE_SECONDS
-Hud.DONE_SECONDS, Hud.STALE_SECONDS = 20, 120
+-- Veraltete Drops nicht mehr zeigen: abgeschlossene (= alle haben gewaehlt, Ergebnis steht) nach der Anzeigedauer, nicht mehr
+-- laufende, aber nie abgeschlossene nach STALE_SECONDS. Das Ausblenden ist weich (Ueberblenden in den letzten FADE_SECONDS).
+Hud.DONE_MIN, Hud.DONE_MAX, Hud.DONE_DEFAULT = 3, 30, 10
+Hud.STALE_SECONDS, Hud.FADE_SECONDS = 120, 0.8
+function Hud.DoneSeconds()
+  local v = tonumber(set().roll_show_secs)
+  if not v then return Hud.DONE_DEFAULT end
+  return math.max(Hud.DONE_MIN, math.min(Hud.DONE_MAX, v))
+end
+function Hud.SetDoneSeconds(v)
+  v = math.floor(math.max(Hud.DONE_MIN, math.min(Hud.DONE_MAX, v)) + 0.5)
+  if GuildHorizonDB and GuildHorizonDB.settings then GuildHorizonDB.settings.roll_show_secs = v end
+  if ns.UI and ns.UI.w and ns.UI.w.doneText then ns.UI.w.doneText:SetText(v .. " s") end
+  return v
+end
+-- feine Uhr (GetTime), sonst Sekunden
+function Hud.clock()
+  local f = ns.api("GetTime")
+  if type(f) == "function" then
+    local ok, t = pcall(f)
+    if ok and tonumber(t) then return t end
+  end
+  return ns.now() or 0
+end
 local function expired(it)
+  if it.done then return it.doneAt ~= nil and Hud.clock() - it.doneAt > Hud.DoneSeconds() end
   local now = ns.now() or 0
-  if it.done then return it.doneAt ~= nil and now - it.doneAt > Hud.DONE_SECONDS end
   if Hud.IsActive(it) then return false end
   return now - (it.at or now) > Hud.STALE_SECONDS
 end
@@ -621,6 +663,7 @@ function Hud.RenderFeed(list)
     local bl = f.blocks[i]
     bl.it = it
     if it then
+      it.shownAt = it.shownAt or Hud.clock()
       local txt = Hud.RosterText(it)
       local lines = math.min(7, visualLines(txt))
       local h = math.max(CARD_H, 76 + 15 * lines + 22)
@@ -682,7 +725,7 @@ end
 function Hud.RollUpdate(it)
   if type(it) ~= "table" then return end
   if not it.test then Hud.PurgeTests() end   -- ein echter Wurf verdraengt alle Test-Karten
-  if it.done and not it.doneAt then it.doneAt = ns.now() end
+  if it.done and not it.doneAt then it.doneAt = Hud.clock() end
   if expired(it) then return end   -- veralteter Drop (z. B. spaetes Update aus dem Beuteverlauf): nicht wieder zeigen
   Hud.Prune()
   if not (it.test or it.rollID or ns.Rolls.Tracked(it)) then return end
@@ -696,7 +739,7 @@ function Hud.RollUpdate(it)
   local f = feed()
   if not f then return end
   if Hud.RenderFeed() == 0 then return end
-  f.timer = Hud.FEED_SECONDS
+  f.timer = math.max(Hud.FEED_SECONDS, Hud.DoneSeconds() + 5)
   f:Show()
 end
 

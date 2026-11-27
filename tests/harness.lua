@@ -57,6 +57,7 @@ function H.new_env(opts)
   function Methods.SetColorTexture(self, r, g, b, a) self.color = { r, g, b, a } end
   function Methods.SetFont(self, font, size) self.fontsize = size; self.font = font; return true end
   function Methods.SetVertexColor(self, r, g, b, a) self.vertex = { r, g, b, a } end
+  function Methods.SetAlpha(self, a) self.alpha = a end
   function Methods.SetTextColor(self, r, g, b) self.textcolor = { r, g, b } end
   function Methods.SetSize(self, w, h) self.w, self.h = w, h end
   function Methods.SetWidth(self, w) self.w = w end

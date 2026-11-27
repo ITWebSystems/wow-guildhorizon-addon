@@ -1149,6 +1149,8 @@ do
   -- Einstellungen: Seite B
   UI.SelectTab(4); UI.SetSettingsSub("B")
   check(w.setB:IsShown() and not w.setA:IsShown(), "Einstellungen Seite B")
+  local d0 = Hud.DoneSeconds(); w.donePlus:Click(); eq(Hud.DoneSeconds(), d0 + 1, "Anzeigedauer + 1 s"); w.doneMinus:Click(); w.doneMinus:Click(); eq(Hud.DoneSeconds(), d0 - 1, "Anzeigedauer - 2 s")
+  eq(w.doneText:GetText(), (d0 - 1) .. " s", "Anzeigedauer im Text"); Hud.SetDoneSeconds(d0)
   w.btnMove:Click(); check(Hud.unlocked, "Button entsperrt"); w.btnMove:Click(); check(not Hud.unlocked, "Button sperrt wieder")
   UI.SetSettingsSub("A")
   -- Fast geschafft
@@ -1254,9 +1256,12 @@ do
   H.fire(env, "LOOT_HISTORY_UPDATE_DROP", 7, 1)
   local f = Hud.Frames().feed
   check(f and f:IsShown() and f.blocks[1].frame:IsShown(), "frisch abgeschlossener Drop ist sichtbar")
-  H.advance(env, 10); check(f.blocks[1].frame:IsShown(), "nach 10 s noch sichtbar")
-  H.advance(env, 15)
-  check(not f.blocks[1].frame:IsShown() and not f:IsShown(), "veralteter Drop wird nach 20 s ausgeblendet")
+  eq(Hud.DoneSeconds(), 10, "Anzeigedauer Standard 10 s"); eq(Hud.SetDoneSeconds(100), 30, "Anzeigedauer max. 30 s"); eq(Hud.SetDoneSeconds(1), 3, "Anzeigedauer min. 3 s"); Hud.SetDoneSeconds(10)
+  H.advance(env, 5); check(f.blocks[1].frame:IsShown(), "nach 5 s noch sichtbar"); eq(rawget(f.blocks[1].frame, "alpha") or 1, 1, "voll sichtbar mitten in der Anzeigedauer")
+  H.advance(env, 5); check(f.blocks[1].frame:IsShown(), "nach 10 s noch sichtbar (Ueberblenden)")
+  check((rawget(f.blocks[1].frame, "alpha") or 1) < 0.2, "kurz vor Ablauf fast ausgeblendet (weiches Ausblenden)")
+  H.advance(env, 5)
+  check(not f.blocks[1].frame:IsShown() and not f:IsShown(), "veralteter Drop wird nach der Anzeigedauer ausgeblendet")
   H.fire(env, "LOOT_HISTORY_UPDATE_ENCOUNTER", 7)
   check(not f:IsShown(), "abgeschlossener alter Drop erscheint nicht erneut")
   H.fire(env, "LOOT_HISTORY_UPDATE_DROP", 7, 1)

@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.6.9] – 2026-11-27 (Würfelfenster blendet weich aus, Anzeigedauer einstellbar)
+
+### Geändert
+- **Weiches Ein- und Ausblenden:** Karten blenden kurz ein und in den letzten 0,8 s der Anzeigedauer aus (statt zu verschwinden).
+- **Anzeigedauer des Ergebnisses einstellbar** (Einstellungen › Banner & Würfel, − / +, 3–30 s, Standard **10 s** statt fest 20 s; `roll_show_secs`). Sie beginnt, sobald der Wurf abgeschlossen ist, also **wenn alle Gruppenmitglieder gewählt haben** und das Ergebnis feststeht; danach blendet die Karte aus. Laufende Würfe bleiben sichtbar. Feine Uhr über `GetTime`.
+- Einstellungsseite enger gesetzt (Größe und Anzeigedauer als Regler-Zeilen).
+
 ## [0.6.8] – 2026-11-27 (Veraltete Drops verschwinden aus dem Feed)
 
 ### Behoben
