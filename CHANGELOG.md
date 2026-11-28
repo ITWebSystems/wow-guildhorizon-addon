@@ -2,6 +2,15 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.9.0] – 2026-11-28 (Makroviewer)
+
+### Hinzugefügt
+- **Neuer Reiter „Makros“** (vor „Info“, `/gh makros`), für alle sichtbar – auch ohne Gilde. Oben Wahl **Klassenspezifisch / Allgemein**, darunter die Klassenwahl mit allen neun Classic-Klassen; bis auf den **Jäger** sind alle „deaktiviert (bald)“. Makros stehen als markierbare Textfelder (Klick, Strg+A, Strg+C, dann unter /macro einfügen) mit kurzer Info und Zeichenzähler (Limit 255). Die Felder sind schreibgeschützt.
+- Erstes Makro (Jäger): „Mal des Jägers“ mit `[known:Hunter's Mark]`, deutsch und englisch, mit `/petattack`. Die Sammlung steht in der neuen Datei `GuildHorizon/Macros.lua` und lässt sich dort erweitern (Makro anhängen, Klasse mit `ready = true` freischalten). Das Addon führt keine Makros aus. Die Makro-Syntax `known:` im Forever-Client ist UNVERIFIED.
+
+### Geändert
+- Info ist jetzt Reiter 7, Makros Reiter 6.
+
 ## [0.8.3] – 2026-11-28 (Ohne Gilde ruht alles, Credits)
 
 ### Geändert

@@ -5,9 +5,10 @@
 local _, ns = ...
 
 ns.CREDITS = {
-  { title = "Entwicklung", names = { "ITWebSystems" } },
+  { title = "Entwicklung", names = { "dougles1112" } },
   { title = "Tests & Ideen", names = {
-    -- hier die Namen der Mitwirkenden eintragen, z. B. "Spielername",
+    "Glorius Gotteskeule aka dougles1112",
+    "Sogo Zukzuk aka Noisy02"
   } },
   { title = "Gildenmitglieder & Tester", names = {
     -- hier weitere Namen eintragen

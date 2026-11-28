@@ -75,6 +75,7 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 54 | Reiter „Würfel“: Zeile anklicken, Mouseover am Symbol, Shift+Klick | Zeile wird markiert, rechts Detailkarte mit Wahlen; Mouseover am Symbol zeigt den Gegenstand; Shift+Klick fügt den Link in den Chat ein; Symbole auch bei alten Einträgen sichtbar | |
 | 55 | Charakter ohne Gilde: Fenster öffnen, alle Reiter durchklicken | Übersicht, Gildenruhm, Würfel, Spiele verdeckt mit „Keine Gilde“; keine Mitgliederzahl; Einstellungen/Info nutzbar; Blizzard-Würfelfenster bleibt aktiv | |
 | 56 | Info › Credits | Gruppen aus `Credits.lua`; neuer Name in der Datei erscheint nach /reload | |
+| 57 | Reiter „Makros“ (auch ohne Gilde): Jäger-Makro anklicken, Strg+A, Strg+C, unter /macro einfügen und auf die Leiste ziehen | Text komplett kopierbar, Eingabe im Feld ändert nichts; Makro zeigt/wirkt Mal des Jägers im deutschen und englischen Client (`known:` UNVERIFIED); andere Klassen „bald“ | |
 
 ## Rückmeldung
 Bitte die Ausgabe von `/gh probe`, die Ergebnisse von 4/5 und die Datei (Namen/Notizen gerne anonymisiert) als `tests/fixtures/real-*.lua` (wird nicht committet, `.gitignore`) bereitstellen – damit werden Parser, Vertrag und die Tabelle „geprüft“ abgeglichen.

@@ -1,0 +1,165 @@
+-- Reiter "Makros" (Makroviewer): fuer alle sichtbar, auch ohne Gilde. Klassenspezifische und allgemeine Makros als
+-- markierbare Textfelder zum Kopieren (Strg+A, Strg+C) und Einfuegen unter /macro. Daten: Macros.lua.
+local _, ns = ...
+local UI = ns.UI
+if not UI then return end
+
+local SLOTS = 2
+local CARD_H = 214
+local ms = { mode = "class", class = nil, page = 1 }
+UI.macro = ms
+
+local function classList() return (ns.MACROS and ns.MACROS.classes) or {} end
+
+local function currentClass()
+  for _, c in ipairs(classList()) do if c.id == ms.class then return c end end
+end
+
+local function defaultClass()
+  local mine
+  local f = ns.api("UnitClass")
+  if type(f) == "function" then local ok, _, tok = pcall(f, "player"); if ok then mine = tok end end
+  for _, c in ipairs(classList()) do if c.ready and c.id == mine then return c.id end end
+  for _, c in ipairs(classList()) do if c.ready then return c.id end end
+  return nil
+end
+
+function UI.MacroList()
+  if ms.mode == "general" then return (ns.MACROS and ns.MACROS.general) or {} end
+  local c = currentClass()
+  return (c and c.ready and c.macros) or {}
+end
+
+function UI.MacrosSub()
+  if ms.mode == "general" then return "Allgemein" end
+  local c = currentClass()
+  return c and c.name or "Makroviewer"
+end
+
+function UI.BuildMacros(p, w)
+  local text, card, wrap = UI.text, UI.card, UI.wrap
+  local M = { cards = {}, cls = {} }
+  w.macros = M
+  ms.class = ms.class or defaultClass()
+
+  M.modeBtns = {}
+  for i, e in ipairs({ { "class", "Klassenspezifisch" }, { "general", "Allgemein" } }) do
+    local b = UI.Button(p, e[2], 170, 28, false, function() UI.SetMacroMode(e[1]) end)
+    b:SetPoint("TOPLEFT", p, "TOPLEFT", (i - 1) * 178, 0)
+    M.modeBtns[e[1]] = b
+  end
+  local help = text(p, 12, "muted", "RIGHT"); help:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, -8); help:SetWidth(380)
+  help:SetText("Feld anklicken, Strg+A, Strg+C – dann unter /macro einfügen")
+
+  -- Klassenwahl (alle Classic-Klassen; ohne Makros "deaktiviert (bald)")
+  local row = UI.create("Frame", nil, p); row:SetSize(UI.BODY_W, 46); row:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -36)
+  M.row = row
+  local n = #classList()
+  local bw, gap = 80, 5
+  for i, c in ipairs(classList()) do
+    local b = UI.Button(row, c.name, bw, 28, false, function()
+      if not c.ready then return end
+      ms.class, ms.page = c.id, 1
+      UI.RefreshMacros(); if UI.RefreshNav then UI.RefreshNav() end
+    end)
+    b:SetPoint("TOPLEFT", row, "TOPLEFT", (i - 1) * (bw + gap), 0)
+    local cap
+    if not c.ready then
+      b.label:SetTextColor(0.45, 0.45, 0.48)
+      cap = text(row, 10, "muted", "CENTER"); cap:SetPoint("TOP", b, "BOTTOM", 0, -3); cap:SetWidth(bw)
+      cap:SetText("bald")
+    end
+    M.cls[c.id] = { btn = b, cls = c }
+  end
+
+  -- Karten mit Titel, Info, Textfeld und Zeichenzaehler
+  for s = 1, SLOTS do
+    local cd = card(p, 0, -(86 + (s - 1) * (CARD_H + 8)), UI.BODY_W, CARD_H)
+    local k = {}
+    k.card = cd
+    k.title = text(cd, 15, "accentHi", "LEFT", "display"); k.title:SetPoint("TOPLEFT", cd, "TOPLEFT", 18, -14); k.title:SetWidth(UI.BODY_W - 200)
+    k.count = text(cd, 12, "muted", "RIGHT"); k.count:SetPoint("TOPRIGHT", cd, "TOPRIGHT", -18, -16); k.count:SetWidth(160)
+    k.info = wrap(text(cd, 12, "muted", "LEFT"), UI.BODY_W - 36, 34); k.info:SetPoint("TOPLEFT", cd, "TOPLEFT", 18, -40)
+    local bgc = card(cd, 18, -78, UI.BODY_W - 36, CARD_H - 96, "bg", 6)
+    local eb = UI.create("EditBox", nil, bgc)
+    eb:SetSize(UI.BODY_W - 36 - 20, CARD_H - 96 - 16)
+    eb:SetPoint("TOPLEFT", bgc, "TOPLEFT", 10, -8)
+    pcall(eb.SetMultiLine, eb, true)
+    pcall(eb.SetAutoFocus, eb, false)
+    local okf = pcall(function() return eb:SetFont("Fonts\\ARIALN.TTF", 14, "") end)
+    if not okf then pcall(eb.SetFontObject, eb, "ChatFontNormal") end
+    pcall(eb.SetTextColor, eb, 0.92, 0.92, 0.92)
+    k.edit = eb
+    k.orig = ""
+    -- schreibgeschuetzt: Eingaben werden sofort zurueckgesetzt, markieren/kopieren bleibt moeglich
+    eb:SetScript("OnTextChanged", function(self, user)
+      if user and k.orig and self:GetText() ~= k.orig then self:SetText(k.orig) end
+    end)
+    eb:SetScript("OnEditFocusGained", function(self) pcall(self.HighlightText, self) end)
+    eb:SetScript("OnEscapePressed", function(self) pcall(self.ClearFocus, self) end)
+    M.cards[s] = k
+  end
+  M.emptyTxt = wrap(text(p, 14, "muted", "CENTER"), UI.BODY_W - 120, 80)
+  M.emptyTxt:SetPoint("TOP", p, "TOP", 0, -150)
+
+  -- Blaettern, falls mehr als zwei Makros
+  M.prev = UI.Button(p, "‹ Zurück", 100, 26, false, function() ms.page = math.max(1, ms.page - 1); UI.RefreshMacros() end)
+  M.prev:SetPoint("BOTTOMLEFT", p, "BOTTOMLEFT", 0, 0)
+  M.next = UI.Button(p, "Weiter ›", 100, 26, false, function() ms.page = ms.page + 1; UI.RefreshMacros() end)
+  M.next:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 0, 0)
+  M.pageTxt = text(p, 12, "muted", "CENTER"); M.pageTxt:SetPoint("BOTTOM", p, "BOTTOM", 0, 6); M.pageTxt:SetWidth(200)
+  UI.SetMacroMode(ms.mode)
+end
+
+function UI.SetMacroMode(mode)
+  ms.mode, ms.page = mode, 1
+  UI.RefreshMacros()
+  if UI.RefreshNav and UI.w then UI.RefreshNav() end
+end
+
+function UI.RefreshMacros()
+  local w = UI.w
+  local M = w and w.macros
+  if not M then return end
+  for k, b in pairs(M.modeBtns) do b:SetActive(k == ms.mode) end
+  local isClass = ms.mode == "class"
+  if isClass then M.row:Show() else M.row:Hide() end
+  for id, e in pairs(M.cls) do e.btn:SetActive(isClass and id == ms.class and e.cls.ready) end
+  local list = UI.MacroList()
+  local pages = math.max(1, math.ceil(#list / SLOTS))
+  ms.page = math.max(1, math.min(ms.page, pages))
+  local top = isClass and 0 or -46   -- ohne Klassenwahl rutschen die Karten nach oben
+  for s, k in ipairs(M.cards) do
+    k.card:ClearAllPoints()
+    k.card:SetPoint("TOPLEFT", k.card:GetParent(), "TOPLEFT", 0, -(86 + top + (s - 1) * (CARD_H + 8)))
+    local m = list[(ms.page - 1) * SLOTS + s]
+    if m then
+      k.card:Show()
+      k.title:SetText(m.title or "")
+      k.info:SetText(m.info or "")
+      k.orig = m.text or ""
+      k.edit:SetText(k.orig)
+      local len = string.len(k.orig)
+      k.count:SetText(len .. " / " .. ns.MACRO_MAX .. " Zeichen")
+      local over = len > ns.MACRO_MAX
+      k.count:SetTextColor(over and 0.95 or 0.65, over and 0.3 or 0.68, over and 0.3 or 0.7)
+    else
+      k.card:Hide()
+    end
+  end
+  if #list == 0 then
+    local c = currentClass()
+    M.emptyTxt:SetText(isClass
+      and ((c and not c.ready) and (c.name .. ": deaktiviert (bald). Für diese Klasse gibt es noch keine Makros.") or "Keine Klasse gewählt.")
+      or "Noch keine allgemeinen Makros. Sie erscheinen hier, sobald welche hinzukommen.")
+    M.emptyTxt:ClearAllPoints(); M.emptyTxt:SetPoint("TOP", M.emptyTxt:GetParent(), "TOP", 0, -150)
+    M.emptyTxt:Show()
+  else
+    M.emptyTxt:Hide()
+  end
+  if pages > 1 then
+    M.prev:Show(); M.next:Show(); M.pageTxt:Show(); M.pageTxt:SetText("Seite " .. ms.page .. " / " .. pages)
+  else
+    M.prev:Hide(); M.next:Hide(); M.pageTxt:Hide()
+  end
+end

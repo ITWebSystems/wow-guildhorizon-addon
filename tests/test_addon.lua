@@ -757,7 +757,7 @@ do
   eq(env.GuildHorizonDB.settings.kills_need_reward, nil, "Schalter 'nur mit Belohnung' gibt es nicht mehr"); eq(w.byKey.kills_need_reward, nil, "kein Schalter in den Einstellungen")
   w.btnReset:Click(); eq(env.GuildHorizonDB.ui, nil, "Fensterposition zurueckgesetzt")
   -- Info
-  UI.SelectTab(6)
+  UI.SelectTab(7)
   eq(w.apiRows[1].label:GetText(), "Kill-Meldungen im Chat", "Info: Kill-Zeile")
   eq(w.apiRows[1].value:GetText(), "noch keine gesehen", "Info: noch keine Kill-Zeile gesehen")
   eq(w.apiRows[3].value:GetText(), "keine (normal im Forever-Client)", "Info: Kampflog liefert nichts")
@@ -870,7 +870,7 @@ do
   eq(UI.themeId, "horde", "Standardschema: Horde (Rot)")
   local c = UI.COLORS
   check(c.accent[1] > 0.8 and c.accent[2] < 0.2, "Akzent ist Rot")
-  eq(#w.nav, 6, "Seitenleiste mit 6 Eintraegen")
+  eq(#w.nav, 7, "Seitenleiste mit 7 Eintraegen")
   eq(w.nav[2].title:GetText(), "GILDENRUHM", "Eintrag in Grossbuchstaben")
   check(w.nav[2].sub:GetText():find("Punkte"), "Untertitel zeigt Punkte")
   check(w.nav[1].sub:GetText():find("Bereit") or w.nav[1].sub:GetText():find("Snapshot"), "Untertitel zeigt Status")
@@ -1437,7 +1437,7 @@ do
   H.login(env, ns)
   env.SlashCmdList.GUILDHORIZON("show")
   local UI, w = ns.UI, ns.UI.w
-  eq(UI.NAV[5].title, "Spiele", "Rubrik Spiele an Stelle 5"); eq(UI.NAV[6].title, "Info", "Info bleibt letzte Rubrik")
+  eq(UI.NAV[5].title, "Spiele", "Rubrik Spiele an Stelle 5"); eq(UI.NAV[6].title, "Makros", "Makros an Stelle 6"); eq(UI.NAV[7].title, "Info", "Info bleibt letzte Rubrik")
   eq(w.nav[5].title:GetText(), "SPIELE", "Seitenleiste zeigt Spiele")
   env.SlashCmdList.GUILDHORIZON("tetris")
   check(w.pages[5]:IsShown() and UI.tab == 5, "/gh tetris oeffnet den Spiele-Reiter")
@@ -1523,19 +1523,24 @@ do
   local UI, w = ns.UI, ns.UI.w
   check(not ns.Active(), "Testcharakter ohne Gilde")
   for _, i in ipairs({ 1, 2, 3, 5 }) do UI.SelectTab(i); check(w.noGuild[i]:IsShown(), "Seite " .. i .. ": Hinweiskarte 'Keine Gilde' sichtbar") end
-  for _, i in ipairs({ 4, 6 }) do check(w.noGuild[i] == nil, "Seite " .. i .. " (Einstellungen/Info) bleibt nutzbar") end
+  for _, i in ipairs({ 4, 6, 7 }) do check(w.noGuild[i] == nil, "Seite " .. i .. " (Einstellungen/Makros/Info) bleibt nutzbar") end
   UI.Refresh()
   check(not (w.guildSub:GetText() or ""):find("Mitglieder"), "keine Mitgliederzahl ohne Gilde")
   check((w.nav[5].sub:GetText() or ""):find("ruht"), "Spiele-Eintrag: ruht")
   UI.GameStart(); eq(UI.game.mode, "idle", "Tetris startet ohne Gilde nicht")
   eq(#ns.Games.Board(), 0, "Bestenliste ohne Gilde leer"); eq(ns.Games.Submit(999, 1, 1), false, "ohne Gilde wird kein Spielstand gespeichert")
   eq(env.GuildHorizonDB.games.tetris.best, 100, "Bestwert unveraendert")
-  -- Credits
+  -- Makroviewer ohne Gilde
   UI.SelectTab(6)
+  local M = w.macros
+  check(w.pages[6]:IsShown() and not w.noGuild[6], "Makros ohne Gilde nutzbar")
+  check(M.cards[1].card:IsShown() and M.cards[1].orig:find("#showtooltip", 1, true), "Jaeger-Makro sichtbar")
+  -- Credits
+  UI.SelectTab(7)
   check(w.infoView:IsShown() and not w.creditsView:IsShown(), "Info zeigt zuerst die bisherige Ansicht")
   w.infoBtns.C:Click(); check(w.creditsView:IsShown() and not w.infoView:IsShown(), "Credits-Tab")
   local ct = w.creditsText:GetText() or ""
-  check(ct:find("ITWebSystems") and ct:find("Entwicklung") and ct:find("Namen folgen"), "Credits aus Credits.lua, leere Gruppe: Namen folgen")
+  check(ct:find("dougles1112") and ct:find("Entwicklung") and ct:find("Namen folgen"), "Credits aus Credits.lua, leere Gruppe: Namen folgen")
   ns.CREDITS[#ns.CREDITS + 1] = { title = "Neu", names = { "Tester Eins", "Tester Zwei" } }
   UI.SetInfoSub("C"); check((w.creditsText:GetText() or ""):find("Tester Zwei"), "neue Gruppe erscheint ohne weitere Aenderung")
   w.infoBtns.I:Click(); check(w.infoView:IsShown(), "zurueck zur Info")
@@ -1543,6 +1548,34 @@ do
   local env2, ns2 = fresh(); H.login(env2, ns2); env2.SlashCmdList.GUILDHORIZON("show")
   for _, i in ipairs({ 1, 2, 3, 5 }) do ns2.UI.SelectTab(i); check(not ns2.UI.w.noGuild[i]:IsShown(), "in der Gilde: Seite " .. i .. " frei") end
   check(ns.state.lastError == nil and ns2.state.lastError == nil, "ohne Addon-Fehler")
+end
+
+-- Makroviewer
+do
+  local env, ns = fresh()
+  H.login(env, ns)
+  env.SlashCmdList.GUILDHORIZON("makros")
+  local UI, w = ns.UI, ns.UI.w
+  check(UI.tab == 6 and w.pages[6]:IsShown(), "/gh makros oeffnet den Reiter")
+  local M = w.macros
+  eq(UI.macro.mode, "class", "Start: klassenspezifisch"); eq(UI.macro.class, "HUNTER", "Start: einzige freigeschaltete Klasse (Jaeger)")
+  local mk = ns.MACROS.classes[2].macros[1]
+  eq(M.cards[1].orig, mk.text, "Makrotext unveraendert"); check(mk.text:find("Mal des Jägers", 1, true) and mk.text:find("Hunter's Mark", 1, true), "deutsch und englisch")
+  check(not M.cards[2].card:IsShown(), "zweite Karte leer ausgeblendet")
+  check((M.cards[1].count:GetText() or ""):find("/ 255"), "Zeichenzaehler")
+  check(string.len(mk.text) <= ns.MACRO_MAX, "Makro passt in 255 Zeichen")
+  local n = 0; for _, c in ipairs(ns.MACROS.classes) do n = n + 1; if c.id ~= "HUNTER" then check(not c.ready, c.id .. " deaktiviert (bald)") end end
+  eq(n, 9, "alle 9 Classic-Klassen")
+  M.cls.MAGE.btn:Click(); eq(UI.macro.class, "HUNTER", "deaktivierte Klasse laesst sich nicht waehlen")
+  -- schreibgeschuetzt
+  M.cards[1].edit:SetText("kaputt"); local h = M.cards[1].edit:GetScript("OnTextChanged"); h(M.cards[1].edit, true)
+  eq(M.cards[1].edit:GetText(), mk.text, "Eingabe wird zurueckgesetzt")
+  -- allgemein + Erweiterbarkeit
+  M.modeBtns.general:Click(); eq(UI.macro.mode, "general", "Allgemein"); check(not M.cards[1].card:IsShown() and M.emptyTxt:IsShown(), "allgemein leer: Hinweis")
+  ns.MACROS.general[1] = { title = "Test", info = "i", text = "/dance" }; UI.RefreshMacros()
+  check(M.cards[1].card:IsShown() and M.cards[1].orig == "/dance", "neues allgemeines Makro erscheint")
+  eq(UI.NAV[6].title, "Makros", "Nav-Titel"); check((w.nav[6].sub:GetText() or "") == "Allgemein", "Nav-Untertitel")
+  check(ns.state.lastError == nil, "ohne Addon-Fehler")
 end
 
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))

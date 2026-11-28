@@ -322,12 +322,13 @@ local NAV = {
   { title = "Würfel",        icon = "INV_Misc_Dice_02" },
   { title = "Einstellungen", icon = "INV_Misc_Gear_01" },
   { title = "Spiele",        icon = "INV_Misc_Dice_01" },
+  { title = "Makros",        icon = "INV_Scroll_06" },
   { title = "Info",          icon = "INV_Misc_Book_09" },
 }
 UI.NAV = NAV
 UI.TABS = {}
 for i, n in ipairs(NAV) do UI.TABS[i] = n.title end
-UI.TAB_GAMES, UI.TAB_INFO = 5, 6
+UI.TAB_GAMES, UI.TAB_MACROS, UI.TAB_INFO = 5, 6, 7
 UI.ROWS_PER_PAGE = 5
 UI.ROLL_ROWS, UI.ROLL_ROW_H = 6, 60
 UI.ROW_H = 74
@@ -455,7 +456,8 @@ function UI.Refresh()
   elseif tab == 3 then UI.RefreshRolls()
   elseif tab == 4 then for _, c in ipairs(w.checks) do c.Refresh() end; UI.RefreshSlider(); UI.RefreshSwatches(); UI.RefreshHudButtons()
   elseif tab == 5 then if UI.RefreshGames then UI.RefreshGames() end
-  elseif tab == 6 then
+  elseif tab == 6 then if UI.RefreshMacros then UI.RefreshMacros() end
+  elseif tab == 7 then
     UI.RefreshInfo()
     if UI.infoSub == "C" then w.creditsText:SetText(UI.CreditsText()) end
   end
@@ -469,7 +471,7 @@ function UI.RefreshNav()
   local th = ns.THEME_BY_ID[UI.themeId]
   local nr = #ns.Rolls.History()
   local idle = not ns.Active()
-  local subs = { head, pts .. " Punkte  ·  " .. got .. "/" .. total, nr == 1 and "1 Wurf gespeichert" or (nr .. " Würfe gespeichert"), th and th.name or "", UI.GamesSub and UI.GamesSub() or "", "v" .. ns.VERSION }
+  local subs = { head, pts .. " Punkte  ·  " .. got .. "/" .. total, nr == 1 and "1 Wurf gespeichert" or (nr .. " Würfe gespeichert"), th and th.name or "", UI.GamesSub and UI.GamesSub() or "", UI.MacrosSub and UI.MacrosSub() or "", "v" .. ns.VERSION }
   if idle then   -- ohne Gilde ruhen Gildenruhm, Wuerfel und Spiele
     for _, i in ipairs({ 2, 3, 5 }) do subs[i] = "ruht – keine Gilde" end
   end
@@ -1644,7 +1646,8 @@ function UI.Create()
   UI.buildPage = 3; buildRolls(w.pages[3], w)
   UI.buildPage = 4; buildSettings(w.pages[4], w)
   UI.buildPage = 5; if UI.BuildGames then UI.BuildGames(w.pages[5], w) end
-  UI.buildPage = 6; buildInfo(w.pages[6], w); UI.SetInfoSub(UI.infoSub or "I")
+  UI.buildPage = 6; if UI.BuildMacros then UI.BuildMacros(w.pages[6], w) end
+  UI.buildPage = 7; buildInfo(w.pages[7], w); UI.SetInfoSub(UI.infoSub or "I")
   w.noGuild = {}
   for _, i in ipairs(UI.GUILD_PAGES) do UI.buildPage = i; w.noGuild[i] = UI.BuildNoGuild(w.pages[i], w) end
   UI.buildPage = nil
