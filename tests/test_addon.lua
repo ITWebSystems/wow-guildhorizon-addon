@@ -1561,7 +1561,22 @@ do
   eq(UI.macro.mode, "class", "Start: klassenspezifisch"); eq(UI.macro.class, "HUNTER", "Start: einzige freigeschaltete Klasse (Jaeger)")
   local mk = ns.MACROS.classes[2].macros[1]
   eq(M.cards[1].orig, mk.text, "Makrotext unveraendert"); check(mk.text:find("Mal des Jägers", 1, true) and mk.text:find("Hunter's Mark", 1, true), "deutsch und englisch")
-  check(not M.cards[2].card:IsShown(), "zweite Karte leer ausgeblendet")
+  local hm = ns.MACROS.classes[2].macros
+  check(#hm >= 15, "Jaeger-Sammlung hat mindestens 15 Makros")
+  for i, m in ipairs(hm) do
+    check(string.len(m.text) <= ns.MACRO_MAX, "Makro " .. i .. " passt in 255 Zeichen")
+    check(m.icon or m.text:find("/focus", 1, true), "Makro " .. i .. " hat ein Symbol (oder nutzt das Ersatzsymbol)")
+    if m.spell and m.text:find("known:", 1, true) then check(m.text:find(m.spell[2], 1, true), "Makro " .. i .. " enthaelt den deutschen Namen") end
+  end
+  local pg = UI.MacroPages(hm)
+  check(#pg >= 4, "Makros verteilen sich auf mehrere Seiten"); local sum = 0; for _, p in ipairs(pg) do sum = sum + #p; check(#p <= 5, "hoechstens 5 Karten je Seite") end
+  eq(sum, #hm, "alle Makros auf Seiten verteilt")
+  M.next:Click(); eq(UI.macro.page, 2, "Weiter blaettert"); check(M.cards[1].orig == pg[2][1].text, "Seite 2 zeigt das naechste Makro"); UI.macro.page = 1; UI.RefreshMacros()
+  check(M.cards[1].icon ~= nil, "Karte mit Symbol")
+  check(UI.MacroIcon(hm[1]):find("SniperShot"), "Ersatzsymbol ohne Zauberbuch")
+  env.GetSpellTexture = function(n) if n == "Mal des Jägers" then return "Interface\\Icons\\Live_Icon" end end
+  eq(UI.MacroIcon(hm[1]), "Interface\\Icons\\Live_Icon", "Symbol live ueber den deutschen Zaubernamen")
+  env.GetSpellTexture = nil
   check((M.cards[1].count:GetText() or ""):find("/ 255"), "Zeichenzaehler")
   check(string.len(mk.text) <= ns.MACRO_MAX, "Makro passt in 255 Zeichen")
   local n = 0; for _, c in ipairs(ns.MACROS.classes) do n = n + 1; if c.id ~= "HUNTER" then check(not c.ready, c.id .. " deaktiviert (bald)") end end
@@ -1574,6 +1589,7 @@ do
   M.modeBtns.general:Click(); eq(UI.macro.mode, "general", "Allgemein"); check(not M.cards[1].card:IsShown() and M.emptyTxt:IsShown(), "allgemein leer: Hinweis")
   ns.MACROS.general[1] = { title = "Test", info = "i", text = "/dance" }; UI.RefreshMacros()
   check(M.cards[1].card:IsShown() and M.cards[1].orig == "/dance", "neues allgemeines Makro erscheint")
+  check(M.cards[1].icon ~= nil, "Makro ohne Zauber/Symbol: Ersatzsymbol")
   eq(UI.NAV[6].title, "Makros", "Nav-Titel"); check((w.nav[6].sub:GetText() or "") == "Allgemein", "Nav-Untertitel")
   check(ns.state.lastError == nil, "ohne Addon-Fehler")
 end

@@ -2,6 +2,16 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.9.1] – 2026-11-28 (Jäger-Makros mit Symbolen)
+
+### Hinzugefügt
+- **16 Jäger-Makros** nach der Sammlung von Classic WoW Forever (https://classicwowforever.com/macros/hunter/, CC BY 4.0; Quelle im Reiter, in den Credits und in `Macros.lua`). Alle Zaubernamen sind **zusätzlich auf Deutsch** mit `[known:...]` umgesetzt, damit dasselbe Makro in beiden Clients funktioniert (nach dem Muster von Mal des Jägers). Das Tracking-Makro gibt es getrennt für Englisch und Deutsch, weil die zweisprachige Fassung über 255 Zeichen läge. Alle Makros bleiben ≤ 255 Zeichen (Test).
+- **Symbol je Makro:** live aus dem Spielclient über den Zaubernamen (englisch oder deutsch), sonst ein Ersatzsymbol aus `Macros.lua` (`spell`/`icon`); ohne beides das allgemeine Ersatzsymbol.
+- Kartenhöhe wächst mit dem Makrotext; so viele Karten pro Seite wie passen, dazu Blättern.
+
+### Hinweis
+- Deutsche Zaubernamen (aus dem Gedächtnis), Ersatz-Symbolnamen und `known:` sind im Forever-Client **UNVERIFIED**. Die Quellseite nennt ihre Makros selbst „noch nicht im Live-Client getestet“.
+
 ## [0.9.0] – 2026-11-28 (Makroviewer)
 
 ### Hinzugefügt

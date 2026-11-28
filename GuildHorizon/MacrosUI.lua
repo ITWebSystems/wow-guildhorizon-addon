@@ -4,8 +4,9 @@ local _, ns = ...
 local UI = ns.UI
 if not UI then return end
 
-local SLOTS = 2
-local CARD_H = 214
+local SLOTS = 5                       -- Kartenplaetze; wie viele passen, haengt von der Textlaenge ab
+local AVAIL = 400                     -- Hoehe fuer Karten (ohne Kopf und Blaettern)
+local LINE_H, WRAP = 17, 92           -- Zeilenhoehe, geschaetzte Zeichen je Zeile im Textfeld
 local ms = { mode = "class", class = nil, page = 1 }
 UI.macro = ms
 
@@ -22,6 +23,44 @@ local function defaultClass()
   for _, c in ipairs(classList()) do if c.ready and c.id == mine then return c.id end end
   for _, c in ipairs(classList()) do if c.ready then return c.id end end
   return nil
+end
+
+-- Symbol: erst live ueber den Zauber (GetSpellInfo/GetSpellTexture, englischer oder deutscher Name), sonst Ersatzsymbol
+function UI.MacroIcon(m)
+  if type(m.spell) == "table" then
+    for _, nm in ipairs(m.spell) do
+      for _, fn in ipairs({ "GetSpellTexture", "GetSpellInfo" }) do
+        local f = ns.api(fn)
+        if type(f) == "function" then
+          local ok, a, b, c = pcall(f, nm)
+          local tex = fn == "GetSpellTexture" and a or c
+          if ok and type(tex) == "string" and tex ~= "" then return tex end
+          if ok and type(tex) == "number" then return tex end
+        end
+      end
+    end
+  end
+  return UI.iconPath(m.icon)
+end
+
+-- geschaetzte Kartenhoehe eines Makros (Textfeld waechst mit den Zeilen)
+local function boxH(m)
+  local n = 0
+  for line in string.gmatch((m.text or "") .. "\n", "([^\n]*)\n") do n = n + math.max(1, math.ceil(string.len(line) / WRAP)) end
+  return n * LINE_H + 16
+end
+local function cardH(m) return 76 + boxH(m) + 14 end
+
+-- Seiten: Makros der Reihe nach, bis die Hoehe voll ist
+function UI.MacroPages(list)
+  local pages, cur, used = {}, {}, 0
+  for _, m in ipairs(list) do
+    local h = cardH(m) + 8
+    if #cur > 0 and (used + h > AVAIL or #cur >= SLOTS) then pages[#pages + 1] = cur; cur, used = {}, 0 end
+    cur[#cur + 1] = m; used = used + h
+  end
+  if #cur > 0 then pages[#pages + 1] = cur end
+  return pages
 end
 
 function UI.MacroList()
@@ -48,8 +87,8 @@ function UI.BuildMacros(p, w)
     b:SetPoint("TOPLEFT", p, "TOPLEFT", (i - 1) * 178, 0)
     M.modeBtns[e[1]] = b
   end
-  local help = text(p, 12, "muted", "RIGHT"); help:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, -8); help:SetWidth(380)
-  help:SetText("Feld anklicken, Strg+A, Strg+C – dann unter /macro einfügen")
+  local help = text(p, 12, "muted", "RIGHT"); help:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, -2); help:SetWidth(400); help:SetHeight(30); help:SetWordWrap(true)
+  help:SetText("Feld anklicken, Strg+A, Strg+C – dann unter /macro einfügen\nVorlagen: Classic WoW Forever (CC BY 4.0)")
 
   -- Klassenwahl (alle Classic-Klassen; ohne Makros "deaktiviert (bald)")
   local row = UI.create("Frame", nil, p); row:SetSize(UI.BODY_W, 46); row:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -36)
@@ -74,15 +113,18 @@ function UI.BuildMacros(p, w)
 
   -- Karten mit Titel, Info, Textfeld und Zeichenzaehler
   for s = 1, SLOTS do
-    local cd = card(p, 0, -(86 + (s - 1) * (CARD_H + 8)), UI.BODY_W, CARD_H)
+    local cd = card(p, 0, -86, UI.BODY_W, 200)
     local k = {}
     k.card = cd
-    k.title = text(cd, 15, "accentHi", "LEFT", "display"); k.title:SetPoint("TOPLEFT", cd, "TOPLEFT", 18, -14); k.title:SetWidth(UI.BODY_W - 200)
+    local ic = cd:CreateTexture(nil, "ARTWORK"); ic:SetSize(40, 40); ic:SetPoint("TOPLEFT", cd, "TOPLEFT", 18, -14)
+    k.icon = ic
+    k.title = text(cd, 15, "accentHi", "LEFT", "display"); k.title:SetPoint("TOPLEFT", cd, "TOPLEFT", 70, -14); k.title:SetWidth(UI.BODY_W - 240)
     k.count = text(cd, 12, "muted", "RIGHT"); k.count:SetPoint("TOPRIGHT", cd, "TOPRIGHT", -18, -16); k.count:SetWidth(160)
-    k.info = wrap(text(cd, 12, "muted", "LEFT"), UI.BODY_W - 36, 34); k.info:SetPoint("TOPLEFT", cd, "TOPLEFT", 18, -40)
-    local bgc = card(cd, 18, -78, UI.BODY_W - 36, CARD_H - 96, "bg", 6)
+    k.info = wrap(text(cd, 12, "muted", "LEFT"), UI.BODY_W - 90, 34); k.info:SetPoint("TOPLEFT", cd, "TOPLEFT", 70, -36)
+    local bgc = card(cd, 18, -76, UI.BODY_W - 36, 100, "bg", 6)
+    k.bg = bgc
     local eb = UI.create("EditBox", nil, bgc)
-    eb:SetSize(UI.BODY_W - 36 - 20, CARD_H - 96 - 16)
+    eb:SetSize(UI.BODY_W - 36 - 20, 84)
     eb:SetPoint("TOPLEFT", bgc, "TOPLEFT", 10, -8)
     pcall(eb.SetMultiLine, eb, true)
     pcall(eb.SetAutoFocus, eb, false)
@@ -126,17 +168,24 @@ function UI.RefreshMacros()
   if isClass then M.row:Show() else M.row:Hide() end
   for id, e in pairs(M.cls) do e.btn:SetActive(isClass and id == ms.class and e.cls.ready) end
   local list = UI.MacroList()
-  local pages = math.max(1, math.ceil(#list / SLOTS))
+  local pg = UI.MacroPages(list)
+  local pages = math.max(1, #pg)
   ms.page = math.max(1, math.min(ms.page, pages))
+  local shown = pg[ms.page] or {}
   local top = isClass and 0 or -46   -- ohne Klassenwahl rutschen die Karten nach oben
+  local y = 86 + top
   for s, k in ipairs(M.cards) do
-    k.card:ClearAllPoints()
-    k.card:SetPoint("TOPLEFT", k.card:GetParent(), "TOPLEFT", 0, -(86 + top + (s - 1) * (CARD_H + 8)))
-    local m = list[(ms.page - 1) * SLOTS + s]
+    local m = shown[s]
     if m then
+      local bh = boxH(m)
+      k.card:SetHeight(cardH(m)); k.bg:SetHeight(bh); k.edit:SetHeight(bh - 12)
+      k.card:ClearAllPoints()
+      k.card:SetPoint("TOPLEFT", k.card:GetParent(), "TOPLEFT", 0, -y)
+      y = y + cardH(m) + 8
       k.card:Show()
       k.title:SetText(m.title or "")
       k.info:SetText(m.info or "")
+      k.icon:SetTexture(UI.MacroIcon(m))
       k.orig = m.text or ""
       k.edit:SetText(k.orig)
       local len = string.len(k.orig)
