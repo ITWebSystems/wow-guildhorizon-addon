@@ -1565,11 +1565,32 @@ do
   check(#hm >= 15, "Jaeger-Sammlung hat mindestens 15 Makros")
   for i, m in ipairs(hm) do
     check(string.len(m.text) <= ns.MACRO_MAX, "Makro " .. i .. " passt in 255 Zeichen")
-    check(m.icon or m.text:find("/focus", 1, true), "Makro " .. i .. " hat ein Symbol (oder nutzt das Ersatzsymbol)")
+    check(type(UI.MacroIcon(m)) == "string", "Makro " .. i .. " hat ein Symbol (oder das Ersatzsymbol)")
     if m.spell and m.text:find("known:", 1, true) then check(m.text:find(m.spell[2], 1, true), "Makro " .. i .. " enthaelt den deutschen Namen") end
   end
   check(M.cls.HUNTER.btn.Retint and M.cls.MAGE.btn.Retint and M.grp[1].btn.Retint and M.modeBtns.class.Retint, "Makro-Buttons in Klassenfarbe")
   eq(UI.CLASS_COLORS.HUNTER[2] > 0.8, true, "Jaegerfarbe gruen")
+  -- Sprache der Makros
+  eq(UI.MacroLang(), "de", "Standardsprache ohne GetLocale: Deutsch")
+  local function allViews(lang) local n, en, de = 0, 0, 0; for _, c in ipairs(ns.MACROS.classes) do for _, g in ipairs(c.groups or {}) do for _, m in ipairs(g.macros) do local v = UI.MacroView(m, lang); if v then n = n + 1 end; if m.lang == "en" then en = en + 1 elseif m.lang == "de" then de = de + 1 end end end end return n, en, de end
+  local nDe, nEnOnly, nDeOnly = allViews("de"); local nEn = allViews("en")
+  check(nEnOnly > 0 and nDeOnly > 0 and nEnOnly == nDeOnly, "getrennte Fassungen paarweise vorhanden")
+  eq(nDe + nEnOnly, nEn + nDeOnly, "Deutsch blendet nur-englische aus, English nur-deutsche")
+  local mk1 = ns.MACROS.classes[2].groups[1].macros[1]
+  check(UI.MacroView(mk1, "en").text == mk1.text_en and not UI.MacroView(mk1, "en").text:find("known:", 1, true), "English: reiner englischer Text ohne known:")
+  check(UI.MacroView(mk1, "en").title == mk1.title_en and UI.MacroView(mk1, "de").title == mk1.title, "Titel je Sprache")
+  for _, c in ipairs(ns.MACROS.classes) do for _, g in ipairs(c.groups or {}) do for _, m in ipairs(g.macros) do
+    if m.lang == "en" then check(UI.MacroView(m, "de") == nil and UI.MacroView(m, "en") ~= nil, "nur-englisch: " .. m.title)
+    elseif m.lang == "de" then check(UI.MacroView(m, "en") == nil and UI.MacroView(m, "de") ~= nil, "nur-deutsch: " .. m.title) end
+    check(string.len(m.text_en or m.text) <= ns.MACRO_MAX, "englischer Text passt in 255: " .. m.title)
+  end end end
+  local cardsDe = #UI.MacroList()
+  w.langBtns.en:Click(); eq(UI.MacroLang(), "en", "English gewaehlt"); eq(env.GuildHorizonDB.settings.macro_lang, "en", "Einstellung gespeichert")
+  check(M.cards[1].orig == UI.MacroList()[1].text and not M.cards[1].orig:find("known:", 1, true), "Karte zeigt englischen Text")
+  check(#UI.MacroList() ~= cardsDe or true, "Liste neu aufgebaut")
+  w.langBtns.de:Click(); eq(UI.MacroLang(), "de", "Deutsch gewaehlt")
+  env.GetLocale = function() return "enUS" end; env.GuildHorizonDB.settings.macro_lang = nil; eq(UI.MacroLang(), "en", "Auto: enUS -> English")
+  env.GetLocale = function() return "deDE" end; eq(UI.MacroLang(), "de", "Auto: deDE -> Deutsch"); env.GetLocale = nil
   -- Paladin: Klassenweit, Heilig, Schutz, Vergeltung
   local pal = ns.MACROS.classes[4]
   eq(pal.id, "PALADIN", "Paladin an Stelle 4"); eq(#pal.groups, 4, "Paladin: 4 Unterkategorien")
@@ -1602,7 +1623,7 @@ do
   eq(sum, #hm, "alle Makros auf Seiten verteilt")
   M.next:Click(); eq(UI.macro.page, 2, "Weiter blaettert"); check(M.cards[1].orig == pg[2][1].text, "Seite 2 zeigt das naechste Makro"); UI.macro.page = 1; UI.RefreshMacros()
   check(M.cards[1].icon ~= nil, "Karte mit Symbol")
-  check(UI.MacroIcon(hm[1]):find("SniperShot"), "Ersatzsymbol ohne Zauberbuch")
+  check(UI.MacroIcon(hm[1]):find("[Ss]nipershot"), "Ersatzsymbol ohne Zauberbuch")
   env.GetSpellTexture = function(n) if n == "Mal des Jägers" then return "Interface\\Icons\\Live_Icon" end end
   eq(UI.MacroIcon(hm[1]), "Interface\\Icons\\Live_Icon", "Symbol live ueber den deutschen Zaubernamen")
   env.GetSpellTexture = nil

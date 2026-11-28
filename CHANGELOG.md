@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.9.7] – 2026-11-28 (Makros: Sprachwahl)
+
+### Hinzugefügt
+- **Einstellung „Sprache der Makros“** (Einstellungen › Daten & Zählung, Deutsch / English; ohne Wahl nach Client-Sprache): gilt nur für den Reiter Makros, die Übersetzung des Addons folgt später. **Deutsch** blendet die englischen Fassungen („– Englisch“) aus und zeigt die zweisprachigen Makros mit deutschen Titeln; **English** blendet die deutschen Fassungen aus und zeigt Titel, Beschreibung und Text **rein englisch** (ohne `known:`-Doppelung).
+
+### Geändert
+- Makro-Daten (`Macros.lua`) neu erzeugt: je Makro `title_en`/`info_en`/`text_en`, getrennte Fassungen mit `lang = "en"|"de"`. Symbole der Quellseite, wo vorhanden, sonst aus dem Zauber bzw. Ersatzsymbol.
+
 ## [0.9.6] – 2026-11-28
 
 ### Behoben

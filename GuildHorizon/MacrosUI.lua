@@ -117,13 +117,51 @@ local function currentGroup()
   for _, g in ipairs(gs) do if g.ready then ms.group = g.id; return g end end
 end
 
+-- Sprache der Makros (nur Reiter Makros): Einstellung "macro_lang" = "de" | "en", sonst nach Client-Sprache
+function UI.MacroLang()
+  local v = GuildHorizonDB and GuildHorizonDB.settings and GuildHorizonDB.settings.macro_lang
+  if v == "de" or v == "en" then return v end
+  local f = ns.api("GetLocale")
+  if type(f) == "function" then
+    local ok, loc = pcall(f)
+    if ok and type(loc) == "string" then return string.sub(loc, 1, 2) == "de" and "de" or "en" end
+  end
+  return "de"
+end
+
+function UI.SetMacroLang(lang)
+  if GuildHorizonDB and GuildHorizonDB.settings then GuildHorizonDB.settings.macro_lang = (lang == "en") and "en" or "de" end
+  ms.page = 1
+  if UI.RefreshMacros then UI.RefreshMacros() end
+  if UI.RefreshMacroLang then UI.RefreshMacroLang() end
+  if UI.RefreshNav then UI.RefreshNav() end
+end
+
+-- Anzeigefassung eines Makros in der gewaehlten Sprache; nil = in dieser Sprache ausgeblendet
+-- Deutsch: Fassungen "nur Englisch" fallen weg. Englisch: Fassungen "nur Deutsch" fallen weg, Titel/Info/Text englisch.
+function UI.MacroView(m, lang)
+  lang = lang or UI.MacroLang()
+  if lang == "en" then
+    if m.lang == "de" then return nil end
+    return { title = m.title_en or m.title, info = m.info_en or m.info, text = m.text_en or m.text, spell = m.spell, icon = m.icon }
+  end
+  if m.lang == "en" then return nil end
+  return m
+end
+
+local function viewList(list)
+  local lang, out = UI.MacroLang(), {}
+  for _, m in ipairs(list) do local v = UI.MacroView(m, lang); if v then out[#out + 1] = v end end
+  return out
+end
+
 function UI.MacroList()
-  if ms.mode == "general" then return (ns.MACROS and ns.MACROS.general) or {} end
+  if ms.mode == "general" then return viewList((ns.MACROS and ns.MACROS.general) or {}) end
   local c = currentClass()
   if not (c and c.ready) then return {} end
   local g = currentGroup()
-  if g then return g.macros or {} end
-  return c.macros or {}
+  if g then return viewList(g.macros or {}) end
+  return viewList(c.macros or {})
 end
 
 function UI.MacrosSub()

@@ -75,6 +75,7 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 54 | Reiter „Würfel“: Zeile anklicken, Mouseover am Symbol, Shift+Klick | Zeile wird markiert, rechts Detailkarte mit Wahlen; Mouseover am Symbol zeigt den Gegenstand; Shift+Klick fügt den Link in den Chat ein; Symbole auch bei alten Einträgen sichtbar | |
 | 55 | Charakter ohne Gilde: Fenster öffnen, alle Reiter durchklicken | Übersicht, Gildenruhm, Würfel, Spiele verdeckt mit „Keine Gilde“; keine Mitgliederzahl; Einstellungen/Info nutzbar; Blizzard-Würfelfenster bleibt aktiv | |
 | 56 | Info › Credits | Gruppen aus `Credits.lua`; neuer Name in der Datei erscheint nach /reload | |
+| 63 | Einstellungen › Sprache der Makros: English, dann Deutsch; Reiter Makros ansehen | English: nur englische Titel/Texte, keine „– Deutsch“-Fassungen, kein `known:`; Deutsch: keine „– Englisch“-Fassungen; Layout in den Einstellungen ohne Überlappung | |
 | 62 | Makros › Krieger: Haltungs-Makros (Berserkerwut, Sturmangriff/Abfangen), Schildwechsel mit `equipped:Schilde` im deutschen Client | Haltungswechsel und Zauber funktionieren; Gegenstandsnamen ersetzt; falsche Namen in `Macros.lua` korrigieren | |
 | 61 | Makros › Paladin: Segen/Auren/Siegel-Makros im deutschen und englischen Client benutzen, Ränge „(Rang 7)“ | Zauber wird gewirkt, Symbol/Tooltip stimmen; falsche deutsche Namen in `Macros.lua` korrigieren | |
 | 60 | Reiter Makros: Buttons in Klassenfarbe (gewählt, Mouseover, deaktiviert) bei verschiedenen Farbschemata | Schrift immer gut lesbar, keine dunkle Schrift auf hellem Grund | |

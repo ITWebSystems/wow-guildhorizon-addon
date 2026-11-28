@@ -454,7 +454,7 @@ function UI.Refresh()
   if tab == 1 then UI.RefreshOverview()
   elseif tab == 2 then UI.RefreshFame()
   elseif tab == 3 then UI.RefreshRolls()
-  elseif tab == 4 then for _, c in ipairs(w.checks) do c.Refresh() end; UI.RefreshSlider(); UI.RefreshSwatches(); UI.RefreshHudButtons()
+  elseif tab == 4 then for _, c in ipairs(w.checks) do c.Refresh() end; UI.RefreshSlider(); UI.RefreshSwatches(); UI.RefreshHudButtons(); UI.RefreshMacroLang()
   elseif tab == 5 then if UI.RefreshGames then UI.RefreshGames() end
   elseif tab == 6 then if UI.RefreshMacros then UI.RefreshMacros() end
   elseif tab == 7 then
@@ -1434,7 +1434,17 @@ local function buildSettings(p, w)
   option(c2, -214, "Position mit Gilden-Addons teilen", "share_position", false,
          "Freiwillig, standardmäßig aus. Wirkt mit dem Gilden-Sync (kommende Version); auf der Website sehen es nur Administratoren.")
   option(c2, -298, "Gilden-Sync", "sync", true, "Austausch mit anderen GuildHorizon-Addons deiner Gilde: aktuell die Tetris-Bestenliste (Name, Punkte, Zeilen, Stufe).")
-  local nt = wrap(text(c2, 12, "muted", "LEFT"), colW - 36, 40); nt:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -470)
+  -- Sprache der Makros (gilt nur fuer den Reiter Makros; Uebersetzung des Addons folgt spaeter)
+  local ml = text(c2, 14, "text", "LEFT", "medium"); ml:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -366); ml:SetText("Sprache der Makros")
+  w.langBtns = {}
+  for i, e in ipairs({ { "de", "Deutsch" }, { "en", "English" } }) do
+    local b = UI.Button(c2, e[2], 120, 30, false, function() UI.SetMacroLang(e[1]) end)
+    b:SetPoint("TOPLEFT", c2, "TOPLEFT", 18 + (i - 1) * 128, -392)
+    w.langBtns[e[1]] = b
+  end
+  local mh = wrap(text(c2, 12, "muted", "LEFT"), colW - 36, 40); mh:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -428)
+  mh:SetText("Deutsch blendet englische Makro-Fassungen aus, English zeigt die Makros nur auf Englisch.")
+  local nt = wrap(text(c2, 12, "muted", "LEFT"), colW - 36, 40); nt:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -476)
   nt:SetText("Ohne Gilde ruht das Addon vollständig. Es sendet selbst nichts ins Internet.")
   w.chkPos, w.chkNotes, w.chkMini = w.byKey.position, w.byKey.notes, w.byKey.minimap
 
@@ -1488,6 +1498,13 @@ function UI.SetSettingsSub(which)
   if which == "B" then w.setA:Hide(); w.setB:Show() else w.setB:Hide(); w.setA:Show() end
   for k, b in pairs(w.setBtns) do b:SetActive(k == which) end
   if UI.Refresh then pcall(UI.Refresh) end
+end
+
+function UI.RefreshMacroLang()
+  local w = UI.w
+  if not (w and w.langBtns) then return end
+  local l = UI.MacroLang and UI.MacroLang() or "de"
+  for k, b in pairs(w.langBtns) do b:SetActive(k == l) end
 end
 
 function UI.RefreshHudButtons()
