@@ -1579,6 +1579,14 @@ do
   end
   M.cls.PALADIN.btn:Click(); eq(UI.macro.class, "PALADIN", "Paladin waehlbar"); eq(UI.macro.group, "all", "Paladin startet bei Klassenweit")
   M.grp[3].btn:Click(); eq(UI.macro.group, "prot", "Schutz gewaehlt"); check((w.nav[6].sub:GetText() or ""):find("Schutz"), "Nav nennt Schutz")
+  -- Krieger: Klassenweit, Waffen, Furor, Schutz
+  local war = ns.MACROS.classes[9]
+  eq(war.id, "WARRIOR", "Krieger an Stelle 9"); eq(#war.groups, 4, "Krieger: 4 Unterkategorien")
+  for _, g in ipairs(war.groups) do
+    check(g.ready and #g.macros >= 10, "Krieger " .. g.name .. " hat Makros")
+    for i, m in ipairs(g.macros) do check(string.len(m.text) <= ns.MACRO_MAX, "Krieger " .. g.name .. " " .. i .. " passt in 255 Zeichen") end
+  end
+  M.cls.WARRIOR.btn:Click(); eq(UI.macro.class, "WARRIOR", "Krieger waehlbar"); eq(UI.macro.group, "all", "Krieger startet bei Klassenweit")
   M.cls.HUNTER.btn:Click(); eq(UI.macro.class, "HUNTER", "zurueck zum Jaeger")
   -- Skillungen
   eq(UI.macro.group, "all", "Start: Klassenweit"); check(M.grow:IsShown(), "Skillungs-Reihe fuer den Jaeger sichtbar")
@@ -1600,7 +1608,7 @@ do
   env.GetSpellTexture = nil
   check((M.cards[1].count:GetText() or ""):find("/ 255"), "Zeichenzaehler")
   check(string.len(mk.text) <= ns.MACRO_MAX, "Makro passt in 255 Zeichen")
-  local n = 0; for _, c in ipairs(ns.MACROS.classes) do n = n + 1; if c.id ~= "HUNTER" and c.id ~= "PALADIN" then check(not c.ready, c.id .. " deaktiviert (bald)") end end
+  local n = 0; for _, c in ipairs(ns.MACROS.classes) do n = n + 1; if c.id ~= "HUNTER" and c.id ~= "PALADIN" and c.id ~= "WARRIOR" then check(not c.ready, c.id .. " deaktiviert (bald)") end end
   eq(n, 9, "alle 9 Classic-Klassen")
   M.cls.MAGE.btn:Click(); eq(UI.macro.class, "HUNTER", "deaktivierte Klasse laesst sich nicht waehlen")
   -- schreibgeschuetzt

@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.9.5] – 2026-11-28 (Makros: Krieger)
+
+### Hinzugefügt
+- **Krieger** im Makroviewer freigeschaltet: **Klassenweit** (12 Vorlagen), **Waffen** (9), **Furor** (8), **Schutz** (12) nach Classic WoW Forever (CC BY 4.0), mit deutschen Titeln/Beschreibungen der Quellseite und deutschen Zaubernamen über `[known:...]` (Haltungen inkl. `stance:`-Bedingungen, `#show`, `/use Rage Potion` + `Wuttrank`). Zu lange Fassungen und `castsequence` getrennt für Englisch und Deutsch; im deutschen Teil `equipped:Schilde` statt `Shields`. Platzhalter wie „Two-Hander Name“ in `/equip` müssen durch eigene Gegenstandsnamen ersetzt werden (steht in der Beschreibung). Alle ≤ 255 Zeichen (Test).
+
+### Hinweis
+- Deutsche Namen aus den Titeln der Quellseite bzw. dem Gedächtnis; `equipped:Schilde` und die Item-Namen (Wuttrank) sind UNVERIFIED. PvP-Vorlagen fehlen noch.
+
 ## [0.9.4] – 2026-11-28 (Makros: Paladin)
 
 ### Hinzugefügt
