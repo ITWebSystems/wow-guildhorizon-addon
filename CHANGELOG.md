@@ -2,6 +2,15 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.7.1] – 2026-11-28 (Horde/Allianz ersetzen Rot/Blau, neue Kartenrahmen)
+
+### Geändert
+- **Schemata „Stonefield (Rot)“ und „Allianz (Blau)“ entfernt.** Sie gehen in **Horde** (Standard) und **Allianz** auf; gespeicherte Werte und „Automatisch“ werden umgeleitet. Namen jetzt „Horde“ und „Allianz“ (ohne „(Bild)“).
+- **Neue Kartenrahmen** (farbig, transparente Mitte, nicht eingefärbt): `roll_frame_horde`, `roll_frame_allianz` und `roll_frame_neutral`. Horde und Allianz verwenden ihren eigenen Rahmen, **alle anderen Schemata (Gold, Smaragd, Arkan) den neutralen**. Kartenrahmen in Originalproportion (Enden 46 Einheiten).
+- **Kartenfläche überall dunkles Rauchgrau**, leicht durchscheinend (RGB 0,07/0,07/0,085, 82 % deckend, nicht schwarz), unabhängig vom Schema, damit Würfe und Namen lesbar sind.
+- Landschafts-Kartenbilder (`guild_bg_addon_mock_*`, `roll_horde/allianz.tga`) entfallen; das graue eingefärbte `roll_frame.tga` ist durch die drei Farbrahmen ersetzt. `tools/make_roll.py` erzeugt die Rahmen neu, `tools/make_faction.py` nur noch die Fenster-Hintergründe.
+- Neue Texturen: **vollständiger Neustart des Spiels nötig**.
+
 ## [0.7.0] – 2026-11-28 (Farbschemata Horde und Allianz)
 
 ### Hinzugefügt

@@ -764,6 +764,7 @@ end
 
 function UI.CurrentThemeSetting()
   local v = GuildHorizonDB and GuildHorizonDB.settings and GuildHorizonDB.settings.theme
+  v = ns.THEME_ALIAS[v] or v
   if v == "auto" or ns.THEME_BY_ID[v] then return v end
   return ns.DEFAULT_THEME
 end
@@ -1264,8 +1265,8 @@ local function buildSettings(p, w)
       local inner = create("Frame", nil, b); inner:SetSize(24, 24); inner:SetPoint("CENTER", b, "CENTER", 0, 0)
       nine(inner, "ARTWORK", e.tokens.accent, 8, 0)
     else
-      local l = rect(b, "ARTWORK", ns.THEME_BY_ID.stonefield.tokens.accent); l:SetSize(12, 24); l:SetPoint("CENTER", b, "CENTER", -6, 0)
-      local r = rect(b, "ARTWORK", ns.THEME_BY_ID.alliance.tokens.accent); r:SetSize(12, 24); r:SetPoint("CENTER", b, "CENTER", 6, 0)
+      local l = rect(b, "ARTWORK", ns.THEME_BY_ID.horde.tokens.accent); l:SetSize(12, 24); l:SetPoint("CENTER", b, "CENTER", -6, 0)
+      local r = rect(b, "ARTWORK", ns.THEME_BY_ID.allianz.tokens.accent); r:SetSize(12, 24); r:SetPoint("CENTER", b, "CENTER", 6, 0)
     end
     b:SetScript("OnClick", function() UI.SetTheme(e.id) end)
     b:SetScript("OnEnter", function() w.themeName:SetText(e.name) end)

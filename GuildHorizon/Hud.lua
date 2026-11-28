@@ -207,7 +207,8 @@ end
 -- Karten wie im Spiel-Wurffenster: Symbol, Name in Qualitaetsfarbe, Fortschrittsbalken, Zaehler fuer Bedarf/Gepasst/Gier.
 -- Texturpfade der Wuerfel-/X-/Muenz-Symbole sind die ueblichen Blizzard-Pfade (UNVERIFIED im Forever-Client).
 local CARD_W, CARD_H, GAP, CARDS = 400, 112, 8, 4
-local SLICE_W = 70                 -- Breite der Rahmen-Enden (Media/roll_l/roll_r), die Mitte (roll_m) wird gedehnt
+local SLICE_W = 46                 -- Breite der Rahmen-Enden in Einheiten, die Mitte wird gedehnt
+local SMOKE = { 0.07, 0.07, 0.085, 0.82 }   -- Kartenflaeche: dunkles Rauchgrau, leicht durchscheinend
 local CONTENT_X = 92               -- Textbeginn rechts vom Symbol (die Zierkrallen links liegen davor)
 local BAR_W = 190
 local PILL_W = 54
@@ -303,18 +304,11 @@ local function feed()
   if not f then return nil end
   f:SetScale(Hud.FeedScale())
   f.blocks = {}
-  local frameTex = {}   -- Rahmenstreifen: graues Bild, per Vertexfarbe im Farbton des Schemas
-  local artTex = {}     -- Fraktions-Schemata (Horde/Allianz): farbiges Kartenbild statt Rahmenstreifen
+  local frameTex = {}   -- Rahmenstreifen (farbige Atlas-Textur je Fraktion bzw. neutral), unveraendert, nicht eingefaerbt
+  local function frameFile() return "roll_frame_" .. (UI.art or "neutral") end
   if UI.reg then
     UI.reg(function()
-      local col = UI.COLORS.accentHi or { 1, 1, 1 }
-      for _, t in ipairs(frameTex) do
-        t:SetVertexColor(col[1] * 0.9 + 0.1, col[2] * 0.9 + 0.1, col[3] * 0.9 + 0.1, 1)
-        if UI.art then t:Hide() else t:Show() end
-      end
-      for _, t in ipairs(artTex) do
-        if UI.art then t:SetTexture(UI.media("roll_" .. UI.art)); t:Show() else t:Hide() end
-      end
+      for _, t in ipairs(frameTex) do t:SetTexture(UI.media(frameFile())) end
     end)
   end
   for i = 1, CARDS do
@@ -325,21 +319,16 @@ local function feed()
     bl.frame = c
     -- dunkle Flaeche + schmaler Rand als Texturen der Karte selbst (nicht als Kind-Frame: ein Kind-Frame wuerde ueber den
     -- Rahmen-Texturen der Karte liegen und die Ornamente verdecken)
-    local fillN = UI.nine(c, "BORDER", UI.COLORS.bg, 8, 5)
-    local edgeN = UI.nine(c, "BACKGROUND", UI.COLORS.accentDim, 9, 4, true)
+    -- Flaeche in allen Schemata gleich: dunkles, leicht transparentes "Rauchgrau" (kein Schwarz), damit Wuerfe und Namen lesbar sind
+    local fillN = UI.nine(c, "BORDER", SMOKE, 8, 5)
+    local edgeN = UI.nine(c, "BACKGROUND", SMOKE, 9, 4, true)
     bl.fillN, bl.edgeN = fillN, edgeN
-    if UI.reg then UI.reg(function() fillN:SetColor(UI.COLORS.bg); edgeN:SetColor(UI.COLORS.accentDim) end) end
     -- p: Rahmen (Texturen) + alle Inhalte; liegt ueber der Flaeche
     local p = UI.create("Frame", nil, c)
     p:SetAllPoints(c)
-    local art = p:CreateTexture(nil, "BACKGROUND")
-    art:SetPoint("TOPLEFT", p, "TOPLEFT", 2, -2); art:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", -2, 2)
-    art:SetVertexColor(1, 1, 1, 0.55)   -- abgedunkelt durch die Karten-Flaeche darunter: Schrift bleibt lesbar
-    art:Hide()
-    artTex[#artTex + 1] = art
     local function slice(file, p1, x1, p2, x2, w, coords)
       local t = p:CreateTexture(nil, "BACKGROUND")
-      t:SetTexture(UI.media(file))
+      t:SetTexture(UI.media(frameFile()))
       t:SetTexCoord(coords[1], coords[2], 0, 1)
       t:SetPoint(p1, p, p1, x1, 0)
       t:SetPoint(p2, p, p2, x2, 0)
@@ -347,16 +336,10 @@ local function feed()
       frameTex[#frameTex + 1] = t
       return t
     end
-    -- eine Atlas-Textur (Media/roll_frame): links 0-240, rechts 256-496, Mittelstreifen 496-512 von 512
-    slice("roll_frame", "TOPLEFT", 0, "BOTTOMLEFT", 0, SLICE_W, { 0, 240 / 512 })
+    -- eine Atlas-Textur (Media/roll_frame_<art>): links 0-192, rechts 256-448, Mittelstreifen 496-512 von 512
+    slice("roll_frame", "TOPLEFT", 0, "BOTTOMLEFT", 0, SLICE_W, { 0, 192 / 512 })
     slice("roll_frame", "TOPLEFT", SLICE_W, "BOTTOMRIGHT", -SLICE_W, nil, { 497 / 512, 511 / 512 })
-    slice("roll_frame", "TOPRIGHT", 0, "BOTTOMRIGHT", 0, SLICE_W, { 256 / 512, 496 / 512 })
-    local col0 = UI.COLORS.accentHi
-    if col0 then for _, t in ipairs({ frameTex[#frameTex - 2], frameTex[#frameTex - 1], frameTex[#frameTex] }) do t:SetVertexColor(col0[1] * 0.9 + 0.1, col0[2] * 0.9 + 0.1, col0[3] * 0.9 + 0.1, 1) end end
-    if UI.art then   -- Karte entsteht unter einem Fraktions-Schema
-      art:SetTexture(UI.media("roll_" .. UI.art)); art:Show()
-      for _, t in ipairs({ frameTex[#frameTex - 2], frameTex[#frameTex - 1], frameTex[#frameTex] }) do t:Hide() end
-    end
+    slice("roll_frame", "TOPRIGHT", 0, "BOTTOMRIGHT", 0, SLICE_W, { 256 / 512, 448 / 512 })
     local ringF = UI.create("Button", nil, p); ringF:SetSize(46, 46); ringF:SetPoint("TOPLEFT", p, "TOPLEFT", 38, -50); bl.btn = ringF
     bl.ring = UI.nine(ringF, "BACKGROUND", UI.COLORS.line, 9, 0)
     UI.nine(ringF, "BORDER", UI.COLORS.bg, 7, 2)

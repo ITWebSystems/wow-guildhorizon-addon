@@ -68,7 +68,7 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 47 | `/gh wurftest` und echter Gruppenwurf (grün/blau/lila/orange) | Karten mit Symbol, Qualitätsfarbe, Balken, Zählern Würfel/X/Münze; Maus über Symbol = Tooltip; weiße/graue Gegenstände erscheinen nicht; Würfel-/X-/Münz-Symbole sichtbar (sonst Pfad ungültig) | |
 | 48 | Gruppenwurf mit eigenem Fenster („Blizzard-Würfelfenster ersetzen“ an) | Blizzard-Fenster erscheint nicht; Karte mit Rahmen, Knöpfen Würfel/Münze/X; Klick würfelt wirklich; nicht erlaubte Wahl abgedunkelt mit Grund im Tooltip; BoP-Bestätigung erscheint; Karte verschiebbar | |
 | 49 | dieselbe Prüfung mit Option aus | Blizzard-Fenster erscheint normal | |
-| 50 | Farbschema „Horde (Bild)“ und „Allianz (Bild)“ (Spiel vorher komplett neu starten) | Fenster zeigt das farbige Bild; Würfel-Karten (`/gh wurftest`) zeigen das Kartenbild, Schrift lesbar; Wechsel zurück auf Gold/Rot zeigt wieder grauen eingefärbten Hintergrund und Rahmen | |
+| 50 | Farbschema Horde, Allianz, Gold, Smaragd, Arkan (Spiel vorher komplett neu starten), jeweils `/gh wurftest` | Horde/Allianz: farbiges Fensterbild und Fraktionsrahmen an den Karten; übrige Schemata: neutraler Rahmen; Karten überall dunkel-rauchig, Namen lesbar; Rahmen-Enden ohne sichtbare Naht | |
 
 ## Rückmeldung
 Bitte die Ausgabe von `/gh probe`, die Ergebnisse von 4/5 und die Datei (Namen/Notizen gerne anonymisiert) als `tests/fixtures/real-*.lua` (wird nicht committet, `.gitignore`) bereitstellen – damit werden Parser, Vertrag und die Tabelle „geprüft“ abgeglichen.

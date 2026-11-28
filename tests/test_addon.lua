@@ -712,7 +712,7 @@ do
   eq(env.GuildHorizonDB.settings.sync, true, "Sync standardmaessig an")
   w.byKey.notify:Click()
   eq(env.GuildHorizonDB.settings.notify, false, "Erfolgs-Meldungen aus")
-  eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg", "Hintergrundbild-Textur"); check(UI.bgTex:IsShown(), "Hintergrundbild standardmaessig an")
+  eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg_horde", "Hintergrundbild-Textur"); check(UI.bgTex:IsShown(), "Hintergrundbild standardmaessig an")
   w.byKey.bg_image:Click(); eq(env.GuildHorizonDB.settings.bg_image, false, "Hintergrundbild abschaltbar"); check(not UI.bgTex:IsShown(), "Hintergrundbild aus")
   w.byKey.bg_image:Click(); check(UI.bgTex:IsShown(), "Hintergrundbild wieder an")
   check(UI.COLORS.panel[4] < 1, "mit Bild: Flaechen halbtransparent")
@@ -720,7 +720,7 @@ do
   for _, th in ipairs(ns.THEMES) do
     if th.id == "gold" then check(th.tokens.panel[3] < th.tokens.panel[1], "Gold-Schema: warme Flaechen, kein Blau") end
   end
-  check(ns.THEME_BY_ID.stonefield.tokens.panel[4] == 1, "Theme-Tabellen bleiben unveraendert (Transparenz nur in Kopien)")
+  check(ns.THEME_BY_ID.horde.tokens.panel[4] == 1, "Theme-Tabellen bleiben unveraendert (Transparenz nur in Kopien)")
   UI.SetTheme("horde")
   eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg_horde", "Horde-Schema: farbiges Fensterbild")
   eq(UI.bgTex.vertex and UI.bgTex.vertex[1], 1, "Horde-Schema: Bild unveraendert (nicht eingefaerbt)")
@@ -867,9 +867,9 @@ do
   H.login(env, ns)
   env.SlashCmdList.GUILDHORIZON("show")
   local UI, w = ns.UI, ns.UI.w
-  eq(UI.themeId, "stonefield", "Standardschema: Stonefield (Rot, wie die Website)")
+  eq(UI.themeId, "horde", "Standardschema: Horde (Rot)")
   local c = UI.COLORS
-  check(c.accent[1] > 0.8 and c.accent[2] < 0.2, "Akzent ist Rot #e0262c")
+  check(c.accent[1] > 0.8 and c.accent[2] < 0.2, "Akzent ist Rot")
   eq(#w.nav, 5, "Seitenleiste mit 5 Eintraegen")
   eq(w.nav[2].title:GetText(), "GILDENRUHM", "Eintrag in Grossbuchstaben")
   check(w.nav[2].sub:GetText():find("Punkte"), "Untertitel zeigt Punkte")
@@ -884,14 +884,16 @@ do
   -- Schemawechsel faerbt alles neu
   UI.SelectTab(4)
   local before = w.btnReset.surf.fill.parts[1].vertex
-  w.swatches[3].btn:Click()   -- Index 1 = auto, 2 = stonefield, 3 = gold
+  w.swatches[4].btn:Click()   -- Index 1 = auto, 2 = horde, 3 = allianz, 4 = gold
   eq(env.GuildHorizonDB.settings.theme, "gold", "Schema gespeichert"); eq(UI.themeId, "gold", "Schema aktiv")
   check(c.accent[1] > 0.9 and c.accent[2] > 0.6, "Akzent jetzt Gold")
   w.swatches[5].btn:Click(); eq(UI.themeId, "emerald", "Smaragd")
-  w.swatches[1].btn:Click(); eq(UI.themeId, "alliance", "Automatisch: Mock-Charakter ist Allianz -> Blau")
-  w.swatches[2].btn:Click(); eq(UI.themeId, "stonefield", "zurueck auf Stonefield")
-  check(w.themeName:GetText():find("Stonefield"), "Name des Schemas angezeigt")
-  eq(ns.ResolveTheme("kaputt"), "stonefield", "unbekanntes Schema -> Standard")
+  w.swatches[1].btn:Click(); eq(UI.themeId, "allianz", "Automatisch: Mock-Charakter ist Allianz")
+  w.swatches[2].btn:Click(); eq(UI.themeId, "horde", "zurueck auf Horde")
+  check(w.themeName:GetText():find("Horde"), "Name des Schemas angezeigt")
+  eq(ns.ResolveTheme("kaputt"), "horde", "unbekanntes Schema -> Standard")
+  eq(ns.ResolveTheme("stonefield"), "horde", "altes Schema Stonefield -> Horde"); eq(ns.ResolveTheme("alliance"), "allianz", "altes Schema Allianz-Blau -> Allianz")
+  check(ns.THEME_BY_ID.stonefield == nil and ns.THEME_BY_ID.alliance == nil, "Rot/Blau-Schemata entfernt")
   -- gespeichertes Schema wird beim Erzeugen angewandt
   local saved = env.GuildHorizonDB
   saved.settings.theme = "violet"
@@ -1232,12 +1234,14 @@ do
   f.blocks[1].btn.scripts.OnDragStart(f.blocks[1].btn); check(moved, "Karte zieht den Feed beim Verschieben")
   f.blocks[1].btn.scripts.OnDragStop(f.blocks[1].btn)
   Hud.SetUnlocked(false)
-  -- Rahmen folgt dem Farbschema (graues Bild, per Vertexfarbe eingefaerbt)
-  local function rollTex() for _, wd in ipairs(env.widgets) do local tx = rawget(wd, "texture"); if tx and tx:find("Media\\roll_frame$") then return wd end end end
-  ns.UI.SetTheme("stonefield"); local rt = rollTex(); check(rt ~= nil, "Rahmentextur vorhanden")
-  local red = { rt.vertex[1], rt.vertex[2], rt.vertex[3] }
-  ns.UI.SetTheme("alliance")
-  check(rt.vertex[3] > rt.vertex[1] and red[1] > red[3], "Rahmen wechselt mit dem Farbschema (Rot -> Blau)")
+  -- Rahmen: Fraktions-Schemata eigener Rahmen, alle anderen der neutrale; Bild unveraendert (nicht eingefaerbt)
+  local function rollTex() for _, wd in ipairs(env.widgets) do local tx = rawget(wd, "texture"); if tx and tx:find("Media\\roll_frame_") then return wd end end end
+  ns.UI.SetTheme("horde"); local rt = rollTex(); check(rt ~= nil, "Rahmentextur vorhanden")
+  eq(rt.texture, "Interface\\AddOns\\GuildHorizon\\Media\\roll_frame_horde", "Horde: Horde-Rahmen")
+  ns.UI.SetTheme("allianz"); eq(rt.texture, "Interface\\AddOns\\GuildHorizon\\Media\\roll_frame_allianz", "Allianz: Allianz-Rahmen")
+  ns.UI.SetTheme("gold"); eq(rt.texture, "Interface\\AddOns\\GuildHorizon\\Media\\roll_frame_neutral", "Gold: neutraler Rahmen")
+  ns.UI.SetTheme("violet"); eq(rt.texture, "Interface\\AddOns\\GuildHorizon\\Media\\roll_frame_neutral", "Arkan: neutraler Rahmen")
+  check(rawget(rt, "vertex") == nil, "Rahmen wird nicht eingefaerbt")
   -- X: Karte wegklicken
   Hud.RollUpdate({ key = "Weg damit", quality = 3, order = {}, players = {}, at = ns.now(), id = 99 })
   local top = f.blocks[1]
