@@ -136,6 +136,15 @@ In Phase 0 wurden diese Quellen **nicht** online abgerufen; Inhalte sind nicht G
 | `CHAT_MSG_SKILL` | Neu lesen nach Fertigkeitsanstieg | unverified |
 | Zeile „X stirbt, Ihr erhaltet N Erfahrung.“ / `COMBATLOG_XPGAIN_FIRSTPERSON` | Kill-Beleg für Gegner mit Erfahrung | unverified |
 
+## 0.8.0 – Spiele (Tetris, Gilden-Bestenliste; im GuildHorizon-Addon unverified)
+
+| API | Verwendung | Stand |
+| --- | --- | --- |
+| `Frame:EnableKeyboard(true)`, `Frame:SetPropagateKeyboardInput(false)`, Skript `OnKeyDown(self, key)` mit Tasten `LEFT RIGHT UP DOWN SPACE ESCAPE P` | Tastatur während des Spiels abfangen | unverified (Aufrufe per `pcall`; fehlt `SetPropagateKeyboardInput`, blockiert `EnableKeyboard` allein) |
+| `C_ChatInfo.SendAddonMessage(prefix, text, "GUILD")`, ersatzweise globales `SendAddonMessage` (laut Probe 0.0.x fehlt es) | Bestleistung senden | unverified |
+| `C_ChatInfo.RegisterAddonMessagePrefix("GHGAMES")` bzw. global | Empfang freischalten | unverified |
+| Ereignis `CHAT_MSG_ADDON(prefix, text, channel, sender)` | Bestleistungen anderer empfangen | unverified |
+
 ## 0.5.7 – Beuteverlauf und Gegenstandsdaten (aus `test-calls/testfile_works.lua`, im GuildHorizon-Addon unverified)
 
 | API | Verwendung | Stand |

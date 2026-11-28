@@ -24,7 +24,7 @@ do
   eq(ns.VERSION, ver, ".toc-Version == Code-Version")
   eq(toc:match("## Interface:%s*(%d+)"), "16001", "Interface 16001")
   check(toc:find("## SavedVariables: GuildHorizonDB", 1, true), "SavedVariables deklariert")
-  for _, f in ipairs({ "Util", "Probe", "Character", "Position", "Guild", "Snapshot", "Achievements", "Progress", "UI", "Core", "SlashCommands" }) do
+  for _, f in ipairs({ "Util", "Probe", "Character", "Position", "Guild", "Snapshot", "Achievements", "Progress", "UI", "Tetris", "Games", "GamesUI", "Core", "SlashCommands" }) do
     local src = io.open("GuildHorizon/" .. f .. ".lua"):read("*a")
     check(not src:find("goto ", 1, true) and not src:find("::", 1, true) and not src:find("<const>", 1, true),
           f .. ": keine Lua-5.2+-Syntax")
@@ -283,7 +283,7 @@ do
   check(all_print(env):find("Befehle:"), "unbekannt -> Hilfe")
   env.printed = {}
   env.SlashCmdList.GUILDHORIZON("help")
-  check(all_print(env):find("sendet selbst nichts"), "help erklaert: Addon sendet nichts")
+  check(all_print(env):find("kein Netzwerk"), "help erklaert: Addon nutzt kein Netzwerk, nur Spiel-Bestwerte per Addon-Nachricht")
   env.printed = {}
   env.SlashCmdList.GUILDHORIZON("status")
   check(all_print(env):find("Noch kein Snapshot"), "status vor erstem Snapshot")
@@ -757,7 +757,7 @@ do
   eq(env.GuildHorizonDB.settings.kills_need_reward, nil, "Schalter 'nur mit Belohnung' gibt es nicht mehr"); eq(w.byKey.kills_need_reward, nil, "kein Schalter in den Einstellungen")
   w.btnReset:Click(); eq(env.GuildHorizonDB.ui, nil, "Fensterposition zurueckgesetzt")
   -- Info
-  UI.SelectTab(5)
+  UI.SelectTab(6)
   eq(w.apiRows[1].label:GetText(), "Kill-Meldungen im Chat", "Info: Kill-Zeile")
   eq(w.apiRows[1].value:GetText(), "noch keine gesehen", "Info: noch keine Kill-Zeile gesehen")
   eq(w.apiRows[3].value:GetText(), "keine (normal im Forever-Client)", "Info: Kampflog liefert nichts")
@@ -870,7 +870,7 @@ do
   eq(UI.themeId, "horde", "Standardschema: Horde (Rot)")
   local c = UI.COLORS
   check(c.accent[1] > 0.8 and c.accent[2] < 0.2, "Akzent ist Rot")
-  eq(#w.nav, 5, "Seitenleiste mit 5 Eintraegen")
+  eq(#w.nav, 6, "Seitenleiste mit 6 Eintraegen")
   eq(w.nav[2].title:GetText(), "GILDENRUHM", "Eintrag in Grossbuchstaben")
   check(w.nav[2].sub:GetText():find("Punkte"), "Untertitel zeigt Punkte")
   check(w.nav[1].sub:GetText():find("Bereit") or w.nav[1].sub:GetText():find("Snapshot"), "Untertitel zeigt Status")
@@ -1370,6 +1370,108 @@ do
   H.advance(env, 2); H.fire(env, "CHAT_MSG_COMBAT_XP_GAIN", "Bär stirbt, Ihr erhaltet 50 Erfahrung.")
   check(all_print(env):find("Gegner: " .. r.kills), "mit Schalter eine Chat-Meldung")
   check(ns.state.lastError == nil, "keine Addon-Fehler")
+end
+
+-- Tetris-Logik, Spiele-Reiter, Tastaturabfang, Bestenliste und Sync (0.8.0)
+do
+  local T = select(2, fresh()).Tetris
+  local function newg(seq)   -- deterministischer Beutel
+    return T.New({ rng = function(n) return n end })
+  end
+  local g = newg()
+  eq(T.W, 10, "Brett 10 breit"); eq(T.H, 20, "Brett 20 hoch")
+  for _, k in ipairs(T.KINDS) do
+    for r = 1, 4 do eq(#T.SHAPES[k][r], 4, "Stein " .. k .. " hat 4 Zellen (Drehung " .. r .. ")") end
+  end
+  local seen = {}
+  local g2 = T.New({ rng = function(n) return 1 end })
+  for _ = 1, 14 do seen[g2.cur.kind] = (seen[g2.cur.kind] or 0) + 1; T.HardDrop(g2); if g2.over then break end end
+  -- Bewegen / Wand
+  local x0 = g.cur.x
+  check(T.Move(g, -1) and g.cur.x == x0 - 1, "Stein nach links")
+  for _ = 1, 12 do T.Move(g, -1) end
+  eq(T.Move(g, -1), false, "an der linken Wand Schluss")
+  -- Drehen mit Wandausweichen
+  local rotOk = T.Rotate(g, 1); check(rotOk, "Drehen an der Wand klappt (Ausweichen)")
+  for _, c in ipairs(T.Cells(g.cur)) do check(c[1] >= 0 and c[1] < 10, "Zelle bleibt im Brett") end
+  -- Soft / Hard Drop, Punkte
+  local g3 = T.New({ rng = function(n) return 1 end })
+  local s0 = g3.score; T.SoftDrop(g3); eq(g3.score, s0 + 1, "Pfeil runter: +1 Punkt")
+  local gy = T.GhostY(g3); local dist = gy - g3.cur.y
+  T.HardDrop(g3); eq(g3.score, s0 + 1 + 2 * dist, "Leertaste: +2 je Zeile"); check(g3.pieces == 1, "Stein gesetzt")
+  -- Zeilen: Brett unten fast voll, dann I-Stein
+  local g4 = T.New({ rng = function(n) return n end })
+  for y = 16, 19 do for x = 0, 9 do g4.board[y][x] = 1 end end
+  for y = 16, 19 do g4.board[y][0] = 0 end
+  g4.cur = { kind = "I", rot = 2, x = -2, y = 0 }   -- senkrecht in Spalte 0 (Drehung 2: x = n-1-y -> Spalte 2 des Feldes)
+  eq(T.Move(g4, 0), true, "senkrechter I-Stein steht frei")
+  T.HardDrop(g4); eq(g4.lines, 4, "vier Zeilen auf einmal"); eq(g4.score >= 1200, true, "Tetris-Punkte 1200 x Stufe 1")
+  -- Stufe steigt, Game Over
+  local g5 = T.New({ rng = function(n) return 1 end })
+  g5.lines = 9; g5.level = 0
+  check(T.Interval(0) > T.Interval(5) and T.Interval(5) > T.Interval(30) and T.Interval(30) >= 0.06, "Schwerkraft wird schneller, mit Untergrenze")
+  local g6 = T.New({ rng = function(n) return 1 end })
+  for _ = 1, 40 do T.HardDrop(g6); if g6.over then break end end
+  check(g6.over, "Stapel bis oben = Game Over")
+  eq(T.Step(g6, 5), false, "nach Game Over keine Schwerkraft")
+  local g7 = T.New({ rng = function(n) return 1 end }); local y7 = g7.cur.y
+  check(T.Step(g7, T.Interval(0) + 0.01) and g7.cur.y == y7 + 1, "Schwerkraft senkt den Stein")
+
+  -- Oberflaeche
+  local env, ns = fresh()
+  H.login(env, ns)
+  env.SlashCmdList.GUILDHORIZON("show")
+  local UI, w = ns.UI, ns.UI.w
+  eq(UI.NAV[5].title, "Spiele", "Rubrik Spiele an Stelle 5"); eq(UI.NAV[6].title, "Info", "Info bleibt letzte Rubrik")
+  eq(w.nav[5].title:GetText(), "SPIELE", "Seitenleiste zeigt Spiele")
+  env.SlashCmdList.GUILDHORIZON("tetris")
+  check(w.pages[5]:IsShown() and UI.tab == 5, "/gh tetris oeffnet den Spiele-Reiter")
+  local G = w.games
+  check(G.cells[0] ~= nil and G.cells[199] ~= nil, "200 Brettzellen")
+  UI.GameStart(); eq(UI.game.mode, "playing", "Spiel laeuft"); check(G.captured, "Tastatur abgefangen")
+  local gm = UI.game.g
+  local kx = gm.cur.x
+  G.kf.scripts.OnKeyDown(G.kf, "LEFT"); eq(gm.cur.x, kx - 1, "Pfeil links bewegt")
+  G.kf.scripts.OnKeyDown(G.kf, "RIGHT"); eq(gm.cur.x, kx, "Pfeil rechts bewegt")
+  local rot0 = gm.cur.rot; G.kf.scripts.OnKeyDown(G.kf, "UP"); check(gm.cur.rot ~= rot0 or gm.cur.kind == "O", "Pfeil hoch dreht")
+  local sc = gm.score; G.kf.scripts.OnKeyDown(G.kf, "DOWN"); check(gm.score >= sc, "Pfeil runter")
+  local pcs = gm.pieces; G.kf.scripts.OnKeyDown(G.kf, "SPACE"); eq(gm.pieces, pcs + 1, "Leertaste setzt den Stein sofort")
+  G.kf.scripts.OnUpdate(G.kf, 0.5)
+  G.kf.scripts.OnKeyDown(G.kf, "ESCAPE"); eq(UI.game.mode, "paused", "Esc pausiert"); check(not G.captured, "Tastatur nach Pause frei")
+  local kk = gm.cur.x; G.kf.scripts.OnKeyDown(G.kf, "LEFT"); eq(gm.cur.x, kk, "in der Pause keine Steuerung")
+  G.btnPause:Click(); eq(UI.game.mode, "playing", "Weiter setzt fort"); check(G.captured, "Tastatur wieder abgefangen")
+  UI.SelectTab(1); eq(UI.game.mode, "paused", "Reiterwechsel pausiert"); check(not G.captured, "Tastatur frei nach Reiterwechsel")
+  UI.SelectTab(5)
+  -- Spielende, Bestwert, Liste
+  UI.GameStart()
+  local gg = UI.game.g
+  for _ = 1, 60 do if gg.over then break end; G.kf.scripts.OnKeyDown(G.kf, "SPACE") end
+  eq(UI.game.mode, "over", "Spiel vorbei"); check(not G.captured, "Tastatur nach Spielende frei")
+  local d = env.GuildHorizonDB.games
+  check(d and d.tetris.best > 0 and d.tetris.plays == 1, "Bestwert gespeichert")
+  local best = d.tetris.best
+  local b = ns.Games.Board(); eq(#b, 1, "Liste enthaelt mich"); eq(b[1].me, true, "eigener Eintrag markiert")
+  -- Sync: Senden nur mit API, Empfangen mit Pruefung
+  local sent = {}
+  env.C_ChatInfo = { SendAddonMessage = function(p, m, c) sent[#sent + 1] = { p, m, c } end, RegisterAddonMessagePrefix = function() return true end }
+  eq(ns.Games.SyncStatus(), "ok", "Sync bereit")
+  check(ns.Games.Broadcast(), "Bestwert wird gesendet")
+  eq(sent[#sent][1], "GHGAMES", "Praefix"); eq(sent[#sent][3], "GUILD", "Gildenkanal"); check(sent[#sent][2]:find("^T1|" .. best .. "|"), "Nachricht mit Bestwert")
+  H.fire(env, "CHAT_MSG_ADDON", "GHGAMES", "T1|5000|12|3", "GUILD", "Arthas-Mal'Ganis")
+  H.fire(env, "CHAT_MSG_ADDON", "GHGAMES", "T1|999999999999|1|1", "GUILD", "Cheater")
+  H.fire(env, "CHAT_MSG_ADDON", "GHGAMES", "T1|7000|1|1", "SAY", "Falsch")
+  H.fire(env, "CHAT_MSG_ADDON", "GHGAMES", "T1|abc", "GUILD", "Kaputt")
+  H.fire(env, "CHAT_MSG_ADDON", "FREMD", "T1|9000|1|1", "GUILD", "Fremd")
+  b = ns.Games.Board()
+  eq(#b, 2, "nur gueltige fremde Eintraege"); check(env.GuildHorizonDB.games.board.Arthas and env.GuildHorizonDB.games.board.Arthas.score == 5000, "Realm abgeschnitten, Wert gemerkt")
+  H.fire(env, "CHAT_MSG_ADDON", "GHGAMES", "REQ", "GUILD", "Jaina"); check(#sent >= 2, "Anfrage wird mit eigenem Bestwert beantwortet")
+  UI.SetGamesSub("B")
+  eq(w.games.rows[1].f[2]:GetText():find("Arthas") ~= nil or w.games.rows[1].f[2]:GetText():find("Glorius") ~= nil, true, "Bestenliste zeigt Namen")
+  check(w.games.count:GetText():find("2 Mitglieder"), "Zaehler Mitglieder")
+  env.GuildHorizonDB.settings.sync = false
+  eq(ns.Games.SyncStatus(), "off", "Sync aus"); local n0 = #sent; ns.Games.Broadcast(); eq(#sent, n0, "bei Sync aus wird nichts gesendet")
+  H.fire(env, "CHAT_MSG_ADDON", "GHGAMES", "T1|8000|1|1", "GUILD", "Thrall"); eq(env.GuildHorizonDB.games.board.Thrall, nil, "bei Sync aus wird nichts gespeichert")
+  check(ns.state.lastError == nil, "Spiele ohne Addon-Fehler")
 end
 
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))

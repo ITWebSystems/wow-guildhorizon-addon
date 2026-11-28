@@ -212,6 +212,8 @@ local function card(parent, x, y, w, h, fillRole, R, noGlow)
   return f
 end
 
+UI.card, UI.rect, UI.wrap = card, rect, wrap
+
 -- Fortschrittsbalken als Pille; Wert 0..1
 local function pill(parent, w, h)
   local f = create("Frame", nil, parent)
@@ -319,10 +321,13 @@ local NAV = {
   { title = "Gildenruhm",    icon = "INV_Jewelry_Trinketpvp_01" },
   { title = "Würfel",        icon = "INV_Misc_Dice_02" },
   { title = "Einstellungen", icon = "INV_Misc_Gear_01" },
+  { title = "Spiele",        icon = "INV_Misc_Dice_01" },
   { title = "Info",          icon = "INV_Misc_Book_09" },
 }
 UI.NAV = NAV
-UI.TABS = { NAV[1].title, NAV[2].title, NAV[3].title, NAV[4].title, NAV[5].title }
+UI.TABS = {}
+for i, n in ipairs(NAV) do UI.TABS[i] = n.title end
+UI.TAB_GAMES, UI.TAB_INFO = 5, 6
 UI.ROWS_PER_PAGE = 5
 UI.ROLL_ROWS, UI.ROLL_ROW_H = 6, 60
 UI.ROW_H = 74
@@ -427,7 +432,8 @@ function UI.Refresh()
   elseif tab == 2 then UI.RefreshFame()
   elseif tab == 3 then UI.RefreshRolls()
   elseif tab == 4 then for _, c in ipairs(w.checks) do c.Refresh() end; UI.RefreshSlider(); UI.RefreshSwatches(); UI.RefreshHudButtons()
-  elseif tab == 5 then UI.RefreshInfo() end
+  elseif tab == 5 then if UI.RefreshGames then UI.RefreshGames() end
+  elseif tab == 6 then UI.RefreshInfo() end
 end
 
 function UI.RefreshNav()
@@ -437,7 +443,7 @@ function UI.RefreshNav()
   local total = UI.Stats(nil)
   local th = ns.THEME_BY_ID[UI.themeId]
   local nr = #ns.Rolls.History()
-  local subs = { head, pts .. " Punkte  ·  " .. got .. "/" .. total, nr == 1 and "1 Wurf gespeichert" or (nr .. " Würfe gespeichert"), th and th.name or "", "v" .. ns.VERSION }
+  local subs = { head, pts .. " Punkte  ·  " .. got .. "/" .. total, nr == 1 and "1 Wurf gespeichert" or (nr .. " Würfe gespeichert"), th and th.name or "", UI.GamesSub and UI.GamesSub() or "", "v" .. ns.VERSION }
   for i, n in ipairs(w.nav) do n.sub:SetText(subs[i]) end
   local c = C[lvl] or C.idle
   w.nav[1].sub:SetTextColor(c[1], c[2], c[3])
@@ -820,6 +826,7 @@ end
 function UI.SelectTab(i)
   if not UI.Ensure() then return false end
   UI.tab = i
+  if i ~= UI.TAB_GAMES and UI.GamesLeave then UI.GamesLeave() end   -- Spiel pausiert, Tastatur wird frei
   for k, pg in ipairs(UI.w.pages) do
     if k == i then pg:Show() else pg:Hide() end
     UI.w.nav[k]:SetSelected(k == i)
@@ -1283,7 +1290,7 @@ local function buildSettings(p, w)
   option(c2, -136, "Öffentliche Gildennotizen", "notes", true, "Offiziersnotizen werden nie gelesen.")
   option(c2, -214, "Position mit Gilden-Addons teilen", "share_position", false,
          "Freiwillig, standardmäßig aus. Wirkt mit dem Gilden-Sync (kommende Version); auf der Website sehen es nur Administratoren.")
-  option(c2, -298, "Gilden-Sync", "sync", true, "Austausch mit anderen GuildHorizon-Addons deiner Gilde (kommende Version).")
+  option(c2, -298, "Gilden-Sync", "sync", true, "Austausch mit anderen GuildHorizon-Addons deiner Gilde: aktuell die Tetris-Bestenliste (Name, Punkte, Zeilen, Stufe).")
   local nt = wrap(text(c2, 12, "muted", "LEFT"), colW - 36, 40); nt:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -470)
   nt:SetText("Ohne Gilde ruht das Addon vollständig. Es sendet selbst nichts ins Internet.")
   w.chkPos, w.chkNotes, w.chkMini = w.byKey.position, w.byKey.notes, w.byKey.minimap
@@ -1456,7 +1463,8 @@ function UI.Create()
   UI.buildPage = 2; buildFame(w.pages[2], w)
   UI.buildPage = 3; buildRolls(w.pages[3], w)
   UI.buildPage = 4; buildSettings(w.pages[4], w)
-  UI.buildPage = 5; buildInfo(w.pages[5], w)
+  UI.buildPage = 5; if UI.BuildGames then UI.BuildGames(w.pages[5], w) end
+  UI.buildPage = 6; buildInfo(w.pages[6], w)
   UI.buildPage = nil
 
   -- Aktualisierung nur solange sichtbar
@@ -1509,6 +1517,7 @@ function UI.Show(tab)
 end
 
 function UI.Hide()
+  if UI.GamesLeave then UI.GamesLeave() end
   if UI.frame then UI.frame:Hide() end
 end
 

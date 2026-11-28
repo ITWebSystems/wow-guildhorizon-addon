@@ -2,6 +2,18 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.8.0] – 2026-11-28 (Rubrik „Spiele“: Tetris und Gilden-Bestenliste)
+
+### Hinzugefügt
+- **Neue Rubrik „Spiele“** in der Seitenleiste vor „Info“ (Übersicht, Gildenruhm, Würfel, Einstellungen, Spiele, Info). Befehl `/gh spiele` (auch `/gh tetris`).
+- **Tetris** (`Tetris.lua`, reine Logik, `GamesUI.lua`, Oberfläche): Brett 10×20, 7 Steine im 7er-Beutel, Vorschau, Schatten des Landeplatzes, Stufe +1 je 10 Zeilen, Punkte 40/100/300/1200 × (Stufe+1), Schnellfall +1, Sofortfall +2 je Zeile. **Steuerung klassisch:** Pfeil links/rechts, Pfeil hoch dreht, Pfeil runter schneller, **Leertaste = sofort fallen**, Esc oder P = Pause.
+- **Tastenblockade während des Spiels:** Das Spiel fängt die Tastatur ab (`EnableKeyboard` + `SetPropagateKeyboardInput(false)`), damit Charakter und Chat nicht reagieren. Bei Pause, Spielende, Reiterwechsel und Schließen des Fensters wird sie wieder freigegeben.
+- **Gilden-Bestenliste** (Reiter „Bestenliste“): Rang, Name, Punkte, Zeilen, Stufe, „Zuletzt“; eigener Eintrag hervorgehoben, Zähler „N Mitglieder haben gespielt“. Gespeichert in `GuildHorizonDB.games` (nicht im Snapshot, geht nicht an den Companion).
+- **Austausch zwischen Gilden-Addons** (`Games.lua`): Bestleistung per Addon-Nachricht (Praefix `GHGAMES`, Gildenkanal, `T1|Punkte|Zeilen|Stufe`); beim Anmelden und bei „Liste aktualisieren“ wird die Liste angefragt (gedrosselt). Eingaben werden geprüft (Kanal, Praefix, Zahlenbereiche, höchstens 200 Fremdeinträge). Schalter „Gilden-Sync“ aus = nichts senden, nichts speichern. **Im Forever-Client NICHT verifiziert:** die Probe fand globales `SendAddonMessage` nicht, `C_ChatInfo.SendAddonMessage` ist ungeprüft; ohne API zeigt die Liste nur eigene Werte (mit Hinweis).
+
+### Geändert
+- Info ist jetzt Reiter 6. Hilfe-Text und Hinweis zu „Gilden-Sync“ nennen die Spiele-Bestwerte.
+
 ## [0.7.1] – 2026-11-28 (Horde/Allianz ersetzen Rot/Blau, neue Kartenrahmen)
 
 ### Geändert

@@ -17,7 +17,7 @@ local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYE
 local COMBAT_EVENT = "COMBAT_LOG_EVENT_UNFILTERED"   -- hochfrequent: nur registriert, solange das Addon aktiv ist
 local REWARD_EVENTS = { "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_COMBAT_HONOR_GAIN" }   -- Ruf-/Ehre-Meldungen (Kills zaehlen nur damit)
 local ACTIVE_EVENTS = { COMBAT_EVENT, REWARD_EVENTS[1], REWARD_EVENTS[2], "START_LOOT_ROLL",
-                        "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "MAIN_SPEC_NEED_ROLL" }
+                        "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "MAIN_SPEC_NEED_ROLL", "CHAT_MSG_ADDON" }
 S.diag = S.diag or { combat = 0, kills = 0, rewards = 0, counted = 0, killMsg = 0, chat = {} }
 -- Kandidaten fuer die Chat-Zeile "Euer Charakter besiegt ..." (welches Ereignis sie liefert, ist unverified)
 local CHAT_EVENTS = {
@@ -60,6 +60,7 @@ function ns.OnActivate()
   S.jobs.startup = ns.now() + ns.STARTUP_DELAY
   setCombatEvent(true)
   if ns.Progress then ns.Progress.Start() end
+  if ns.Games then pcall(ns.Games.OnActivate) end
 end
 
 function ns.OnDeactivate()
@@ -161,6 +162,7 @@ function ns.Tick()
     ns.RefreshActive()
   end
   if not S.active then return end
+  if ns.Games then ns.Games.Tick(now) end
   if jobs.startup and now >= jobs.startup then
     jobs.startup = nil
     S.wantRoster = true
@@ -234,6 +236,8 @@ local function handleEvent(event, arg1, ...)
     if ns.Rolls and S.active then ns.Rolls.OnRollEndAll() end
   elseif event == "MAIN_SPEC_NEED_ROLL" then
     if ns.Rolls and S.active then ns.Rolls.OnNeedRoll(arg1, ...) end
+  elseif event == "CHAT_MSG_ADDON" then
+    if ns.Games and S.active then ns.Games.OnAddon(arg1, ...) end
   elseif event == "PLAYER_ENTERING_WORLD" then
     if ns.Rolls and S.active then ns.Rolls.SyncActive() end
   elseif event == "LOOT_HISTORY_UPDATE_DROP" or event == "LOOT_HISTORY_UPDATE_ENCOUNTER" then

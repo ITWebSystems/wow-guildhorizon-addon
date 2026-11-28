@@ -48,8 +48,8 @@ end
 
 local function help()
   ns.say("Befehle: /gh - Fenster oeffnen/schliessen | /gh status - Zustand im Chat | /gh scan - jetzt erfassen | "
-         .. "/gh ruhm - Gildenruhm | /gh log - Kill-Protokoll | /gh wuerfel - letzte Bedarf/Gier-Wuerfe | /gh hud - Banner/Feed verschieben | /gh wurftest [Item-Nr. ...] - Test-Wuerfelfeed (ohne Nr.: 3 Gegenstaende parallel) | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
-  ns.say("Daten landen in GuildHorizonDB; der Companion laedt sie nach /reload oder Abmelden hoch. Dieses Addon sendet selbst nichts.")
+         .. "/gh ruhm - Gildenruhm | /gh log - Kill-Protokoll | /gh spiele - Tetris und Gilden-Bestenliste | /gh wuerfel - letzte Bedarf/Gier-Wuerfe | /gh hud - Banner/Feed verschieben | /gh wurftest [Item-Nr. ...] - Test-Wuerfelfeed (ohne Nr.: 3 Gegenstaende parallel) | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
+  ns.say("Daten landen in GuildHorizonDB; der Companion laedt sie nach /reload oder Abmelden hoch. Dieses Addon nutzt kein Netzwerk; nur die Spiel-Bestwerte gehen per Addon-Nachricht an den Gildenkanal (abschaltbar: Einstellungen > Gilden-Sync).")
 end
 
 -- Fenster oeffnen/schliessen; ohne verfuegbare Oberflaeche erscheint die Hilfe im Chat (kein Fehler).
@@ -86,6 +86,8 @@ local function dispatch(msg)
     if ns.Progress then ns.Progress.ToggleLog() end
   elseif cmd == "ruhm" or cmd == "erfolge" then
     if not (ns.UI and ns.UI.Show(2)) then help() end
+  elseif cmd == "spiele" or cmd == "tetris" or cmd == "games" then
+    if not (ns.UI and ns.UI.Show(ns.UI.TAB_GAMES or 5)) then help() end
   elseif cmd == "status" then status()
   elseif cmd == "scan" then ns.Scan()
   elseif cmd == "privacy" or cmd == "datenschutz" then privacy(words[2], words[3])
