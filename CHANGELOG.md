@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.8.3] – 2026-11-28 (Ohne Gilde ruht alles, Credits)
+
+### Geändert
+- **Charakter ohne Gilde:** Übersicht, Gildenruhm, Würfel und Spiele (inkl. Bestenliste) werden von einer Hinweiskarte „Keine Gilde“ verdeckt; Einstellungen und Info bleiben nutzbar. Die Seitenleiste zeigt „ruht – keine Gilde“, die **veraltete Mitgliederzahl** („28 Mitglieder“) verschwindet. Tetris startet nicht, Spielstände werden weder gespeichert noch gesendet, die Bestenliste ist leer. Erfassung und Zähler (Gegner, Gold, Zonen …) liefen schon bisher nur in einer Gilde (Ereignisse sind ohne Gilde nicht registriert); die angezeigten Zahlen stammten aus früherer Gildenzeit und sind jetzt verdeckt.
+- **Info-Reiter mit zwei Tabs:** „Info“ (bisherige Ansicht) und **„Credits“** (Mitwirkende). Die Namen stehen in der neuen Datei `GuildHorizon/Credits.lua` und lassen sich dort einfach erweitern; leere Gruppen zeigen „Namen folgen“.
+
 ## [0.8.2] – 2026-11-28 (Namens-Fix, Farbschema-Auswahl)
 
 ### Behoben

@@ -422,18 +422,43 @@ local function treeNodes()
   return nodes
 end
 
+-- Ohne Gilde ruhen alle Funktionen: Seiten, die Gildendaten zeigen oder erzeugen, werden von einer Hinweiskarte verdeckt.
+UI.GUILD_PAGES = { 1, 2, 3, 5 }
+function UI.BuildNoGuild(page, w)
+  local ov = card(page, 0, 0, UI.BODY_W, UI.BODY_H, "bg", 12)
+  ov:SetFrameLevel((page:GetFrameLevel() or 1) + 50)
+  ov:EnableMouse(true)
+  local t = text(ov, 20, "accentHi", "CENTER", "display"); t:SetPoint("TOP", ov, "TOP", 0, -150); t:SetWidth(UI.BODY_W - 80); t:SetText("Keine Gilde")
+  local b = wrap(text(ov, 14, "text", "CENTER"), UI.BODY_W - 160, 120); b:SetPoint("TOP", ov, "TOP", 0, -194)
+  b:SetText("GuildHorizon ist ein Gilden-Addon. Solange dieser Charakter in keiner Gilde ist, ruht es: Es wird nichts erfasst, gezählt, gespeichert oder gesendet – auch Gildenruhm, Würfel und Spiele sind außer Kraft.\n\nSobald du einer Gilde beitrittst, startet alles von selbst.")
+  ov:Hide()
+  return ov
+end
+
+function UI.RefreshNoGuild()
+  local w = UI.w
+  if not (w and w.noGuild) then return end
+  local idle = not ns.Active()
+  for _, ov in pairs(w.noGuild) do if idle then ov:Show() else ov:Hide() end end
+  if idle and UI.GamePause then UI.GamePause() end
+end
+
 -- ---------------------------------------------------------------- Aktualisieren
 function UI.Refresh()
   local w = UI.w
   if not (UI.frame and w) then return end
   UI.RefreshNav()
+  UI.RefreshNoGuild()
   local tab = UI.tab or 1
   if tab == 1 then UI.RefreshOverview()
   elseif tab == 2 then UI.RefreshFame()
   elseif tab == 3 then UI.RefreshRolls()
   elseif tab == 4 then for _, c in ipairs(w.checks) do c.Refresh() end; UI.RefreshSlider(); UI.RefreshSwatches(); UI.RefreshHudButtons()
   elseif tab == 5 then if UI.RefreshGames then UI.RefreshGames() end
-  elseif tab == 6 then UI.RefreshInfo() end
+  elseif tab == 6 then
+    UI.RefreshInfo()
+    if UI.infoSub == "C" then w.creditsText:SetText(UI.CreditsText()) end
+  end
 end
 
 function UI.RefreshNav()
@@ -443,15 +468,19 @@ function UI.RefreshNav()
   local total = UI.Stats(nil)
   local th = ns.THEME_BY_ID[UI.themeId]
   local nr = #ns.Rolls.History()
+  local idle = not ns.Active()
   local subs = { head, pts .. " Punkte  ·  " .. got .. "/" .. total, nr == 1 and "1 Wurf gespeichert" or (nr .. " Würfe gespeichert"), th and th.name or "", UI.GamesSub and UI.GamesSub() or "", "v" .. ns.VERSION }
+  if idle then   -- ohne Gilde ruhen Gildenruhm, Wuerfel und Spiele
+    for _, i in ipairs({ 2, 3, 5 }) do subs[i] = "ruht – keine Gilde" end
+  end
   for i, n in ipairs(w.nav) do n.sub:SetText(subs[i]) end
   local c = C[lvl] or C.idle
   w.nav[1].sub:SetTextColor(c[1], c[2], c[3])
   local snap = GuildHorizonDB and GuildHorizonDB.snapshot
   local g = snap and snap.source and snap.source.guild_name
-  w.guildName:SetText(g or (ns.Active() and "–" or "keine Gilde"))
+  w.guildName:SetText(ns.Active() and (g or "–") or "keine Gilde")
   local gs = ns.Progress.Metrics().guild_size
-  w.guildSub:SetText(gs > 0 and (gs .. " Mitglieder") or "")
+  w.guildSub:SetText((ns.Active() and gs > 0) and (gs .. " Mitglieder") or "")
 end
 
 function UI.RefreshOverview()
@@ -1466,9 +1495,26 @@ function UI.RefreshHudButtons()
   w.btnMove:SetActive(ns.Hud.unlocked)
 end
 
-local function buildInfo(p, w)
+local function buildInfo(page, w)
   local colW = 374
-  local i1 = card(p, 0, 0, colW, 540)
+  w.infoBtns = {}
+  for i, e in ipairs({ { "I", "Info" }, { "C", "Credits" } }) do
+    local bt = UI.Button(page, e[2], 150, 28, false, function() UI.SetInfoSub(e[1]) end)
+    bt:SetPoint("TOPLEFT", page, "TOPLEFT", (i - 1) * 158, 0)
+    w.infoBtns[e[1]] = bt
+  end
+  local p = create("Frame", nil, page); p:SetSize(UI.BODY_W, UI.BODY_H - 40); p:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -40)
+  w.infoView = p
+  -- Credits: ein Textfeld, gespeist aus Credits.lua
+  local cv = create("Frame", nil, page); cv:SetSize(UI.BODY_W, UI.BODY_H - 40); cv:SetPoint("TOPLEFT", page, "TOPLEFT", 0, -40)
+  w.creditsView = cv
+  local cc = card(cv, 0, 0, UI.BODY_W, 516)
+  local ctt = text(cc, 16, "accentHi", "LEFT", "display"); ctt:SetPoint("TOPLEFT", cc, "TOPLEFT", 18, -16); ctt:SetText("Credits")
+  local cts = text(cc, 12, "muted", "LEFT"); cts:SetPoint("TOPLEFT", cc, "TOPLEFT", 18, -42); cts:SetWidth(UI.BODY_W - 36)
+  cts:SetText("Danke an alle, die an GuildHorizon mitgewirkt haben.")
+  w.creditsText = wrap(text(cc, 14, "text", "LEFT", "game"), UI.BODY_W - 36, 420); w.creditsText:SetPoint("TOPLEFT", cc, "TOPLEFT", 18, -72)
+  cv:Hide()
+  local i1 = card(p, 0, 0, colW, 516)
   local it = text(i1, 15, "bone", "LEFT", "display"); it:SetPoint("TOPLEFT", i1, "TOPLEFT", 18, -16); it:SetText("GuildHorizon  v" .. ns.VERSION)
   local ix = wrap(text(i1, 13, "muted", "LEFT"), colW - 36, 70); ix:SetPoint("TOPLEFT", i1, "TOPLEFT", 18, -46)
   ix:SetText("Your Guild. Connected. – erfasst Charakter, Gildenroster und Fortschritt für die GuildHorizon-Website. Das Addon speichert nur lokal; die Companion-App lädt hoch.")
@@ -1480,7 +1526,7 @@ local function buildInfo(p, w)
   cx:SetText("/gh  –  Fenster\n/gh ruhm  –  Gildenruhm\n/gh status  –  Zustand im Chat\n/gh scan  –  jetzt erfassen\n"
              .. "/gh probe  –  API-Prüfung im Chat\n/gh log  –  Kill-Protokoll im Chat\n/gh privacy [position|notes] [on|off]\n/gh minimap [on|off]")
 
-  local i2 = card(p, colW + 12, 0, colW, 540)
+  local i2 = card(p, colW + 12, 0, colW, 516)
   local at = text(i2, 14, "accentHi", "LEFT", "display"); at:SetPoint("TOPLEFT", i2, "TOPLEFT", 18, -16); at:SetText("Verfügbarkeit im Spiel")
   w.apiRows = {}
   for i = 1, 6 do
@@ -1494,6 +1540,28 @@ local function buildInfo(p, w)
   w.diagText = wrap(text(i2, 12, "muted", "LEFT"), colW - 36, 90); w.diagText:SetPoint("TOPLEFT", i2, "TOPLEFT", 18, -290)
   w.btnProbe = UI.Button(i2, "API prüfen (Chat)", 190, 32, false, function() ns.HandleSlash("probe"); UI.Refresh() end)
   w.btnProbe:SetPoint("BOTTOMLEFT", i2, "BOTTOMLEFT", 18, 18)
+end
+
+function UI.CreditsText()
+  local function hex(c) return string.format("|cff%02x%02x%02x", math.floor(c[1] * 255 + 0.5), math.floor(c[2] * 255 + 0.5), math.floor(c[3] * 255 + 0.5)) end
+  local head, out = hex(C.accentHi or { 1, 1, 1 }), {}
+  for _, g in ipairs(ns.CREDITS or {}) do
+    local names = {}
+    for _, n in ipairs(g.names or {}) do if type(n) == "string" and n ~= "" then names[#names + 1] = n end end
+    out[#out + 1] = head .. tostring(g.title or "") .. "|r"
+    out[#out + 1] = #names > 0 and table.concat(names, "\n") or "|cff9a9a9aNamen folgen|r"
+    out[#out + 1] = ""
+  end
+  return table.concat(out, "\n")
+end
+
+function UI.SetInfoSub(which)
+  local w = UI.w
+  if not (w and w.infoView) then return end
+  UI.infoSub = which
+  if which == "C" then w.infoView:Hide(); w.creditsView:Show(); w.creditsText:SetText(UI.CreditsText())
+  else w.creditsView:Hide(); w.infoView:Show() end
+  for k, b in pairs(w.infoBtns) do b:SetActive(k == which) end
 end
 
 function UI.ApplyBackground(retheme)
@@ -1576,7 +1644,9 @@ function UI.Create()
   UI.buildPage = 3; buildRolls(w.pages[3], w)
   UI.buildPage = 4; buildSettings(w.pages[4], w)
   UI.buildPage = 5; if UI.BuildGames then UI.BuildGames(w.pages[5], w) end
-  UI.buildPage = 6; buildInfo(w.pages[6], w)
+  UI.buildPage = 6; buildInfo(w.pages[6], w); UI.SetInfoSub(UI.infoSub or "I")
+  w.noGuild = {}
+  for _, i in ipairs(UI.GUILD_PAGES) do UI.buildPage = i; w.noGuild[i] = UI.BuildNoGuild(w.pages[i], w) end
   UI.buildPage = nil
 
   -- Aktualisierung nur solange sichtbar

@@ -92,7 +92,7 @@ end
 -- Ein Spiel ist zu Ende. Rueckgabe: neue Bestleistung (bool)
 function G.Submit(score, lines, level)
   local d = G.Data()
-  if not d then return false end
+  if not d or not ns.Active() then return false end   -- ohne Gilde nichts speichern
   score = ns.int_in(score, 0, G.MAX_SCORE) or 0
   lines = ns.int_in(lines, 0, 100000) or 0
   level = ns.int_in(level, 0, 99) or 0
@@ -140,7 +140,7 @@ end
 function G.Board()
   local d = G.Data()
   local out = {}
-  if not d then return out end
+  if not d or not ns.Active() then return out end
   local me = G.Me()
   for name, e in pairs(d.board) do
     if name ~= me and type(e) == "table" and type(e.score) == "number" then

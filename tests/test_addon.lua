@@ -1515,5 +1515,35 @@ do
   check(w.themeName:GetText() ~= w.swatches[4].name, "nach dem Verlassen wieder der gewaehlte Name")
 end
 
+-- Ohne Gilde ruht alles (0.8.3): Hinweiskarten, keine Mitgliederzahl, keine Spiele/Bestenliste; Credits-Reiter
+do
+  local env, ns = fresh({ not_in_guild = true }, { settings = {}, progress = nil, games = { tetris = { best = 100, lines = 1, level = 0, plays = 1, at = 1 }, board = { Arthas = { score = 500, lines = 1, level = 0, at = 1 } } } })
+  H.login(env, ns)
+  env.SlashCmdList.GUILDHORIZON("show")
+  local UI, w = ns.UI, ns.UI.w
+  check(not ns.Active(), "Testcharakter ohne Gilde")
+  for _, i in ipairs({ 1, 2, 3, 5 }) do UI.SelectTab(i); check(w.noGuild[i]:IsShown(), "Seite " .. i .. ": Hinweiskarte 'Keine Gilde' sichtbar") end
+  for _, i in ipairs({ 4, 6 }) do check(w.noGuild[i] == nil, "Seite " .. i .. " (Einstellungen/Info) bleibt nutzbar") end
+  UI.Refresh()
+  check(not (w.guildSub:GetText() or ""):find("Mitglieder"), "keine Mitgliederzahl ohne Gilde")
+  check((w.nav[5].sub:GetText() or ""):find("ruht"), "Spiele-Eintrag: ruht")
+  UI.GameStart(); eq(UI.game.mode, "idle", "Tetris startet ohne Gilde nicht")
+  eq(#ns.Games.Board(), 0, "Bestenliste ohne Gilde leer"); eq(ns.Games.Submit(999, 1, 1), false, "ohne Gilde wird kein Spielstand gespeichert")
+  eq(env.GuildHorizonDB.games.tetris.best, 100, "Bestwert unveraendert")
+  -- Credits
+  UI.SelectTab(6)
+  check(w.infoView:IsShown() and not w.creditsView:IsShown(), "Info zeigt zuerst die bisherige Ansicht")
+  w.infoBtns.C:Click(); check(w.creditsView:IsShown() and not w.infoView:IsShown(), "Credits-Tab")
+  local ct = w.creditsText:GetText() or ""
+  check(ct:find("ITWebSystems") and ct:find("Entwicklung") and ct:find("Namen folgen"), "Credits aus Credits.lua, leere Gruppe: Namen folgen")
+  ns.CREDITS[#ns.CREDITS + 1] = { title = "Neu", names = { "Tester Eins", "Tester Zwei" } }
+  UI.SetInfoSub("C"); check((w.creditsText:GetText() or ""):find("Tester Zwei"), "neue Gruppe erscheint ohne weitere Aenderung")
+  w.infoBtns.I:Click(); check(w.infoView:IsShown(), "zurueck zur Info")
+  -- in der Gilde: keine Hinweiskarten
+  local env2, ns2 = fresh(); H.login(env2, ns2); env2.SlashCmdList.GUILDHORIZON("show")
+  for _, i in ipairs({ 1, 2, 3, 5 }) do ns2.UI.SelectTab(i); check(not ns2.UI.w.noGuild[i]:IsShown(), "in der Gilde: Seite " .. i .. " frei") end
+  check(ns.state.lastError == nil and ns2.state.lastError == nil, "ohne Addon-Fehler")
+end
+
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))
 os.exit(failures == 0 and 0 or 1)

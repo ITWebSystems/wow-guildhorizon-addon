@@ -189,6 +189,7 @@ function UI.BuildGames(p, w)
   end
 
   function UI.GameStart()
+    if not ns.Active() then return end   -- ohne Gilde ruht auch das Spiel
     gs.g = T.New({ level = 0 })
     gs.mode, gs.newBest = "playing", false
     capture(true)
