@@ -5,7 +5,7 @@ local ADDON_NAME, ns = ...
 ns = ns or {}
 
 ns.ADDON_NAME = ADDON_NAME or "GuildHorizon"
-ns.VERSION = "0.8.1"        -- synchron mit ## Version in der .toc (Test prueft das)
+ns.VERSION = "0.8.2"        -- synchron mit ## Version in der .toc (Test prueft das)
 ns.DB_VERSION = 1           -- Format der SavedVariables (Companion erwartet db_version = 1)
 ns.SCHEMA_VERSION = 1       -- Datenvertrag v1
 
@@ -79,6 +79,19 @@ end
 function ns.guid(s)
   if type(s) == "string" and #s <= ns.LIMITS.guid and string.match(s, "^Player%-%d+%-%x+$") then return s end
   return nil
+end
+
+-- Eigener Name so, wie er in Gruppen-/Gildenmeldungen steht: UnitName liefert im Forever-Client teils nur den Vornamen
+-- ("Glorius"), das Roster den vollen ("Glorius Gotteskeule"). Voller Name aus dem Roster (je GUID gemerkt) oder dem letzten Snapshot.
+function ns.MyName()
+  local ok, short = ns.call("UnitName", "player")
+  if not (ok and type(short) == "string" and short ~= "") then short = nil end
+  local fn = ns.state and ns.state.fullName
+  if fn and type(fn.name) == "string" and (not short or string.sub(fn.name, 1, #short) == short) then return fn.name end
+  local snap = type(GuildHorizonDB) == "table" and GuildHorizonDB.snapshot
+  local saved = snap and snap.source and snap.source.character_name
+  if type(saved) == "string" and (not short or string.sub(saved, 1, #short) == short) then return saved end
+  return short
 end
 
 function ns.now()

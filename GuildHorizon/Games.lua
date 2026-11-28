@@ -23,13 +23,13 @@ function G.Data()
   local d = db.games
   if type(d.tetris) ~= "table" then d.tetris = { best = 0, lines = 0, level = 0, plays = 0, at = 0 } end
   if type(d.board) ~= "table" then d.board = {} end
+  local me = ns.MyName()
+  if me and d.board[me] then d.board[me] = nil end   -- eigene Nachricht kam zurueck (Echo) oder frueher unter anderem Namen
   return d
 end
 
 function G.Me()
-  local ok, name = ns.call("UnitName", "player")
-  if ok and type(name) == "string" and name ~= "" then return name end
-  return nil
+  return ns.MyName()
 end
 
 function G.SyncOn()

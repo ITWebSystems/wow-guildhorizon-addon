@@ -924,9 +924,9 @@ do
   chat("Thrall hat für " .. link .. " gepasst.")
   chat("Ihr habt für " .. link .. " Bedarf gewählt.")
   chat("Bedarf - 87 für " .. link .. " von Arthas")
-  chat("Bedarf - 23 für " .. link .. " von Glorius")
+  chat("Bedarf - 23 für " .. link .. " von Glorius Gotteskeule")
   local lines = ns.Rolls.Lines(link)
-  check(lines[1]:find("Bedarf %(2%)") and lines[1]:find("Arthas %(87%), Glorius %(23%)"), "Bedarf sortiert nach Wurf: " .. tostring(lines[1]))
+  check(lines[1]:find("Bedarf %(2%)") and lines[1]:find("Arthas %(87%), Glorius Gotteskeule %(23%)"), "Bedarf sortiert nach Wurf: " .. tostring(lines[1]))
   check(lines[2]:find("Gier %(1%)") and lines[2]:find("Jaina"), "Gier")
   check(lines[3]:find("Gepasst") and lines[3]:find("Thrall"), "Gepasst")
   chat("Arthas hat " .. link .. " gewonnen.")
@@ -1487,6 +1487,32 @@ do
   eq(ns.Games.SyncStatus(), "off", "Sync aus"); local n0 = #sent; ns.Games.Broadcast(); eq(#sent, n0, "bei Sync aus wird nichts gesendet")
   H.fire(env, "CHAT_MSG_ADDON", "GHGAMES", "T1|8000|1|1", "GUILD", "Thrall"); eq(env.GuildHorizonDB.games.board.Thrall, nil, "bei Sync aus wird nichts gespeichert")
   check(ns.state.lastError == nil, "Spiele ohne Addon-Fehler")
+end
+
+-- Regression 0.8.2: UnitName liefert nur den Vornamen, Meldungen den vollen Namen
+do
+  local env, ns = fresh({ unit_name = "Glorius" })
+  H.login(env, ns)
+  eq(ns.MyName(), "Glorius Gotteskeule", "eigener Name: voller Name aus dem Roster statt Vorname")
+  local h = ns.Rolls.History()
+  h[#h + 1] = { done = 1, key = "A", winner = "Glorius Gotteskeule", players = {}, order = {}, me = "Glorius" }   -- alter Eintrag mit kurzem Namen
+  h[#h + 1] = { done = 2, key = "B", winner = "Arthas", players = {}, order = {}, me = "Glorius" }
+  h[#h + 1] = { done = 3, key = "C", winner = "Glorius", players = {}, order = {}, me = "Glorius" }
+  local st = ns.Rolls.Stats()
+  eq(st.mine, 2, "Von dir gewonnen: Gewinn mit vollem Namen und alter Eintrag mit Kurznamen zaehlen")
+  -- Bestenliste: eigenes Echo und alter Eintrag unter dem vollen Namen erzeugen keinen zweiten Eintrag
+  ns.Games.Submit(5000, 10, 1)
+  env.GuildHorizonDB.games.board["Glorius Gotteskeule"] = { score = 4000, lines = 1, level = 0, at = 1 }
+  H.fire(env, "CHAT_MSG_ADDON", "GHGAMES", "T1|5000|10|1", "GUILD", "Glorius Gotteskeule")
+  local b = ns.Games.Board()
+  eq(#b, 1, "Bestenliste: ich erscheine nur einmal"); eq(b[1].name, "Glorius Gotteskeule", "mit vollem Namen")
+  -- Farbschema-Name: Mouseover bleibt beim 1-s-Refresh stehen
+  env.SlashCmdList.GUILDHORIZON("show"); ns.UI.SelectTab(4)
+  local w = ns.UI.w
+  w.swatches[4].btn.scripts.OnEnter(w.swatches[4].btn)
+  ns.UI.Refresh(); eq(w.themeName:GetText(), w.swatches[4].name, "Mouseover-Name bleibt beim Refresh")
+  w.swatches[4].btn.scripts.OnLeave(w.swatches[4].btn)
+  check(w.themeName:GetText() ~= w.swatches[4].name, "nach dem Verlassen wieder der gewaehlte Name")
 end
 
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))

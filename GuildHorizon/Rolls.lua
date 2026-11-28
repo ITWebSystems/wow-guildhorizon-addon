@@ -116,10 +116,7 @@ local function normalize(text)
   return text
 end
 
-local function myName()
-  local ok, n = ns.call("UnitName", "player")
-  return (ok and type(n) == "string" and n) or "Du"
-end
+local function myName() return ns.MyName() or "Du" end
 
 -- Zeile -> { kind, player, item, roll, won, allpassed } oder nil
 function R.Parse(text)

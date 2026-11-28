@@ -718,7 +718,10 @@ function UI.Slider(parent, width, getv, commit, preview)
   local s = create("Frame", nil, parent)
   s:SetSize(width, 28)
   local track = pill(s, width, 8); track:SetPoint("LEFT", s, "LEFT", 0, 0)
-  local knob = create("Frame", nil, s); knob:SetSize(20, 20); knob.surf = surface(knob, "bone", 10)
+  local knob = create("Frame", nil, s); knob:SetSize(22, 22)
+  local kring = nine(knob, "BACKGROUND", C.accent, 11, 0)       -- Akzentring, innen heller Knopf
+  local kfill = nine(knob, "BORDER", C.bone, 9, 2)
+  reg(function() kring:SetColor(C.accent); kfill:SetColor(C.bone) end)
   local hit = create("Button", nil, s); hit:SetSize(width + 20, 28); hit:SetPoint("LEFT", s, "LEFT", -10, 0)
   s.hit = hit
   local function frac(v) return (v - UI.SCALE_MIN) / (UI.SCALE_MAX - UI.SCALE_MIN) end
@@ -778,12 +781,14 @@ end
 function UI.RefreshSwatches()
   local w = UI.w
   local cur = UI.CurrentThemeSetting()
+  local curName
   for _, sw in ipairs(w.swatches or {}) do
-    local on = sw.id == cur
-    sw.btn.surf:SetEdge(on and "accentHi" or "line")
-    sw.btn.surf:SetRole(on and "panel2" or "panel")
-    if on then w.themeName:SetText(sw.name) end
+    sw.st.sel = sw.id == cur
+    sw.apply()
+    if sw.st.sel then curName = sw.name end
   end
+  -- Name: waehrend des Ueberfahrens der des Feldes unter der Maus (bleibt auch beim 1-s-Refresh), sonst der gewaehlte
+  w.themeName:SetText(w.themeHover or curName or "")
 end
 
 function UI.RefreshInfo()
@@ -1353,22 +1358,39 @@ local function buildSettings(p, w)
   w.swatches = {}
   local entries = { { id = "auto", name = "Automatisch (nach Fraktion)" } }
   for _, th in ipairs(ns.THEMES) do entries[#entries + 1] = { id = th.id, name = th.name, tokens = th.tokens } end
+  local SLOT = 56
   for i, e in ipairs(entries) do
     local b = create("Button", nil, c1)
-    b:SetSize(40, 40)
-    b:SetPoint("TOPLEFT", c1, "TOPLEFT", 18 + (i - 1) * 44, -338)
-    b.surf = surface(b, "panel", 10, "line")
+    b:SetSize(46, 46)
+    b:SetPoint("TOPLEFT", c1, "TOPLEFT", 18 + (i - 1) * SLOT, -334)
+    -- Rahmen (2 Einheiten, gefuellt statt Linie: bei jeder Skalierung sauber): gewaehlt = hell, Mouseover = Akzent, sonst dezent
+    local frameN = nine(b, "BACKGROUND", C.line, 12, 0)
+    nine(b, "BORDER", C.bg, 10, 2)
     if e.tokens then
-      local inner = create("Frame", nil, b); inner:SetSize(24, 24); inner:SetPoint("CENTER", b, "CENTER", 0, 0)
-      nine(inner, "ARTWORK", e.tokens.accent, 8, 0)
-    else
-      local l = rect(b, "ARTWORK", ns.THEME_BY_ID.horde.tokens.accent); l:SetSize(12, 24); l:SetPoint("CENTER", b, "CENTER", -6, 0)
-      local r = rect(b, "ARTWORK", ns.THEME_BY_ID.allianz.tokens.accent); r:SetSize(12, 24); r:SetPoint("CENTER", b, "CENTER", 6, 0)
+      local inner = create("Frame", nil, b); inner:SetSize(28, 28); inner:SetPoint("CENTER", b, "CENTER", 0, 0)
+      nine(inner, "ARTWORK", e.tokens.accent, 9, 0)
+    else   -- Automatisch: zwei ueberlappende Scheiben (Horde-Rot, Allianz-Blau)
+      local l = create("Frame", nil, b); l:SetSize(22, 22); l:SetPoint("CENTER", b, "CENTER", -6, 0)
+      nine(l, "ARTWORK", ns.THEME_BY_ID.horde.tokens.accent, 8, 0)
+      local r = create("Frame", nil, b); r:SetSize(22, 22); r:SetPoint("CENTER", b, "CENTER", 6, 0)
+      nine(r, "ARTWORK", ns.THEME_BY_ID.allianz.tokens.accent, 8, 0)
+      r:SetFrameLevel((l:GetFrameLevel() or 1) + 1)
     end
+    local short = string.match(e.name, "^[^%(]+") or e.name
+    short = string.gsub(short, "%s+$", "")
+    if e.id == "auto" then short = "Auto" end
+    local lab = text(c1, 11, "muted", "CENTER"); lab:SetPoint("TOPLEFT", c1, "TOPLEFT", 18 + (i - 1) * SLOT - 5, -384); lab:SetWidth(SLOT); lab:SetText(short)
+    local sw = { id = e.id, name = e.name, btn = b, st = { sel = false, hover = false } }
+    sw.apply = function()
+      frameN:SetColor(sw.st.sel and C.bone or (sw.st.hover and C.accentHi or C.line))
+      local c = sw.st.sel and C.bone or (sw.st.hover and C.accentHi or C.muted)
+      lab:SetTextColor(c[1], c[2], c[3])
+    end
+    reg(sw.apply)
     b:SetScript("OnClick", function() UI.SetTheme(e.id) end)
-    b:SetScript("OnEnter", function() w.themeName:SetText(e.name) end)
-    b:SetScript("OnLeave", function() UI.RefreshSwatches() end)
-    w.swatches[i] = { id = e.id, name = e.name, btn = b }
+    b:SetScript("OnEnter", function() sw.st.hover = true; sw.apply(); w.themeHover = e.name; UI.RefreshSwatches() end)
+    b:SetScript("OnLeave", function() sw.st.hover = false; sw.apply(); w.themeHover = nil; UI.RefreshSwatches() end)
+    w.swatches[i] = sw
   end
   option(c1, -410, "Chat-Meldung bei Gegnern", "kill_chat", false, "Eine Zeile pro gezähltem Gegner (Anzahl und Erfahrung). Standard: aus.")
   w.btnReset = UI.Button(c1, "Fensterposition zurücksetzen", 250, 32, false, function() UI.ResetPosition() end)

@@ -815,8 +815,7 @@ function Hud.TestFeed(...)
   local ids = {}
   for _, v in ipairs({ ... }) do local n = tonumber(v); if n then ids[#ids + 1] = n end end
   if #ids == 0 then ids = Hud.TEST_ITEMS end
-  local okn, me = ns.call("UnitName", "player")
-  me = (okn and type(me) == "string") and me or "Du"
+  local me = ns.MyName() or "Du"
   local okc, _, myClass = ns.call("UnitClass", "player")
   purgeTests()
   Hud.sim = {}

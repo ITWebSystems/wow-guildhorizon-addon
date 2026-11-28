@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.8.2] – 2026-11-28 (Namens-Fix, Farbschema-Auswahl)
+
+### Behoben
+- **„Von dir gewonnen: 0 von 39“ stimmte nicht:** `UnitName("player")` liefert im Forever-Client nur den Vornamen („Glorius“), Beute-Meldungen und Beuteverlauf den vollen Namen („Glorius Gotteskeule“). Neu: `ns.MyName()` (voller Name aus dem Roster bzw. letztem Snapshot, sonst `UnitName`) für Würfel-Auswertung, Verlauf, Spiele und Test-Feed. Ältere Verlaufseinträge, die mit dem Kurznamen gespeichert wurden, zählen weiterhin. Funktioniert für jeden Spieler, auch ohne Leerzeichen im Namen, weil dann beide Namen gleich sind.
+- **Doppelter Eintrag in der Bestenliste** („Glorius (du)“ und „Glorius Gotteskeule“): Die eigene Addon-Nachricht kam als Echo zurück und wurde unter dem vollen Namen als Fremder gespeichert. Der eigene Name wird nicht mehr als Fremder aufgenommen, vorhandene Doppel verschwinden automatisch.
+- **Farbschema-Name sprang beim Überfahren zurück:** der 1-s-Refresh überschrieb den Namen unter der Maus. Er bleibt jetzt stehen.
+
+### Geändert
+- **Farbschema-Auswahl:** größere Felder (46) mit sauberem, gefülltem 2er-Rahmen (gewählt = hell, Mouseover = Akzent), **Beschriftung unter jedem Feld** (Auto, Horde, Allianz, Gold, Smaragd, Arkan); „Automatisch“ als zwei überlappende Scheiben.
+- **Schieberegler:** runder Knopf mit Akzentring statt flacher Scheibe.
+
 ## [0.8.1] – 2026-11-28 (Würfel-Verlauf überarbeitet)
 
 ### Geändert
