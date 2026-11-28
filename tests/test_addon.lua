@@ -1568,6 +1568,8 @@ do
     check(m.icon or m.text:find("/focus", 1, true), "Makro " .. i .. " hat ein Symbol (oder nutzt das Ersatzsymbol)")
     if m.spell and m.text:find("known:", 1, true) then check(m.text:find(m.spell[2], 1, true), "Makro " .. i .. " enthaelt den deutschen Namen") end
   end
+  check(M.cls.HUNTER.btn.Retint and M.cls.MAGE.btn.Retint and M.grp[1].btn.Retint and M.modeBtns.class.Retint, "Makro-Buttons in Klassenfarbe")
+  eq(UI.CLASS_COLORS.HUNTER[2] > 0.8, true, "Jaegerfarbe gruen")
   -- Skillungen
   eq(UI.macro.group, "all", "Start: Klassenweit"); check(M.grow:IsShown(), "Skillungs-Reihe fuer den Jaeger sichtbar")
   local bmg = ns.MACROS.classes[2].groups[2]

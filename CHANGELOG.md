@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.9.3] – 2026-11-28 (Makros: Buttons in Klassenfarbe)
+
+### Geändert
+- **Makro-Buttons in Klassenfarbe** (Modus, Klassen, Skillungen): normal Schrift in Klassenfarbe auf der Theme-Fläche, Mouseover leicht getönt, gewählt kräftig getönt mit hellem Rand und **heller statt dunkler Schrift**. Deaktivierte Einträge bleiben grau. Farben wie im Spiel (Jäger grün, Druide orange, Magier hellblau …).
+
 ## [0.9.2] – 2026-11-28 (Makros: Unterkategorien, Tierherrschaft)
 
 ### Hinzugefügt

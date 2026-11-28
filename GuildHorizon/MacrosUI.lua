@@ -11,6 +11,44 @@ local LINE_H, WRAP = 17, 92           -- Zeilenhoehe, geschaetzte Zeichen je Zei
 local ms = { mode = "class", class = nil, group = nil, page = 1 }
 UI.macro = ms
 
+-- Klassenfarben (wie im Spiel); Fallback: Akzent
+local CLASS_COLORS = {
+  DRUID = { 1.00, 0.49, 0.04 }, HUNTER = { 0.67, 0.83, 0.45 }, MAGE = { 0.41, 0.80, 0.94 }, PALADIN = { 0.96, 0.55, 0.73 },
+  PRIEST = { 1.00, 1.00, 1.00 }, ROGUE = { 1.00, 0.96, 0.41 }, SHAMAN = { 0.00, 0.44, 0.87 }, WARLOCK = { 0.58, 0.51, 0.79 },
+  WARRIOR = { 0.78, 0.61, 0.43 },
+}
+UI.CLASS_COLORS = CLASS_COLORS
+
+-- Button in Klassenfarbe: getan wird nur die Faerbung (Fuellung, Rand, Schrift), nie dunkle Schrift auf hellem Grund.
+-- getCol() liefert die Farbe, off() ob der Button deaktiviert ist. Normal: Theme-Flaeche mit Schrift in Klassenfarbe;
+-- Mouseover: leicht getoent; gewaehlt: kraeftig getoent mit hellem Rand und heller Schrift.
+local function tint(b, getCol, off)
+  local C = UI.COLORS
+  local rawText = b.label.SetTextColor
+  b.label.SetTextColor = function() end            -- Button-eigene Schriftfarbe (dunkel auf Akzent) unterdruecken
+  local function mix(a, c, k) return { a[1] * (1 - k) + c[1] * k, a[2] * (1 - k) + c[2] * k, a[3] * (1 - k) + c[3] * k } end
+  function b.surf.SetRole()
+    local col = getCol() or C.accentHi
+    local base = C.panel2 or { 0.1, 0.1, 0.1 }
+    if off() then
+      b.surf.direct = base; b.surf.fill:SetColor(base)
+      if b.surf.edge then b.surf.edge:SetColor(C.line or base) end
+      rawText(b.label, 0.45, 0.45, 0.48)
+    elseif b.st.active then
+      b.surf.direct = mix(base, col, 0.42); b.surf.fill:SetColor(b.surf.direct)
+      if b.surf.edge then b.surf.edge:SetColor(mix(col, { 1, 1, 1 }, 0.25)) end
+      local t = mix(col, { 1, 1, 1 }, 0.55); rawText(b.label, t[1], t[2], t[3])
+    else
+      local k = b.st.hover and 0.22 or 0
+      b.surf.direct = mix(base, col, k); b.surf.fill:SetColor(b.surf.direct)
+      if b.surf.edge then b.surf.edge:SetColor(mix(C.line or base, col, b.st.hover and 0.8 or 0.45)) end
+      rawText(b.label, col[1], col[2], col[3])
+    end
+  end
+  b.surf.SetRole()
+  b.Retint = b.surf.SetRole
+end
+
 local function classList() return (ns.MACROS and ns.MACROS.classes) or {} end
 
 local function currentClass()
@@ -105,6 +143,7 @@ function UI.BuildMacros(p, w)
   for i, e in ipairs({ { "class", "Klassenspezifisch" }, { "general", "Allgemein" } }) do
     local b = UI.Button(p, e[2], 170, 28, false, function() UI.SetMacroMode(e[1]) end)
     b:SetPoint("TOPLEFT", p, "TOPLEFT", (i - 1) * 178, 0)
+    tint(b, function() return CLASS_COLORS[ms.class] end, function() return false end)
     M.modeBtns[e[1]] = b
   end
   local help = text(p, 12, "muted", "RIGHT"); help:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, -2); help:SetWidth(400); help:SetHeight(30); help:SetWordWrap(true)
@@ -122,9 +161,9 @@ function UI.BuildMacros(p, w)
       UI.RefreshMacros(); if UI.RefreshNav then UI.RefreshNav() end
     end)
     b:SetPoint("TOPLEFT", row, "TOPLEFT", (i - 1) * (bw + gap), 0)
+    tint(b, function() return CLASS_COLORS[c.id] end, function() return not c.ready end)
     local cap
     if not c.ready then
-      b.label:SetTextColor(0.45, 0.45, 0.48)
       cap = text(row, 10, "muted", "CENTER"); cap:SetPoint("TOP", b, "BOTTOM", 0, -3); cap:SetWidth(bw)
       cap:SetText("bald")
     end
@@ -143,6 +182,7 @@ function UI.BuildMacros(p, w)
     end)
     b:SetPoint("TOPLEFT", grow, "TOPLEFT", (i - 1) * 178, 0)
     local cap = text(grow, 10, "muted", "CENTER"); cap:SetPoint("TOP", b, "BOTTOM", 0, -3); cap:SetWidth(170)
+    tint(b, function() return CLASS_COLORS[ms.class] end, function() local gs = groupsOf(); local g = gs and gs[i]; return not (g and g.ready) end)
     M.grp[i] = { btn = b, cap = cap }
   end
   grow:Hide()
@@ -199,10 +239,10 @@ function UI.RefreshMacros()
   local w = UI.w
   local M = w and w.macros
   if not M then return end
-  for k, b in pairs(M.modeBtns) do b:SetActive(k == ms.mode) end
+  for k, b in pairs(M.modeBtns) do b:SetActive(k == ms.mode); b.Retint() end
   local isClass = ms.mode == "class"
   if isClass then M.row:Show() else M.row:Hide() end
-  for id, e in pairs(M.cls) do e.btn:SetActive(isClass and id == ms.class and e.cls.ready) end
+  for id, e in pairs(M.cls) do e.btn:SetActive(isClass and id == ms.class and e.cls.ready) end   -- SetActive faerbt ueber Retint
   local list = UI.MacroList()
   local gs = groupsOf()
   local extra = gs and GROUP_ROW or 0
@@ -212,7 +252,8 @@ function UI.RefreshMacros()
       local g = gs[i]
       if g then
         e.btn:Show(); e.btn.label:SetText(g.name); e.btn:SetActive(g.ready and g.id == ms.group)
-        if g.ready then e.btn.label:SetTextColor(0.92, 0.92, 0.92); e.cap:SetText("") else e.btn.label:SetTextColor(0.45, 0.45, 0.48); e.cap:SetText("deaktiviert (bald)") end
+        e.cap:SetText(g.ready and "" or "deaktiviert (bald)")
+        e.btn.Retint()
         e.cap:Show()
       else e.btn:Hide(); e.cap:Hide() end
     end
