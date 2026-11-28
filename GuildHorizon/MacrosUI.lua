@@ -157,7 +157,7 @@ function UI.BuildMacros(p, w)
   for i, c in ipairs(classList()) do
     local b = UI.Button(row, c.name, bw, 28, false, function()
       if not c.ready then return end
-      ms.class, ms.page = c.id, 1
+      ms.class, ms.group, ms.page = c.id, nil, 1   -- neue Klasse: wieder bei der ersten Unterkategorie
       UI.RefreshMacros(); if UI.RefreshNav then UI.RefreshNav() end
     end)
     b:SetPoint("TOPLEFT", row, "TOPLEFT", (i - 1) * (bw + gap), 0)

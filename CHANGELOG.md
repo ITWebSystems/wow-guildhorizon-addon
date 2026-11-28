@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.9.6] – 2026-11-28
+
+### Behoben
+- Makros: Beim Klassenwechsel bleibt die Unterkategorie nicht mehr hängen (z. B. „Schutz“ von Paladin zu Krieger), sondern beginnt wieder bei der ersten (Klassenweit). 0.9.5 wurde mit einem noch fehlschlagenden Test veröffentlicht, 0.9.6 behebt das.
+
 ## [0.9.5] – 2026-11-28 (Makros: Krieger)
 
 ### Hinzugefügt
