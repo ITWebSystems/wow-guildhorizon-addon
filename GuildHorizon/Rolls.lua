@@ -301,7 +301,7 @@ function R.Archive(it)
     players[n] = { choice = p.choice, roll = p.roll }
     order[i] = n
   end
-  h[#h + 1] = { at = it.at or ns.now(), done = ns.now(), key = it.key, link = it.link, winner = it.winner, allpassed = it.allpassed,
+  h[#h + 1] = { at = it.at or ns.now(), done = ns.now(), key = it.key, link = it.link, id = it.id, icon = it.icon, quality = R.Quality(it), winner = it.winner, allpassed = it.allpassed,
                 players = players, order = order, me = myName() }
   while #h > R.MAX_HISTORY do table.remove(h, 1) end
 end
@@ -359,6 +359,8 @@ function R.ClassFor(name)
   return nil
 end
 function R.ClearClassCache() classCache = {} end
+
+function R.Me() return myName() end
 
 function R.ClassName(name, class)
   class = class or R.ClassFor(name)

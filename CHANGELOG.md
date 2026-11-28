@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.8.1] – 2026-11-28 (Würfel-Verlauf überarbeitet)
+
+### Geändert
+- **Zeilen mit Gegenstandssymbol:** jede Zeile zeigt das Symbol im Qualitätsring (Grün/Blau/Lila/Orange), den Namen, **Gewinner in Klassenfarbe** mit Wurf, die Zähler **mit den Symbolen Würfel/Münze/X** und das Datum; „★ von dir gewonnen“ bei eigenen Gewinnen.
+- **Mouseover nur am Symbol und zeigt den Gegenstand** (Gegenstands-Tooltip) statt der Namensliste. Shift+Klick auf das Symbol setzt den Link in den Chat, Strg+Klick probiert an.
+- **Klick auf eine Zeile wählt sie** (Akzentrand); der neueste Wurf ist vorgewählt. Rechts zeigt eine **Detailkarte** großes Symbol, Name, Zeit, Gewinner und **wer was gewählt hat** (Symbolzeilen mit Klassenfarben und Würfen).
+- Der Verlauf speichert jetzt Gegenstands-Id, Symbol und Qualität. Ältere Einträge laden das Symbol beim Anzeigen aus dem Link nach (bis dahin Fragezeichen).
+
 ## [0.8.0] – 2026-11-28 (Rubrik „Spiele“: Tetris und Gilden-Bestenliste)
 
 ### Hinzugefügt

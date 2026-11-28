@@ -1118,35 +1118,80 @@ local function buildRolls(p, w)
   w.btnClearRolls:SetPoint("TOPRIGHT", hd, "TOPRIGHT", -18, -14)
   w.rollRows = {}
   local RH = UI.ROLL_ROW_H
+  local LW = 436                           -- Breite der Liste; rechts daneben die Detailkarte
+  local R = ns.Rolls
+
+  -- Gegenstands-Tooltip: zeigt den Gegenstand selbst (SetHyperlink), nicht die Wahl-Liste
+  local function itemTip(owner, e)
+    local tip = ns.api("GameTooltip")
+    if not (e and type(tip) == "table") then return end
+    pcall(function()
+      tip:SetOwner(owner, "ANCHOR_RIGHT")
+      local hyper = e.link or (e.id and ("item:" .. e.id)) or nil
+      local shown = false
+      if hyper and type(tip.SetHyperlink) == "function" then shown = pcall(tip.SetHyperlink, tip, hyper) end
+      if not shown then tip:AddLine(e.key or "?", 1, 0.82, 0.3) end
+      tip:Show()
+    end)
+  end
+  local function hideTip()
+    local tip = ns.api("GameTooltip")
+    if type(tip) == "table" then pcall(function() tip:Hide() end) end
+  end
+  local function iconButton(parent, size, ringR)
+    local b = create("Button", nil, parent)
+    b:SetSize(size, size)
+    b.ring = nine(b, "BACKGROUND", C.line, ringR, 0)
+    nine(b, "BORDER", C.bg, ringR - 2, 2)
+    b.tex = b:CreateTexture(nil, "ARTWORK"); b.tex:SetSize(size - 8, size - 8); b.tex:SetPoint("CENTER", b, "CENTER", 0, 0)
+    return b
+  end
+  UI.rollIconButton, UI.rollItemTip, UI.rollHideTip = iconButton, itemTip, hideTip
+
   for i = 1, UI.ROLL_ROWS do
     local fr = create("Button", nil, p)
-    fr:SetSize(PW, RH - 6); fr:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -100 - (i - 1) * RH)
+    fr:SetSize(LW, RH - 6); fr:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -100 - (i - 1) * RH)
     local r = { frame = fr }
     r.surf = surface(fr, "panel", 10, "line")
-    r.title = text(fr, 14, "bone", "LEFT", "medium"); r.title:SetPoint("TOPLEFT", fr, "TOPLEFT", 16, -8); r.title:SetWidth(PW - 250)
-    r.win = text(fr, 12, "text", "LEFT"); r.win:SetPoint("TOPLEFT", fr, "TOPLEFT", 16, -28); r.win:SetWidth(PW - 250)
-    r.sum = text(fr, 12, "muted", "LEFT"); r.sum:SetPoint("TOPLEFT", fr, "TOPLEFT", 16, -43); r.sum:SetWidth(PW - 250)
-    r.date = text(fr, 12, "muted", "RIGHT"); r.date:SetPoint("TOPRIGHT", fr, "TOPRIGHT", -16, -10); r.date:SetWidth(200)
-    fr:SetScript("OnEnter", function(self)
-      r.surf:SetRole("hover"); r.surf:SetEdge("accent")
-      local e = r.entry
-      local tip = ns.api("GameTooltip")
-      if e and type(tip) == "table" then
-        pcall(function()
-          tip:SetOwner(self, "ANCHOR_RIGHT")
-          tip:AddLine(e.key or "?", 1, 0.82, 0.3)
-          for _, l in ipairs(ns.Rolls.LinesOf(e)) do tip:AddLine(l, 1, 1, 1, true) end
-          tip:Show()
-        end)
-      end
-    end)
-    fr:SetScript("OnLeave", function()
-      r.surf:SetRole("panel"); r.surf:SetEdge("line")
-      local tip = ns.api("GameTooltip")
-      if type(tip) == "table" then pcall(function() tip:Hide() end) end
+    r.icon = iconButton(fr, 42, 9); r.icon:SetPoint("TOPLEFT", fr, "TOPLEFT", 8, -6)
+    r.title = text(fr, 14, "bone", "LEFT", "medium"); r.title:SetPoint("TOPLEFT", fr, "TOPLEFT", 58, -6); r.title:SetWidth(LW - 58 - 120)
+    r.win = text(fr, 12, "text", "LEFT", "game"); r.win:SetPoint("TOPLEFT", fr, "TOPLEFT", 58, -23); r.win:SetWidth(LW - 70)
+    r.sum = text(fr, 12, "muted", "LEFT", "game"); r.sum:SetPoint("TOPLEFT", fr, "TOPLEFT", 58, -37); r.sum:SetWidth(LW - 70)
+    r.date = text(fr, 11, "muted", "RIGHT"); r.date:SetPoint("TOPRIGHT", fr, "TOPRIGHT", -12, -8); r.date:SetWidth(116)
+    local function paintRow()
+      local sel = r.entry ~= nil and r.entry == UI.rsel
+      r.surf:SetRole((sel and "panel2") or (r.hover and "hover") or "panel")
+      r.surf:SetEdge(sel and "accentHi" or (r.hover and "accent" or "line"))
+    end
+    r.paint = paintRow
+    fr:SetScript("OnEnter", function() r.hover = true; paintRow() end)
+    fr:SetScript("OnLeave", function() r.hover = false; paintRow() end)
+    fr:SetScript("OnClick", function() if r.entry then UI.rsel = r.entry; UI.RefreshRolls() end end)
+    -- Symbol: Mouseover zeigt den Gegenstand; Klick waehlt die Zeile, Shift+Klick Link in den Chat, Strg+Klick anprobieren
+    r.icon:SetScript("OnEnter", function(self) r.hover = true; paintRow(); itemTip(self, r.entry) end)
+    r.icon:SetScript("OnLeave", function() r.hover = false; paintRow(); hideTip() end)
+    r.icon:SetScript("OnClick", function()
+      if not r.entry then return end
+      if ns.Hud and ns.Hud.ClickItem then pcall(ns.Hud.ClickItem, r.entry) end
+      UI.rsel = r.entry; UI.RefreshRolls()
     end)
     w.rollRows[i] = r
   end
+
+  -- Detailkarte (rechts): grosses Symbol, Name, Gewinner und wer was gewaehlt hat
+  local DX, DW = LW + 12, PW - LW - 12
+  local dc = card(p, DX, -100, DW, UI.ROLL_ROWS * RH - 6)
+  w.rollDetail = dc
+  dc.icon = iconButton(dc, 56, 11); dc.icon:SetPoint("TOPLEFT", dc, "TOPLEFT", 14, -14)
+  dc.icon:SetScript("OnEnter", function(self) itemTip(self, UI.rsel) end)
+  dc.icon:SetScript("OnLeave", hideTip)
+  dc.icon:SetScript("OnClick", function() if UI.rsel and ns.Hud and ns.Hud.ClickItem then pcall(ns.Hud.ClickItem, UI.rsel) end end)
+  dc.title = wrap(text(dc, 14, "bone", "LEFT", "medium"), DW - 94, 38); dc.title:SetPoint("TOPLEFT", dc, "TOPLEFT", 80, -14)
+  dc.date = text(dc, 11, "muted", "LEFT"); dc.date:SetPoint("TOPLEFT", dc, "TOPLEFT", 80, -52); dc.date:SetWidth(DW - 94)
+  dc.win = wrap(text(dc, 13, "text", "LEFT", "game"), DW - 28, 34); dc.win:SetPoint("TOPLEFT", dc, "TOPLEFT", 14, -86)
+  dc.list = wrap(text(dc, 12, "text", "LEFT", "game"), DW - 28, 190); dc.list:SetPoint("TOPLEFT", dc, "TOPLEFT", 14, -124)
+  dc.hint = wrap(text(dc, 11, "muted", "LEFT"), DW - 28, 30); dc.hint:SetPoint("BOTTOMLEFT", dc, "BOTTOMLEFT", 14, 10)
+  dc.hint:SetText("Symbol: Mouseover zeigt den Gegenstand · Shift+Klick Link in den Chat · Strg+Klick anprobieren")
   w.rollEmpty = card(p, 0, -100, PW, 120)
   w.rollEmpty.text = text(w.rollEmpty, 14, "muted", "CENTER"); w.rollEmpty.text:SetPoint("CENTER", w.rollEmpty, "CENTER", 0, 0); w.rollEmpty.text:SetWidth(PW - 60)
   local py = -100 - UI.ROLL_ROWS * RH + 2
@@ -1157,6 +1202,36 @@ local function buildRolls(p, w)
   w.rollPage = text(p, 12, "muted", "CENTER"); w.rollPage:SetPoint("TOP", p, "TOP", 0, py - 8); w.rollPage:SetWidth(160)
   p:EnableMouseWheel(true)
   p:SetScript("OnMouseWheel", function(_, delta) UI.rpage = (UI.rpage or 1) + (delta > 0 and -1 or 1); UI.RefreshRolls() end)
+end
+
+-- Symbol eines Verlaufseintrags: gespeichert, sonst aus dem Link nachgeladen (und gemerkt)
+function UI.RollIcon(e)
+  if e.icon then return e.icon end
+  local info = ns.Rolls.ItemInfo(e.link or e.id)
+  if info and info.icon then e.icon = info.icon; return e.icon end
+  return "Interface\\Icons\\INV_Misc_QuestionMark"
+end
+
+-- Zeile der Liste: Symbol (Qualitaetsring), Name, Gewinner (Klassenfarbe), Zaehler mit Symbolen, Datum
+function UI.FillRollEntry(r, e)
+  local R = ns.Rolls
+  r.icon.tex:SetTexture(UI.RollIcon(e))
+  r.icon.ring:SetColor(R.QualityColor(R.Quality(e)) or C.line)
+  r.title:SetText(e.link or e.key or "?")
+  if e.allpassed then r.win:SetText("Alle haben gepasst.")
+  elseif e.winner then
+    local roll = e.players and e.players[e.winner] and e.players[e.winner].roll
+    r.win:SetText("Gewonnen von " .. R.ClassName(e.winner) .. (roll and (" (Wurf " .. roll .. ")") or ""))
+  else r.win:SetText("Gewinner nicht gesehen.") end
+  local cnt = { need = 0, greed = 0, pass = 0 }
+  for _, pl in pairs(e.players or {}) do if cnt[pl.choice] then cnt[pl.choice] = cnt[pl.choice] + 1 end end
+  local parts = {}
+  for _, k in ipairs(R.CHOICE_ORDER) do
+    if cnt[k] > 0 then parts[#parts + 1] = (R.CHOICE_ICON[k] and ("|T" .. R.CHOICE_ICON[k] .. ":14:14|t ") or (R.CHOICE_LABEL[k] .. " ")) .. cnt[k] end
+  end
+  r.sum:SetText(#parts > 0 and table.concat(parts, "    ") or "")
+  local mine = e.winner and (e.winner == e.me or e.winner == R.Me())
+  r.date:SetText((mine and "|cffffd24d★ von dir gewonnen|r\n" or "") .. (UI.FormatDate(e.done) or ""))
 end
 
 function UI.RefreshRolls()
@@ -1174,28 +1249,43 @@ function UI.RefreshRolls()
   if UI.clearArmed and ns.now() - UI.clearArmed > 5 then UI.clearArmed = nil end
   w.btnClearRolls.label:SetText(UI.clearArmed and "Wirklich löschen?" or "Verlauf löschen")
   w.btnClearRolls:SetActive(UI.clearArmed ~= nil)
+  -- Auswahl: gemerkter Eintrag, sonst der neueste; verschwundene Eintraege (Verlauf geloescht) werden abgewaehlt
+  local found = false
+  for _, e in ipairs(h) do if e == UI.rsel then found = true; break end end
+  if not found then UI.rsel = h[n] end
   for i = 1, UI.ROLL_ROWS do
     local r = w.rollRows[i]
     local e = h[n - ((UI.rpage - 1) * UI.ROLL_ROWS + i) + 1]
     if e then
       r.entry = e
       r.frame:Show()
-      r.title:SetText(e.link or e.key or "?")
-      if e.allpassed then r.win:SetText("Alle haben gepasst.")
-      elseif e.winner then
-        local roll = e.players and e.players[e.winner] and e.players[e.winner].roll
-        r.win:SetText("Gewonnen von " .. e.winner .. (roll and (" (Wurf " .. roll .. ")") or ""))
-      else r.win:SetText("Gewinner nicht gesehen.") end
-      local cnt = { need = 0, greed = 0, pass = 0 }
-      for _, pl in pairs(e.players or {}) do if cnt[pl.choice] then cnt[pl.choice] = cnt[pl.choice] + 1 end end
-      local parts = {}
-      for _, k in ipairs(R.CHOICE_ORDER) do if cnt[k] > 0 then parts[#parts + 1] = R.CHOICE_LABEL[k] .. " " .. cnt[k] end end
-      r.sum:SetText(#parts > 0 and table.concat(parts, "  ·  ") or "")
-      r.date:SetText(UI.FormatDate(e.done, true) or "")
+      UI.FillRollEntry(r, e)
+      r.paint()
     else
       r.entry = nil
       r.frame:Hide()
     end
+  end
+  local dc = w.rollDetail
+  local sel = UI.rsel
+  if sel and n > 0 then
+    dc:Show()
+    local q = R.QualityColor(R.Quality(sel))
+    dc.icon.tex:SetTexture(UI.RollIcon(sel)); dc.icon.ring:SetColor(q or C.line)
+    dc.title:SetText(sel.link or sel.key or "?")
+    dc.date:SetText(UI.FormatDate(sel.done, true) or "")
+    if sel.allpassed then dc.win:SetText("Alle haben gepasst.")
+    elseif sel.winner then
+      local roll = sel.players and sel.players[sel.winner] and sel.players[sel.winner].roll
+      dc.win:SetText("Gewonnen von " .. R.ClassName(sel.winner) .. (roll and (" (Wurf " .. roll .. ")") or ""))
+    else dc.win:SetText("Gewinner nicht gesehen.") end
+    local lines = {}
+    for _, l in ipairs(R.LinesOf(sel, true)) do
+      if not string.find(l, "Gewonnen:", 1, true) and l ~= "Alle haben gepasst." then lines[#lines + 1] = l end
+    end
+    dc.list:SetText(table.concat(lines, "\n"))
+  else
+    dc:Hide()
   end
   if n == 0 then
     w.rollEmpty.text:SetText(R.HistoryOn() and "Noch keine Würfe gespeichert. Sobald in deiner Gruppe um Beute gewürfelt wird, erscheint der Verlauf hier."

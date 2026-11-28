@@ -1105,6 +1105,21 @@ do
   local w = UI.w
   check(w.pages[3]:IsShown(), "Wuerfel-Reiter"); eq(w.rollStats[1]:GetText(), "1", "Verlauf: Anzahl")
   check(w.rollRows[1].frame:IsShown() and w.rollRows[1].win:GetText():find("Arthas"), "Verlauf: Zeile mit Gewinner")
+  -- Verlauf (0.8.1): Symbol + Qualitaet gespeichert, Zeile waehlbar, Detailkarte, Tooltip nur am Symbol
+  local he = ns.Rolls.History()[1]
+  check(he.quality ~= nil or he.link ~= nil, "Verlauf speichert Gegenstand (Link/Qualitaet)")
+  he.icon = "Interface\\Icons\\INV_Sword_01"
+  UI.RefreshRolls()
+  eq(w.rollRows[1].icon.tex.texture, "Interface\\Icons\\INV_Sword_01", "Zeile zeigt das gespeicherte Symbol")
+  check(UI.rsel == he and w.rollDetail:IsShown(), "neuester Wurf ist vorgewaehlt, Detailkarte sichtbar")
+  check(w.rollDetail.list:GetText():find("Arthas") or (w.rollDetail.list:GetText() or "") ~= "", "Detailkarte listet die Wahlen")
+  he.icon = nil
+  eq(UI.RollIcon(he), "Interface\\Icons\\INV_Misc_QuestionMark", "ohne Symbol: Fragezeichen")
+  local tipped
+  env.GameTooltip.SetHyperlink = function(_, l) tipped = l end
+  w.rollRows[1].icon.scripts.OnEnter(w.rollRows[1].icon); eq(tipped, he.link, "Mouseover am Symbol zeigt den Gegenstand")
+  tipped = nil; w.rollRows[1].frame.scripts.OnEnter(w.rollRows[1].frame); eq(tipped, nil, "Mouseover ueber der Zeile zeigt keinen Tooltip")
+  UI.rsel = nil; w.rollRows[1].frame.scripts.OnClick(w.rollRows[1].frame); eq(UI.rsel, he, "Klick auf die Zeile waehlt sie")
   w.btnClearRolls:Click(); eq(#ns.Rolls.History(), 1, "Loeschen braucht Bestaetigung")
   w.btnClearRolls:Click(); eq(#ns.Rolls.History(), 0, "Verlauf geloescht"); check(w.rollEmpty:IsShown(), "leerer Verlauf: Hinweis")
   env.GuildHorizonDB.settings.roll_history = false

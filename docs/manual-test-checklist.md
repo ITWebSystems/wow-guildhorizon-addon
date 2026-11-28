@@ -72,6 +72,7 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 51 | Reiter „Spiele“ › Tetris: Spiel starten, Pfeiltasten und Leertaste benutzen | Stein bewegt/dreht sich, Leertaste lässt ihn sofort fallen; Charakter läuft/springt nicht; Chat-Eingabe reagiert nicht; Esc pausiert und gibt die Tasten frei | |
 | 52 | Während Tetris: anderen Reiter wählen / Fenster schließen | Spiel pausiert, Charakter lässt sich wieder steuern | |
 | 53 | Bestenliste mit zwei Accounts/Gildenmitgliedern mit dem Addon (je eine Runde spielen, „Liste aktualisieren“) | Beide Namen mit Punkten erscheinen; ohne Addon-Nachrichten-API Hinweis „keine Addon-Nachrichten“ (dann `/gh probe` senden) | |
+| 54 | Reiter „Würfel“: Zeile anklicken, Mouseover am Symbol, Shift+Klick | Zeile wird markiert, rechts Detailkarte mit Wahlen; Mouseover am Symbol zeigt den Gegenstand; Shift+Klick fügt den Link in den Chat ein; Symbole auch bei alten Einträgen sichtbar | |
 
 ## Rückmeldung
 Bitte die Ausgabe von `/gh probe`, die Ergebnisse von 4/5 und die Datei (Namen/Notizen gerne anonymisiert) als `tests/fixtures/real-*.lua` (wird nicht committet, `.gitignore`) bereitstellen – damit werden Parser, Vertrag und die Tabelle „geprüft“ abgeglichen.
