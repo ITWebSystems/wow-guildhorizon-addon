@@ -5,9 +5,10 @@ local UI = ns.UI
 if not UI then return end
 
 local SLOTS = 5                       -- Kartenplaetze; wie viele passen, haengt von der Textlaenge ab
-local AVAIL = 400                     -- Hoehe fuer Karten (ohne Kopf und Blaettern)
+local AVAIL = 400                     -- Hoehe fuer Karten (ohne Kopf und Blaettern), mit Skillungs-Reihe weniger
+local GROUP_ROW = 40                  -- Zusatzhoehe der Skillungs-Reihe
 local LINE_H, WRAP = 17, 92           -- Zeilenhoehe, geschaetzte Zeichen je Zeile im Textfeld
-local ms = { mode = "class", class = nil, page = 1 }
+local ms = { mode = "class", class = nil, group = nil, page = 1 }
 UI.macro = ms
 
 local function classList() return (ns.MACROS and ns.MACROS.classes) or {} end
@@ -52,27 +53,46 @@ end
 local function cardH(m) return 76 + boxH(m) + 14 end
 
 -- Seiten: Makros der Reihe nach, bis die Hoehe voll ist
-function UI.MacroPages(list)
+function UI.MacroPages(list, avail)
+  avail = avail or AVAIL
   local pages, cur, used = {}, {}, 0
   for _, m in ipairs(list) do
     local h = cardH(m) + 8
-    if #cur > 0 and (used + h > AVAIL or #cur >= SLOTS) then pages[#pages + 1] = cur; cur, used = {}, 0 end
+    if #cur > 0 and (used + h > avail or #cur >= SLOTS) then pages[#pages + 1] = cur; cur, used = {}, 0 end
     cur[#cur + 1] = m; used = used + h
   end
   if #cur > 0 then pages[#pages + 1] = cur end
   return pages
 end
 
+-- Skillungen der gewaehlten Klasse (nil, wenn die Klasse keine Unterkategorien hat)
+local function groupsOf()
+  if ms.mode ~= "class" then return nil end
+  local c = currentClass()
+  return c and c.ready and type(c.groups) == "table" and #c.groups > 0 and c.groups or nil
+end
+
+local function currentGroup()
+  local gs = groupsOf()
+  if not gs then return nil end
+  for _, g in ipairs(gs) do if g.id == ms.group and g.ready then return g end end
+  for _, g in ipairs(gs) do if g.ready then ms.group = g.id; return g end end
+end
+
 function UI.MacroList()
   if ms.mode == "general" then return (ns.MACROS and ns.MACROS.general) or {} end
   local c = currentClass()
-  return (c and c.ready and c.macros) or {}
+  if not (c and c.ready) then return {} end
+  local g = currentGroup()
+  if g then return g.macros or {} end
+  return c.macros or {}
 end
 
 function UI.MacrosSub()
   if ms.mode == "general" then return "Allgemein" end
   local c = currentClass()
-  return c and c.name or "Makroviewer"
+  local g = currentGroup()
+  return c and (c.name .. (g and (" · " .. g.name) or "")) or "Makroviewer"
 end
 
 function UI.BuildMacros(p, w)
@@ -110,6 +130,22 @@ function UI.BuildMacros(p, w)
     end
     M.cls[c.id] = { btn = b, cls = c }
   end
+
+  -- Skillungs-Reihe (nur bei Klassen mit Unterkategorien, z. B. Jaeger: Klassenweit, Tierherrschaft ...)
+  local grow = UI.create("Frame", nil, p); grow:SetSize(UI.BODY_W, 46); grow:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -76)
+  M.grow = grow; M.grp = {}
+  for i = 1, 6 do
+    local b = UI.Button(grow, "", 170, 28, false, function()
+      local gs = groupsOf(); local g = gs and gs[i]
+      if not (g and g.ready) then return end
+      ms.group, ms.page = g.id, 1
+      UI.RefreshMacros(); if UI.RefreshNav then UI.RefreshNav() end
+    end)
+    b:SetPoint("TOPLEFT", grow, "TOPLEFT", (i - 1) * 178, 0)
+    local cap = text(grow, 10, "muted", "CENTER"); cap:SetPoint("TOP", b, "BOTTOM", 0, -3); cap:SetWidth(170)
+    M.grp[i] = { btn = b, cap = cap }
+  end
+  grow:Hide()
 
   -- Karten mit Titel, Info, Textfeld und Zeichenzaehler
   for s = 1, SLOTS do
@@ -168,11 +204,26 @@ function UI.RefreshMacros()
   if isClass then M.row:Show() else M.row:Hide() end
   for id, e in pairs(M.cls) do e.btn:SetActive(isClass and id == ms.class and e.cls.ready) end
   local list = UI.MacroList()
-  local pg = UI.MacroPages(list)
+  local gs = groupsOf()
+  local extra = gs and GROUP_ROW or 0
+  if gs then
+    M.grow:Show()
+    for i, e in ipairs(M.grp) do
+      local g = gs[i]
+      if g then
+        e.btn:Show(); e.btn.label:SetText(g.name); e.btn:SetActive(g.ready and g.id == ms.group)
+        if g.ready then e.btn.label:SetTextColor(0.92, 0.92, 0.92); e.cap:SetText("") else e.btn.label:SetTextColor(0.45, 0.45, 0.48); e.cap:SetText("deaktiviert (bald)") end
+        e.cap:Show()
+      else e.btn:Hide(); e.cap:Hide() end
+    end
+  else
+    M.grow:Hide()
+  end
+  local pg = UI.MacroPages(list, AVAIL - extra)
   local pages = math.max(1, #pg)
   ms.page = math.max(1, math.min(ms.page, pages))
   local shown = pg[ms.page] or {}
-  local top = isClass and 0 or -46   -- ohne Klassenwahl rutschen die Karten nach oben
+  local top = (isClass and 0 or -46) + extra   -- ohne Klassenwahl rutschen die Karten nach oben
   local y = 86 + top
   for s, k in ipairs(M.cards) do
     local m = shown[s]

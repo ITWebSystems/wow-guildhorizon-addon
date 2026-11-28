@@ -75,6 +75,7 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 54 | Reiter „Würfel“: Zeile anklicken, Mouseover am Symbol, Shift+Klick | Zeile wird markiert, rechts Detailkarte mit Wahlen; Mouseover am Symbol zeigt den Gegenstand; Shift+Klick fügt den Link in den Chat ein; Symbole auch bei alten Einträgen sichtbar | |
 | 55 | Charakter ohne Gilde: Fenster öffnen, alle Reiter durchklicken | Übersicht, Gildenruhm, Würfel, Spiele verdeckt mit „Keine Gilde“; keine Mitgliederzahl; Einstellungen/Info nutzbar; Blizzard-Würfelfenster bleibt aktiv | |
 | 56 | Info › Credits | Gruppen aus `Credits.lua`; neuer Name in der Datei erscheint nach /reload | |
+| 59 | Makros › Jäger › Tierherrschaft: Makros ziehen und benutzen (Einschüchterung, Zorn des Wildtiers, Wildtier zähmen EN/DE, Knurren-Automatik) | Funktion in deutschem und englischem Client; deutsche Namen („Augen des Wildtiers“ u. a.) prüfen; Abweichungen in `Macros.lua` korrigieren | |
 | 58 | Makros: Symbole und deutsche Namen – Jäger-Makros auf die Leiste ziehen (deutscher und englischer Client) | Symbol passt zum Zauber, Tooltip/Wirkung funktioniert in beiden Sprachen; Abweichungen in `Macros.lua` korrigieren | |
 | 57 | Reiter „Makros“ (auch ohne Gilde): Jäger-Makro anklicken, Strg+A, Strg+C, unter /macro einfügen und auf die Leiste ziehen | Text komplett kopierbar, Eingabe im Feld ändert nichts; Makro zeigt/wirkt Mal des Jägers im deutschen und englischen Client (`known:` UNVERIFIED); andere Klassen „bald“ | |
 

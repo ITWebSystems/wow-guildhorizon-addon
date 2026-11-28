@@ -2,6 +2,15 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.9.2] – 2026-11-28 (Makros: Unterkategorien, Tierherrschaft)
+
+### Hinzugefügt
+- **Unterkategorien je Klasse** (Skillungs-Reihe unter der Klassenwahl): beim Jäger **Klassenweit** und **Tierherrschaft**; Treffsicherheit und Überleben stehen als „deaktiviert (bald)“ da. Daten: `groups` in `Macros.lua`; Klassen ohne `groups` verhalten sich wie bisher.
+- **14 Tierherrschafts-Makros** aus der Sammlung von Classic WoW Forever (CC BY 4.0), mit deutschen Titeln/Beschreibungen der deutschen Quellseite und deutschen Zaubernamen über `[known:...]`. Zu lange Fassungen (Falke/Arkaner Schuss) und `castsequence` (dort geht `known:` nicht) gibt es getrennt für Englisch und Deutsch. Begleiter-Fähigkeiten (Knurren, Spurt, Sturzflug, Sturmangriff) stehen nicht im Zauberbuch des Spielers, dort steht die deutsche Zeile statt `known:` zusätzlich darunter. Alle ≤ 255 Zeichen (Test).
+
+### Hinweis
+- Die Quellseite führt die Makros auch auf der deutschen Seite mit englischen Zaubernamen; ob der Forever-Client englische Namen auch im deutschen Client akzeptiert, ist offen. Deutsche Zaubernamen (u. a. „Augen des Wildtiers“) bleiben UNVERIFIED.
+
 ## [0.9.1] – 2026-11-28 (Jäger-Makros mit Symbolen)
 
 ### Hinzugefügt

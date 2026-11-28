@@ -1559,15 +1559,24 @@ do
   check(UI.tab == 6 and w.pages[6]:IsShown(), "/gh makros oeffnet den Reiter")
   local M = w.macros
   eq(UI.macro.mode, "class", "Start: klassenspezifisch"); eq(UI.macro.class, "HUNTER", "Start: einzige freigeschaltete Klasse (Jaeger)")
-  local mk = ns.MACROS.classes[2].macros[1]
+  local mk = ns.MACROS.classes[2].groups[1].macros[1]
   eq(M.cards[1].orig, mk.text, "Makrotext unveraendert"); check(mk.text:find("Mal des Jägers", 1, true) and mk.text:find("Hunter's Mark", 1, true), "deutsch und englisch")
-  local hm = ns.MACROS.classes[2].macros
+  local hm = ns.MACROS.classes[2].groups[1].macros
   check(#hm >= 15, "Jaeger-Sammlung hat mindestens 15 Makros")
   for i, m in ipairs(hm) do
     check(string.len(m.text) <= ns.MACRO_MAX, "Makro " .. i .. " passt in 255 Zeichen")
     check(m.icon or m.text:find("/focus", 1, true), "Makro " .. i .. " hat ein Symbol (oder nutzt das Ersatzsymbol)")
     if m.spell and m.text:find("known:", 1, true) then check(m.text:find(m.spell[2], 1, true), "Makro " .. i .. " enthaelt den deutschen Namen") end
   end
+  -- Skillungen
+  eq(UI.macro.group, "all", "Start: Klassenweit"); check(M.grow:IsShown(), "Skillungs-Reihe fuer den Jaeger sichtbar")
+  local bmg = ns.MACROS.classes[2].groups[2]
+  check(bmg.ready and #bmg.macros >= 10, "Tierherrschaft hat Makros")
+  for i, m in ipairs(bmg.macros) do check(string.len(m.text) <= ns.MACRO_MAX, "Tierherrschaft-Makro " .. i .. " passt in 255 Zeichen") end
+  M.grp[2].btn:Click(); eq(UI.macro.group, "bm", "Tierherrschaft gewaehlt"); check(M.cards[1].orig == (UI.MacroPages(bmg.macros, 360)[1][1].text), "Seite zeigt Tierherrschaft-Makro")
+  check((w.nav[6].sub:GetText() or ""):find("Tierherrschaft"), "Nav-Untertitel nennt die Skillung")
+  M.grp[3].btn:Click(); eq(UI.macro.group, "bm", "deaktivierte Skillung laesst sich nicht waehlen")
+  M.grp[1].btn:Click(); eq(UI.macro.group, "all", "zurueck zu Klassenweit")
   local pg = UI.MacroPages(hm)
   check(#pg >= 4, "Makros verteilen sich auf mehrere Seiten"); local sum = 0; for _, p in ipairs(pg) do sum = sum + #p; check(#p <= 5, "hoechstens 5 Karten je Seite") end
   eq(sum, #hm, "alle Makros auf Seiten verteilt")
