@@ -1558,7 +1558,7 @@ do
   local UI, w = ns.UI, ns.UI.w
   check(UI.tab == 6 and w.pages[6]:IsShown(), "/gh makros oeffnet den Reiter")
   local M = w.macros
-  eq(UI.macro.mode, "class", "Start: klassenspezifisch"); eq(UI.macro.class, "HUNTER", "Start: einzige freigeschaltete Klasse (Jaeger)")
+  eq(UI.macro.mode, "class", "Start: klassenspezifisch"); eq(UI.macro.class, "PALADIN", "Start: Klasse des Spielers (Testcharakter ist Paladin)"); M.cls.HUNTER.btn:Click(); eq(UI.macro.class, "HUNTER", "Klick waehlt Jaeger")
   local mk = ns.MACROS.classes[2].groups[1].macros[1]
   eq(M.cards[1].orig, mk.text, "Makrotext unveraendert"); check(mk.text:find("Mal des Jägers", 1, true) and mk.text:find("Hunter's Mark", 1, true), "deutsch und englisch")
   local hm = ns.MACROS.classes[2].groups[1].macros
@@ -1570,6 +1570,16 @@ do
   end
   check(M.cls.HUNTER.btn.Retint and M.cls.MAGE.btn.Retint and M.grp[1].btn.Retint and M.modeBtns.class.Retint, "Makro-Buttons in Klassenfarbe")
   eq(UI.CLASS_COLORS.HUNTER[2] > 0.8, true, "Jaegerfarbe gruen")
+  -- Paladin: Klassenweit, Heilig, Schutz, Vergeltung
+  local pal = ns.MACROS.classes[4]
+  eq(pal.id, "PALADIN", "Paladin an Stelle 4"); eq(#pal.groups, 4, "Paladin: 4 Unterkategorien")
+  for _, g in ipairs(pal.groups) do
+    check(g.ready and #g.macros >= 10, "Paladin " .. g.name .. " hat Makros")
+    for i, m in ipairs(g.macros) do check(string.len(m.text) <= ns.MACRO_MAX, "Paladin " .. g.name .. " " .. i .. " passt in 255 Zeichen") end
+  end
+  M.cls.PALADIN.btn:Click(); eq(UI.macro.class, "PALADIN", "Paladin waehlbar"); eq(UI.macro.group, "all", "Paladin startet bei Klassenweit")
+  M.grp[3].btn:Click(); eq(UI.macro.group, "prot", "Schutz gewaehlt"); check((w.nav[6].sub:GetText() or ""):find("Schutz"), "Nav nennt Schutz")
+  M.cls.HUNTER.btn:Click(); eq(UI.macro.class, "HUNTER", "zurueck zum Jaeger")
   -- Skillungen
   eq(UI.macro.group, "all", "Start: Klassenweit"); check(M.grow:IsShown(), "Skillungs-Reihe fuer den Jaeger sichtbar")
   local bmg = ns.MACROS.classes[2].groups[2]
@@ -1590,7 +1600,7 @@ do
   env.GetSpellTexture = nil
   check((M.cards[1].count:GetText() or ""):find("/ 255"), "Zeichenzaehler")
   check(string.len(mk.text) <= ns.MACRO_MAX, "Makro passt in 255 Zeichen")
-  local n = 0; for _, c in ipairs(ns.MACROS.classes) do n = n + 1; if c.id ~= "HUNTER" then check(not c.ready, c.id .. " deaktiviert (bald)") end end
+  local n = 0; for _, c in ipairs(ns.MACROS.classes) do n = n + 1; if c.id ~= "HUNTER" and c.id ~= "PALADIN" then check(not c.ready, c.id .. " deaktiviert (bald)") end end
   eq(n, 9, "alle 9 Classic-Klassen")
   M.cls.MAGE.btn:Click(); eq(UI.macro.class, "HUNTER", "deaktivierte Klasse laesst sich nicht waehlen")
   -- schreibgeschuetzt

@@ -2,6 +2,15 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.9.4] – 2026-11-28 (Makros: Paladin)
+
+### Hinzugefügt
+- **Paladin** im Makroviewer freigeschaltet, mit den Unterkategorien **Klassenweit** (12 Vorlagen), **Heilig** (12), **Schutz** (11) und **Vergeltung** (9) nach Classic WoW Forever (CC BY 4.0), mit deutschen Titeln/Beschreibungen der Quellseite und deutschen Zaubernamen über `[known:...]` (auch in `#showtooltip` mit Bedingungen, `/cancelaura` doppelt, Ränge als „(Rang N)“). Zu lange Fassungen und `castsequence` stehen getrennt für Englisch und Deutsch (insgesamt 71 Einträge). Alle ≤ 255 Zeichen (Test).
+- Beim Öffnen ist die **eigene Klasse** vorgewählt, sofern freigeschaltet.
+
+### Hinweis
+- Deutsche Zaubernamen aus den Titeln der Quellseite bzw. aus dem Gedächtnis (Auren, Segen) und die Forever-eigenen Zauber (Heiliger Stoß, Siegel des Furors, Bollwerk des Templers, Eid des Lichts …) sind UNVERIFIED. PvP-Vorlagen sind noch nicht übernommen.
+
 ## [0.9.3] – 2026-11-28 (Makros: Buttons in Klassenfarbe)
 
 ### Geändert
