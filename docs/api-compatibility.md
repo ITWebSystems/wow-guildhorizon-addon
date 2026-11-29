@@ -214,3 +214,7 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 ## 0.17.0 – Makros: Schamane (im GuildHorizon-Addon unverified)
 - Reine Textvorlagen (Quelle: Classic WoW Forever, CC BY 4.0), keine neuen API-Aufrufe.
 - UNVERIFIED: deutsche Zaubernamen der Schamanen-Makros (v. a. Totems), Forever-eigene Zauber (Blitzbeherrschung, Wut des Weitsehers, Springflut), `/targetenemy`, `@targettarget` im Forever-Client.
+
+## 0.18.0 – Makros: Hexer – alle Klassen freigeschaltet (im GuildHorizon-Addon unverified)
+- Reine Textvorlagen (Quelle: Classic WoW Forever, CC BY 4.0), keine neuen API-Aufrufe.
+- UNVERIFIED: deutsche Zauber- und Gegenstandsnamen der Hexer-Makros, Forever-eigene Zauber (Plage-Zauber, Zerrüttung, Dämonen unterwerfen), `#showtooltip 18`, `[@none]`, `/party` mit `%t` im Forever-Client.

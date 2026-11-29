@@ -2,6 +2,21 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.18.0] – 2026-11-29 (Makros: Hexer – alle Klassen freigeschaltet)
+
+### Hinzugefügt
+- **Makros für den Hexer** (Klasse Hexer freigeschaltet) nach Classic WoW Forever (<https://classicwowforever.com/macros/warlock/>, CC BY 4.0), alle PvE-Reiter: **Klassenweit** (13), **Gebrechen** (9), **Dämonologie** (12), **Zerstörung** (9); 43 Vorlagen, dazu getrennte Sprachfassungen „– Englisch/– Deutsch“ bei Texten über 255 Bytes, bei `castsequence` und bei Gegenständen bzw. Chat-Texten (Gesundheits-/Seelensteine, Ritual-Ansage auf Deutsch).
+- Damit sind **alle neun Klassen** im Reiter „Makros“ freigeschaltet (Druide, Hexer, Jäger, Krieger, Magier, Paladin, Priester, Schamane, Schurke), jeweils mit Klassenweit plus allen drei Skillungen der Quelle.
+
+### Geändert
+- Seelenstein-Makro: wegen der 255-Byte-Grenze in beiden Sprachen ohne `nodead` in den Bedingungen.
+
+### Nicht übernommen
+- PvP-Reiter der Quelle (folgen später).
+
+### Nicht verifiziert
+- Alle deutschen Namen (besonders unsicher: „Plage der Qual/des Verderbens/des Chaos“, „Zerrüttung“ für Wrack, „Blutsauger“, „Seelendieb“, „Dämonen unterwerfen“, „Teufelsbeherrschung“, Stein-Namen wie „Erhabener Gesundheitsstein“), Symbolnamen und Makro-Syntax (`#showtooltip 18`, `[@none]`, `/party` mit `%t`) im Forever-Client; nur Mock-Tests.
+
 ## [0.17.0] – 2026-11-29 (Makros: Schamane)
 
 ### Hinzugefügt
