@@ -1,5 +1,6 @@
 -- Spiele: Bestwerte und Gilden-Bestenliste. Gespeichert in GuildHorizonDB.games (nicht im Snapshot, geht nicht zum Companion).
--- Austausch zwischen Gilden-Addons ueber Addon-Nachrichten im Gildenkanal (Praefix GHGAMES), nur Name, Punkte, Zeilen, Stufe.
+-- Austausch zwischen Gilden-Addons ueber Addon-Nachrichten im Gildenkanal (Praefix GHGAMES), nur Name, Punkte, Zeilen/Laenge, Stufe.
+-- Spiele: "tetris" (Nachricht T1|Punkte|Zeilen|Stufe, Liste d.board) und "snake" (S1|Punkte|Laenge|Stufe, Liste d.board_snake).
 -- Die Addon-Nachrichten-API ist im Forever-Client UNVERIFIED (siehe docs/api-compatibility.md); ohne sie zeigt die Liste
 -- nur die eigenen Werte. Fremde Werte sind nicht pruefbar (jeder Spieler meldet sich selbst).
 local _, ns = ...
@@ -13,6 +14,12 @@ G.REQ_MIN = 120              -- s zwischen zwei eigenen Anfragen
 G.REPLY_MIN = 60             -- s zwischen zwei Antworten auf Anfragen anderer
 G.HELLO_DELAY = 20           -- s nach Aktivierung: eigene Bestleistung melden und Liste anfragen
 
+G.GAMES = { "tetris", "snake" }
+G.TAG = { tetris = "T1", snake = "S1" }
+G.BOARD_KEY = { tetris = "board", snake = "board_snake" }
+G.NAME = { tetris = "Tetris", snake = "Snake" }
+G.EXTRA = { tetris = "Zeilen", snake = "Länge" }
+
 local state = { registered = false, lastReq = -1000, lastReply = -1000, sent = 0, received = 0 }
 G.diag = state
 
@@ -22,9 +29,14 @@ function G.Data()
   if type(db.games) ~= "table" then db.games = {} end
   local d = db.games
   if type(d.tetris) ~= "table" then d.tetris = { best = 0, lines = 0, level = 0, plays = 0, at = 0 } end
+  if type(d.snake) ~= "table" then d.snake = { best = 0, lines = 0, level = 0, plays = 0, at = 0 } end
   if type(d.board) ~= "table" then d.board = {} end
+  if type(d.board_snake) ~= "table" then d.board_snake = {} end
   local me = ns.MyName()
-  if me and d.board[me] then d.board[me] = nil end   -- eigene Nachricht kam zurueck (Echo) oder frueher unter anderem Namen
+  if me then   -- eigene Nachricht kam zurueck (Echo) oder frueher unter anderem Namen
+    if d.board[me] then d.board[me] = nil end
+    if d.board_snake[me] then d.board_snake[me] = nil end
+  end
   return d
 end
 
@@ -75,11 +87,18 @@ local function send(msg)
   return ok
 end
 
-function G.Broadcast()
+-- game nil: alle Spiele mit Bestwert melden
+function G.Broadcast(game)
   local d = G.Data()
-  if not d or d.tetris.best <= 0 then return false end
-  local t = d.tetris
-  return send(string.format("T1|%d|%d|%d", t.best, t.lines, t.level))
+  if not d then return false end
+  local any = false
+  for _, k in ipairs(G.GAMES) do
+    local t = d[k]
+    if (game == nil or game == k) and t.best > 0 then
+      if send(string.format("%s|%d|%d|%d", G.TAG[k], t.best, t.lines, t.level)) then any = true end
+    end
+  end
+  return any
 end
 
 function G.Request()
@@ -89,21 +108,22 @@ function G.Request()
   return send("REQ")
 end
 
--- Ein Spiel ist zu Ende. Rueckgabe: neue Bestleistung (bool)
-function G.Submit(score, lines, level)
+-- Ein Spiel ist zu Ende. Rueckgabe: neue Bestleistung (bool). game: "tetris" (Standard) oder "snake"; lines = Zeilen bzw. Laenge
+function G.Submit(score, lines, level, game)
   local d = G.Data()
-  if not d or not ns.Active() then return false end   -- ohne Gilde nichts speichern
+  game = game or "tetris"
+  if not d or not d[game] or not ns.Active() then return false end   -- ohne Gilde nichts speichern
   score = ns.int_in(score, 0, G.MAX_SCORE) or 0
   lines = ns.int_in(lines, 0, 100000) or 0
   level = ns.int_in(level, 0, 99) or 0
-  local t = d.tetris
+  local t = d[game]
   t.plays = (t.plays or 0) + 1
   t.last = score
   local best = false
   if score > (t.best or 0) then
     t.best, t.lines, t.level, t.at = score, lines, level, ns.now()
     best = true
-    G.Broadcast()
+    G.Broadcast(game)
   end
   return best
 end
@@ -127,28 +147,34 @@ function G.OnAddon(prefix, msg, channel, sender)
     if now - state.lastReply >= G.REPLY_MIN then state.lastReply = now; G.Broadcast() end
     return
   end
-  local s, l, v = string.match(msg, "^T1|(%d+)|(%d+)|(%d+)$")
+  local tag, s, l, v = string.match(msg, "^(%u%d)|(%d+)|(%d+)|(%d+)$")
+  local game
+  for _, k in ipairs(G.GAMES) do if G.TAG[k] == tag then game = k end end
+  if not game then return end
   s, l, v = ns.int_in(tonumber(s), 1, G.MAX_SCORE), ns.int_in(tonumber(l), 0, 100000), ns.int_in(tonumber(v), 0, 99)
   if not (s and l and v) then return end
   state.received = state.received + 1
-  local e = d.board[name]
-  if not e and ns.count(d.board) >= G.MAX_BOARD then return end
-  d.board[name] = { score = s, lines = l, level = v, at = ns.now() }
+  local board = d[G.BOARD_KEY[game]]
+  local e = board[name]
+  if not e and ns.count(board) >= G.MAX_BOARD then return end
+  board[name] = { score = s, lines = l, level = v, at = ns.now() }
 end
 
 -- Sortierte Bestenliste inklusive eigenem Eintrag: { name, score, lines, level, at, me }
-function G.Board()
+function G.Board(game)
   local d = G.Data()
+  game = game or "tetris"
   local out = {}
   if not d or not ns.Active() then return out end
   local me = G.Me()
-  for name, e in pairs(d.board) do
+  for name, e in pairs(d[G.BOARD_KEY[game]]) do
     if name ~= me and type(e) == "table" and type(e.score) == "number" then
       out[#out + 1] = { name = name, score = e.score, lines = e.lines or 0, level = e.level or 0, at = e.at or 0 }
     end
   end
-  if d.tetris.best > 0 then
-    out[#out + 1] = { name = me or "Du", score = d.tetris.best, lines = d.tetris.lines, level = d.tetris.level, at = d.tetris.at or 0, me = true }
+  local mine = d[game]
+  if mine.best > 0 then
+    out[#out + 1] = { name = me or "Du", score = mine.best, lines = mine.lines, level = mine.level, at = mine.at or 0, me = true }
   end
   table.sort(out, function(a, b)
     if a.score ~= b.score then return a.score > b.score end

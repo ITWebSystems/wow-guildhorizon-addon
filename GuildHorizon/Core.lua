@@ -94,7 +94,8 @@ function ns.InitDB()
   if db.settings.position == nil then db.settings.position = true end   -- lokal sammeln; Senden entscheidet der Companion (Standard: aus)
   if db.settings.notes == nil then db.settings.notes = true end
   if db.settings.minimap == nil then db.settings.minimap = true end
-  if db.settings.notify == nil then db.settings.notify = true end
+  if db.settings.notify == nil then db.settings.notify = false end   -- ab 0.10.0 standardmaessig aus
+  if not db.settings.notify_off_v2 then db.settings.notify_off_v2 = true; db.settings.notify = false end   -- einmalig: alter Standard "an" war nie bewusst gewaehlt
   if db.settings.share_position == nil then db.settings.share_position = false end   -- Opt-in (Sync folgt in 0.5.0)
   if db.settings.sync == nil then db.settings.sync = true end
   if db.settings.roll_overview == nil then db.settings.roll_overview = true end

@@ -75,6 +75,13 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 54 | Reiter „Würfel“: Zeile anklicken, Mouseover am Symbol, Shift+Klick | Zeile wird markiert, rechts Detailkarte mit Wahlen; Mouseover am Symbol zeigt den Gegenstand; Shift+Klick fügt den Link in den Chat ein; Symbole auch bei alten Einträgen sichtbar | |
 | 55 | Charakter ohne Gilde: Fenster öffnen, alle Reiter durchklicken | Übersicht, Gildenruhm, Würfel, Spiele verdeckt mit „Keine Gilde“; keine Mitgliederzahl; Einstellungen/Info nutzbar; Blizzard-Würfelfenster bleibt aktiv | |
 | 56 | Info › Credits | Gruppen aus `Credits.lua`; neuer Name in der Datei erscheint nach /reload | |
+| 69 | Würfel-Verlauf: eigenen Gewinn ansehen | „Von dir gewonnen“ in Gold ohne Viereck-Zeichen davor | |
+| 68 | Einstellungen › Anzeige: „Erfolge im Chat melden“ | standardmäßig aus; nach Einschalten erscheint beim nächsten Erfolg eine Chat-Zeile | |
+| 67 | Spiele › Bestenliste: Tetris/Snake umschalten | Liste, Spalte „Zeilen“/„Länge“ und Zähler wechseln; Snake-Werte anderer Spieler kommen per Sync (UNVERIFIED) | |
+| 66 | Snake: Sonderfutter beobachten | grün/blau/lila mit Edelstein-Symbol (Symbol fehlt? Dateiname in `Snake.lua` korrigieren), blinkt vor dem Verschwinden, +2/+3/+6 Punkte × Stufe | |
+| 65 | Snake: über den Rand fahren, dann „Durch Wände fahren“ aus | an: erscheint auf der Gegenseite; aus: Game Over; Umschalter gilt ab dem nächsten Spiel | |
+| 64 | Tetris/Snake: „WASD frei lassen“ ein/aus, dazu Maus über „?“ | aus: W A S D steuern das Spiel, Charakter und Chat stumm; an: W A S D bewegen den Charakter, Pfeile/Leertaste/P/Esc gehören dem Spiel; Info-Box erscheint (`SetPropagateKeyboardInput` UNVERIFIED) | |
+| 63b | Tetris: Aussehen und Vorschau | Steine mit Rand und Glanzkante, drei Vorschau-Steine mittig in den Kästen, Seite ohne Überlappungen | |
 | 63 | Einstellungen › Sprache der Makros: English, dann Deutsch; Reiter Makros ansehen | English: nur englische Titel/Texte, keine „– Deutsch“-Fassungen, kein `known:`; Deutsch: keine „– Englisch“-Fassungen; Layout in den Einstellungen ohne Überlappung | |
 | 62 | Makros › Krieger: Haltungs-Makros (Berserkerwut, Sturmangriff/Abfangen), Schildwechsel mit `equipped:Schilde` im deutschen Client | Haltungswechsel und Zauber funktionieren; Gegenstandsnamen ersetzt; falsche Namen in `Macros.lua` korrigieren | |
 | 61 | Makros › Paladin: Segen/Auren/Siegel-Makros im deutschen und englischen Client benutzen, Ränge „(Rang 7)“ | Zauber wird gewirkt, Symbol/Tooltip stimmen; falsche deutsche Namen in `Macros.lua` korrigieren | |

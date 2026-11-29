@@ -1267,7 +1267,7 @@ function UI.FillRollEntry(r, e)
   end
   r.sum:SetText(#parts > 0 and table.concat(parts, "    ") or "")
   local mine = e.winner and (e.winner == e.me or e.winner == R.Me())
-  r.date:SetText((mine and "|cffffd24d★ von dir gewonnen|r\n" or "") .. (UI.FormatDate(e.done) or ""))
+  r.date:SetText((mine and "|cffffd24dVon dir gewonnen|r\n" or "") .. (UI.FormatDate(e.done) or ""))
 end
 
 function UI.RefreshRolls()
@@ -1374,7 +1374,7 @@ local function buildSettings(p, w)
   local c1 = card(A, 0, -40, colW, 516)
   local t1 = text(c1, 14, "accentHi", "LEFT", "display"); t1:SetPoint("TOPLEFT", c1, "TOPLEFT", 18, -16); t1:SetText("Anzeige")
   option(c1, -52, "Minimap-Symbol", "minimap", true, "Symbol an der Minimap zum Öffnen des Fensters.")
-  option(c1, -130, "Erfolge im Chat melden", "notify", true, "Eine Zeile im Chat, sobald du einen Erfolg freischaltest.")
+  option(c1, -130, "Erfolge im Chat melden", "notify", false, "Eine Zeile im Chat, sobald du einen Erfolg freischaltest. Standardmäßig aus.")
   local sl = text(c1, 14, "text", "LEFT", "medium"); sl:SetPoint("TOPLEFT", c1, "TOPLEFT", 18, -214); sl:SetText("Fenstergröße")
   w.scaleText = text(c1, 14, "accentHi", "RIGHT", "medium"); w.scaleText:SetPoint("TOPRIGHT", c1, "TOPRIGHT", -18, -214); w.scaleText:SetWidth(80)
   w.scaleSlider = UI.Slider(c1, 240, UI.CurrentScale, function(v) UI.SetScaleValue(v) end,

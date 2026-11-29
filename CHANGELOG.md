@@ -2,6 +2,25 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.10.0] – 2026-11-29 (Snake, Tetris überarbeitet, Bestenliste je Spiel)
+
+### Hinzugefügt
+- **Snake** im Reiter Spiele (Unterreiter neben Tetris): Raster 18 × 18, Pfeiltasten (und W A S D). **Durch Wände fahren** ist standardmäßig an (die Schlange kommt auf der anderen Seite wieder herein, abschaltbar, gilt ab dem nächsten Spiel; aus = die Wand beendet das Spiel). Drei **Sonderfutter** mit Gegenstands-Symbol: **selten/grün +2**, **rar/blau +3**, **episch/lila +6**; sie erscheinen zufällig nach dem Fressen (Gewichtung 60/30/10 %), höchstens eines gleichzeitig, blinken kurz vor dem Verschwinden. Punkte = Wert × Stufe, die Schlange wächst um den Wert; Stufe +1 je 5 Futter, schneller je Stufe. Eigener Bestwert, Sync (Nachricht `S1|Punkte|Länge|Stufe`, eigene Liste), Spielstand in `GuildHorizonDB.games.snake`.
+- **Bestenliste je Spiel wählbar** (Tetris / Snake) mit passender Spalte (Zeilen bzw. Länge).
+- **Tetris: Vorschau der nächsten 3 Steine** (`T.Next`), neue Zellen mit Rand, Farbfläche und Glanzkante (auch Geisterstein).
+- **Einstellung „WASD frei lassen“** (Spiele, `games_wasd_free`): aus (Standard) = W A S D steuern das Spiel mit und alle Tasten gehören dem Spiel; an = nur Pfeiltasten, Leertaste, P und Esc sind gesperrt, W A S D bewegen weiter den Charakter.
+
+### Geändert
+- Tetris-Seite kompakter: Werte als 2 × 2-Raster, Steuerung als Tastenliste; der Hinweis „Tasten gehören dem Spiel“ steht jetzt in einer **Info-Box** (Maus über „?“).
+- **Erfolge im Chat melden ist standardmäßig aus** (einmalige Umstellung auch bei bestehenden Einstellungen, da der alte Standard „an“ nie bewusst gewählt war).
+- Spiele-Eintrag in der Seitenleiste nennt beide Bestwerte.
+
+### Behoben
+- Würfel-Verlauf: das Sonderzeichen „★“ vor „von dir gewonnen“ erschien als Viereck (fehlt in der Schrift); jetzt nur Text in Gold.
+
+### Nicht verifiziert
+- Alles nur mit Mock-Tests und Layout-Vorschau geprüft, nicht im echten Client: Tastenweitergabe (`SetPropagateKeyboardInput` je Taste), Tooltip der Info-Box, Gegenstands-Symbole `INV_Misc_Gem_Emerald_02`/`Sapphire_02`/`Amethyst_02`, Sync der Snake-Werte, Darstellung der neuen Zellen.
+
 ## [0.9.7] – 2026-11-28 (Makros: Sprachwahl)
 
 ### Hinzugefügt

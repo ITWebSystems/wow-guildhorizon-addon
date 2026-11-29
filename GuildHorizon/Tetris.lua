@@ -1,5 +1,5 @@
 -- Tetris: reine Spiellogik ohne Oberflaeche (testbar). Brett 10 x 20, y = 0 ist oben.
--- Klassische Regeln: 7 Steine (7er-Beutel), Vorschau des naechsten Steins, Schwerkraft je Stufe, Stufe +1 je 10 Zeilen,
+-- Klassische Regeln: 7 Steine (7er-Beutel), Vorschau der naechsten 3 Steine (T.Next), Schwerkraft je Stufe, Stufe +1 je 10 Zeilen,
 -- Punkte 40/100/300/1200 x (Stufe+1), Schnell-Fall +1 je Zeile, Sofort-Fall (Leertaste) +2 je Zeile.
 local _, ns = ...
 local T = {}
@@ -74,9 +74,27 @@ local function collides(g, kind, rot, px, py)
   return false
 end
 
+T.PREVIEW = 3
+
+-- Warteschlange der kommenden Steine (g.queue), immer mindestens PREVIEW Eintraege
+local function fill(g)
+  g.queue = g.queue or {}
+  while #g.queue < T.PREVIEW do g.queue[#g.queue + 1] = draw(g) end
+end
+
+-- die naechsten n Steine (Standard: PREVIEW), ohne sie zu verbrauchen
+function T.Next(g, n)
+  fill(g)
+  local out = {}
+  for i = 1, math.min(n or T.PREVIEW, #g.queue) do out[i] = g.queue[i] end
+  return out
+end
+
 local function spawn(g)
-  local kind = g.nextKind or draw(g)
-  g.nextKind = draw(g)
+  fill(g)
+  local kind = table.remove(g.queue, 1)
+  fill(g)
+  g.nextKind = g.queue[1]
   local n = BASE[kind].n
   g.cur = { kind = kind, rot = 1, x = math.floor((T.W - n) / 2), y = (kind == "I") and -1 or 0 }
   if collides(g, kind, 1, g.cur.x, g.cur.y) then g.over = true end

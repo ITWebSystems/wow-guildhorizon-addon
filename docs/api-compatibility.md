@@ -145,6 +145,15 @@ In Phase 0 wurden diese Quellen **nicht** online abgerufen; Inhalte sind nicht G
 | `C_ChatInfo.RegisterAddonMessagePrefix("GHGAMES")` bzw. global | Empfang freischalten | unverified |
 | Ereignis `CHAT_MSG_ADDON(prefix, text, channel, sender)` | Bestleistungen anderer empfangen | unverified |
 
+## 0.10.0 – Snake, Tastenweitergabe (im GuildHorizon-Addon unverified)
+
+| API | Verwendung | Stand |
+| --- | --- | --- |
+| `Frame:SetPropagateKeyboardInput(bool)` je Taste innerhalb von `OnKeyDown` | „WASD frei lassen“: Spieltasten sperren, übrige Tasten durchreichen | unverified |
+| `GameTooltip:SetOwner/AddLine(text, r, g, b, wrap)/Show` | Info-Box „Tastatur“ an der „?“-Taste | unverified (bereits für Gegenstands-Tooltips genutzt, Wrap-Parameter neu) |
+| Symbole `Interface\Icons\INV_Misc_Gem_Emerald_02`, `…Sapphire_02`, `…Amethyst_02` | Sonderfutter in Snake | unverified (Dateinamen aus dem Gedächtnis; fehlt eines, bleibt die Farbfläche sichtbar) |
+| Addon-Nachricht `S1\|Punkte\|Länge\|Stufe` (Präfix `GHGAMES`) | Snake-Bestenliste | unverified wie `T1` |
+
 ## 0.5.7 – Beuteverlauf und Gegenstandsdaten (aus `test-calls/testfile_works.lua`, im GuildHorizon-Addon unverified)
 
 | API | Verwendung | Stand |

@@ -485,6 +485,8 @@ end
 do
   local env, ns = fresh()
   H.login(env, ns)
+  eq(env.GuildHorizonDB.settings.notify, false, "Chat-Meldungen fuer Erfolge standardmaessig aus")
+  env.GuildHorizonDB.settings.notify = true
   local G = 10000
   local me = "Player-6949-004ED940"
   local function rec() return env.GuildHorizonDB.progress[me] end
@@ -710,8 +712,9 @@ do
   w.byKey.share_position:Click()
   eq(env.GuildHorizonDB.settings.share_position, true, "Position teilen (Opt-in) umschaltbar")
   eq(env.GuildHorizonDB.settings.sync, true, "Sync standardmaessig an")
+  eq(env.GuildHorizonDB.settings.notify, false, "Erfolgs-Meldungen standardmaessig aus")
   w.byKey.notify:Click()
-  eq(env.GuildHorizonDB.settings.notify, false, "Erfolgs-Meldungen aus")
+  eq(env.GuildHorizonDB.settings.notify, true, "Erfolgs-Meldungen einschaltbar")
   eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg_horde", "Hintergrundbild-Textur"); check(UI.bgTex:IsShown(), "Hintergrundbild standardmaessig an")
   w.byKey.bg_image:Click(); eq(env.GuildHorizonDB.settings.bg_image, false, "Hintergrundbild abschaltbar"); check(not UI.bgTex:IsShown(), "Hintergrundbild aus")
   w.byKey.bg_image:Click(); check(UI.bgTex:IsShown(), "Hintergrundbild wieder an")
@@ -1642,6 +1645,112 @@ do
   check(M.cards[1].icon ~= nil, "Makro ohne Zauber/Symbol: Ersatzsymbol")
   eq(UI.NAV[6].title, "Makros", "Nav-Titel"); check((w.nav[6].sub:GetText() or "") == "Allgemein", "Nav-Untertitel")
   check(ns.state.lastError == nil, "ohne Addon-Fehler")
+end
+
+-- 0.10.0: Tetris-Vorschau (3 Steine), Snake, Bestenliste je Spiel, WASD-Umschalter, Wuerfel-Verlauf ohne Sonderzeichen
+do
+  local T, SN = select(2, fresh()).Tetris, select(2, fresh()).Snake
+  -- Tetris: Warteschlange
+  local g = T.New({ rng = function(n) return n end })
+  local q = T.Next(g, 3); eq(#q, 3, "drei kommende Steine")
+  eq(g.nextKind, q[1], "nextKind = erster der Vorschau")
+  local first = q[1]; T.HardDrop(g)
+  eq(g.cur.kind, first, "naechster Stein ist der vorhergesagte"); eq(T.Next(g, 3)[1], q[2], "Warteschlange rueckt nach")
+  -- Snake: Grundlagen
+  eq(SN.W, 18, "Snake-Raster 18 breit")
+  local s = SN.New({ rng = function(n) return 1 end })
+  eq(SN.Length(s), 3, "Startlaenge 3"); eq(#s.foods, 1, "ein Futter"); eq(s.foods[1].kind, "normal", "normales Futter")
+  local hx = s.snake[1][1]
+  SN.Tick(s); eq(s.snake[1][1], hx + 1, "Schlange bewegt sich nach rechts"); eq(SN.Length(s), 3, "Laenge bleibt")
+  eq(SN.Turn(s, "LEFT"), false, "keine Umkehr auf der Stelle"); eq(SN.Turn(s, "UP"), true, "abbiegen erlaubt")
+  eq(SN.Turn(s, "LEFT"), true, "zweiter Richtungswunsch vorgemerkt"); eq(SN.Turn(s, "DOWN"), false, "hoechstens zwei vorgemerkt")
+  -- Wand: Durchfahren (Standard) und Tod
+  local w1 = SN.New({ rng = function(n) return 1 end }); w1.foods = {}
+  w1.snake = { { 17, 5 }, { 16, 5 }, { 15, 5 } }
+  SN.Tick(w1); eq(w1.over, false, "Wrap: am Rand weiter"); eq(w1.snake[1][1], 0, "kommt links wieder herein")
+  local w2 = SN.New({ rng = function(n) return 1 end, wrap = false }); w2.foods = {}
+  w2.snake = { { 17, 5 }, { 16, 5 }, { 15, 5 } }
+  SN.Tick(w2); eq(w2.over, true, "ohne Wrap beendet die Wand das Spiel")
+  -- Selbstberuehrung
+  local w3 = SN.New({ rng = function(n) return 1 end }); w3.foods = {}
+  w3.snake = { { 5, 5 }, { 5, 6 }, { 6, 6 }, { 6, 5 }, { 6, 4 } }; w3.dir = "LEFT"
+  SN.Turn(w3, "DOWN"); SN.Tick(w3); eq(w3.over, true, "Selbstberuehrung beendet das Spiel")
+  -- Futterwerte, Wachstum, Punkte, Stufe
+  local vals = { normal = 1, green = 2, blue = 3, purple = 6 }
+  for kind, pts in pairs(vals) do
+    local f = SN.New({ rng = function(n) return n end }); f.foods = { { x = f.snake[1][1] + 1, y = f.snake[1][2], kind = kind } }
+    local len0 = SN.Length(f)
+    SN.Tick(f)
+    eq(f.score, pts, "Futter " .. kind .. " gibt " .. pts .. " Punkte (Stufe 1)")
+    for _ = 1, pts do f.foods = {}; SN.Tick(f) end
+    eq(SN.Length(f), len0 + pts, "Schlange waechst um " .. pts)
+  end
+  check(SN.FOODS.green.icon and SN.FOODS.blue.icon and SN.FOODS.purple.icon and not SN.FOODS.normal.icon, "Sonderfutter tragen Gegenstands-Symbole")
+  local lv = SN.New({ rng = function(n) return 1 end }); lv.eaten = 4
+  lv.foods = { { x = lv.snake[1][1] + 1, y = lv.snake[1][2], kind = "normal" } }; SN.Tick(lv)
+  eq(lv.level, 2, "Stufe 2 nach 5 Futter"); check(SN.Interval(2) < SN.Interval(1) and SN.Interval(60) >= 0.065, "schneller mit Untergrenze")
+  -- Sonderfutter erscheint (rng = 1 -> immer) und laeuft ab
+  local sp = SN.New({ rng = function(n) return 1 end })
+  sp.foods = { { x = sp.snake[1][1] + 1, y = sp.snake[1][2], kind = "normal" } }; SN.Tick(sp)
+  local special; for _, f in ipairs(sp.foods) do if f.kind ~= "normal" then special = f end end
+  check(special ~= nil and special.ttl ~= nil, "nach dem Fressen kann Sonderfutter erscheinen")
+  local ttl = special.ttl; for _ = 1, ttl do sp.dir = sp.dir; if sp.over then break end; SN.Tick(sp); if sp.over then break end end
+  if not sp.over then check(not (function() for _, f in ipairs(sp.foods) do if f == special then return true end end end)(), "Sonderfutter verschwindet nach Ablauf") end
+  check(SN.Step(SN.New({ rng = function(n) return 1 end }), SN.Interval(1) + 0.01), "Step macht einen Schritt")
+
+  -- Oberflaeche
+  local env, ns = fresh()
+  H.login(env, ns)
+  env.SlashCmdList.GUILDHORIZON("show")
+  local UI, w = ns.UI, ns.UI.w
+  UI.SelectTab(5)
+  local G = w.games
+  check(G.btns.S ~= nil and G.btns.T ~= nil and G.btns.B ~= nil, "Unterreiter Tetris, Snake, Bestenliste")
+  eq(#G.nextBox, 3, "drei Vorschaukaesten"); UI.GameStart(); check(G.nextBox[3].cells[1].lc ~= "off", "dritte Vorschau gezeichnet")
+  -- WASD: Standard = Spiel nutzt WASD und blockiert alles
+  local gm = UI.game.g; local kx = gm.cur.x
+  G.kf.scripts.OnKeyDown(G.kf, "A"); eq(gm.cur.x, kx - 1, "A bewegt den Stein (WASD standardmaessig im Spiel)")
+  eq(UI.WasdFree(), false, "WASD standardmaessig nicht frei")
+  G.wasdT:Click(); eq(UI.WasdFree(), true, "WASD freigegeben"); eq(env.GuildHorizonDB.settings.games_wasd_free, true, "Einstellung gespeichert")
+  G.kf.scripts.OnKeyDown(G.kf, "D"); eq(gm.cur.x, kx - 1, "frei: D bewegt nichts")
+  G.kf.scripts.OnKeyDown(G.kf, "RIGHT"); eq(gm.cur.x, kx, "frei: Pfeil bewegt weiterhin")
+  G.wasdT:Click(); UI.GamePause()
+  -- Snake spielen
+  UI.SetGamesSub("S"); check(G.vS:IsShown() and not G.vT:IsShown(), "Snake-Ansicht")
+  check(G.scells[0] ~= nil and G.scells[323] ~= nil, "324 Rasterzellen")
+  UI.SnakeStart(); eq(UI.snake.mode, "playing", "Snake laeuft"); check(G.captured, "Tastatur abgefangen")
+  local sg = UI.snake.g
+  G.kf.scripts.OnKeyDown(G.kf, "UP"); G.kf.scripts.OnUpdate(G.kf, SN.Interval(1) + 0.01); eq(sg.dir, "UP", "Pfeil hoch lenkt")
+  G.kf.scripts.OnKeyDown(G.kf, "A"); G.kf.scripts.OnUpdate(G.kf, SN.Interval(1) + 0.01); eq(sg.dir, "LEFT", "A lenkt (WASD im Spiel)")
+  G.kf.scripts.OnKeyDown(G.kf, "ESCAPE"); eq(UI.snake.mode, "paused", "Esc pausiert Snake"); check(not G.captured, "Tastatur frei")
+  G.sBtnPause:Click(); eq(UI.snake.mode, "playing", "Weiter"); G.sBtnPause:Click()
+  UI.SelectTab(1); eq(UI.snake.mode, "paused", "Reiterwechsel pausiert Snake"); UI.SelectTab(5)
+  -- Spielende -> Bestwert, getrennte Listen
+  UI.SnakeStart(); local s2 = UI.snake.g
+  s2.snake = { { 17, 5 }, { 16, 5 }, { 15, 5 } }; s2.foods = {}; s2.wrap = false; s2.score = 77
+  G.kf.scripts.OnUpdate(G.kf, SN.Interval(1) + 0.01)
+  eq(UI.snake.mode, "over", "Snake Game Over"); check(not G.captured, "Tastatur nach Ende frei")
+  local d = env.GuildHorizonDB.games
+  eq(d.snake.best, 77, "Snake-Bestwert gespeichert"); eq(d.snake.plays, 1, "Snake-Partien"); eq(d.tetris.best, 0, "Tetris-Bestwert unberuehrt")
+  eq(#ns.Games.Board("snake"), 1, "Snake-Liste"); eq(#ns.Games.Board("tetris"), 0, "Tetris-Liste getrennt")
+  -- Sync Snake
+  local sent = {}
+  env.C_ChatInfo = { SendAddonMessage = function(p, m, c) sent[#sent + 1] = m end, RegisterAddonMessagePrefix = function() return true end }
+  check(ns.Games.Broadcast("snake"), "Snake-Bestwert wird gesendet"); check(sent[#sent]:find("^S1|77|"), "Snake-Nachricht S1")
+  H.fire(env, "CHAT_MSG_ADDON", "GHGAMES", "S1|900|40|4", "GUILD", "Arthas-Mal'Ganis")
+  H.fire(env, "CHAT_MSG_ADDON", "GHGAMES", "X9|900|40|4", "GUILD", "Unbekannt")
+  eq(#ns.Games.Board("snake"), 2, "fremder Snake-Eintrag"); eq(#ns.Games.Board("tetris"), 0, "landet nicht in der Tetris-Liste")
+  eq(ns.Games.Board("snake")[1].name, "Arthas", "Snake-Liste sortiert")
+  -- Bestenliste waehlbar
+  UI.SetGamesSub("B"); eq(UI.game.board, "tetris", "Standard: Tetris-Liste")
+  check(w.games.count:GetText():find("Tetris"), "Tetris-Liste leer"); eq(w.games.heads[4]:GetText(), "ZEILEN", "Spalte Zeilen")
+  w.games.bBtns.snake:Click()
+  eq(UI.game.board, "snake", "Snake-Liste gewaehlt"); eq(w.games.heads[4]:GetText(), "LÄNGE", "Spalte Laenge")
+  check(w.games.rows[1].f[2]:GetText():find("Arthas"), "Snake-Liste zeigt Namen"); check(w.games.count:GetText():find("Snake: 2 Mitglieder"), "Zaehler Snake")
+  UI.Refresh(); check((w.nav[5].sub:GetText() or ""):find("Snake 77"), "Spiele-Eintrag nennt Snake-Bestwert: " .. tostring(w.nav[5].sub:GetText()))
+  -- Wuerfel-Verlauf: kein Sonderzeichen "★" (Schrift hat das Zeichen nicht)
+  local f = io.open("GuildHorizon/UI.lua"):read("*a"); check(not f:find("★", 1, true), "kein Stern-Sonderzeichen im Wuerfel-Verlauf")
+  check(ns.state.lastError == nil, "Snake ohne Addon-Fehler")
 end
 
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))
