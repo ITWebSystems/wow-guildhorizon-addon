@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.19.0] – 2026-11-29 (Tetris: Taste halten)
+
+### Hinzugefügt
+- **Tetris: Pfeiltaste halten = gleiten.** Links/Rechts und Runter wiederholen sich, solange die Taste gehalten wird (nach 0,17 s Verzögerung alle 0,05 s bzw. 0,045 s bei Runter). Drehen (Hoch) und Sofort-Fall (Leertaste) wiederholen sich bewusst nicht. Wiederholungen des Betriebssystems werden ignoriert, damit nichts doppelt zählt; ein einzelner Druck bewegt weiter genau ein Feld. Bei zwei gehaltenen Richtungen gilt die zuletzt gedrückte, nach dem Loslassen übernimmt die andere. Pause, Spielende und Verlassen des Reiters beenden das Gleiten. Snake ist unverändert.
+
+### Technik
+- Auswertung über `OnKeyDown`/`OnKeyUp` des Tastaturrahmens und den bestehenden `OnUpdate`-Takt; als Sicherung prüft das Addon (falls vorhanden) `IsKeyDown`, falls ein `OnKeyUp` ausbleibt (z. B. Fokusverlust).
+
+### Nicht verifiziert
+- Alles nur mit Mock-Tests: ob der Forever-Client `OnKeyUp` für den Tastaturrahmen zuverlässig liefert, ob `IsKeyDown` existiert und ob er `OnKeyDown` bei gehaltener Taste selbst wiederholt (das ist abgefangen); Verzögerung und Takt sind Schätzwerte.
+
 ## [0.18.0] – 2026-11-29 (Makros: Hexer – alle Klassen freigeschaltet)
 
 ### Hinzugefügt

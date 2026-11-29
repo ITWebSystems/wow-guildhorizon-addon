@@ -185,7 +185,7 @@ function UI.BuildMacros(p, w)
     M.modeBtns[e[1]] = b
   end
   local help = text(p, 12, "muted", "RIGHT"); help:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, -2); help:SetWidth(400); help:SetHeight(30); help:SetWordWrap(true)
-  help:SetText("Feld anklicken, Strg+A, Strg+C – dann unter /macro einfügen\nVorlagen: Classic WoW Forever (CC BY 4.0)")
+  help:SetText("Feld anklicken, Strg+A, Strg+C\ndann unter /macro einfügen")
 
   -- Klassenwahl (alle Classic-Klassen; ohne Makros "deaktiviert (bald)")
   local row = UI.create("Frame", nil, p); row:SetSize(UI.BODY_W, 46); row:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -36)

@@ -15,7 +15,7 @@ ns.CREDITS = {
   } },
   { title = "Danksagung", names = {
     "BetterGroupLoot von Karl-Heinz Schneider (MIT) - Vorbild fuers Wuerfelfenster",
-    "Makro-Vorlagen (Jaeger): Classic WoW Forever, classicwowforever.com/macros/hunter (CC BY 4.0), um deutsche Namen ergaenzt",
+    "Makro-Vorlagen: Classic WoW Forever",
     "Cinzel und Barlow (SIL OFL 1.1) - Schriften",
   } },
 }

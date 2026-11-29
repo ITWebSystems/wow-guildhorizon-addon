@@ -218,3 +218,6 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 ## 0.18.0 – Makros: Hexer – alle Klassen freigeschaltet (im GuildHorizon-Addon unverified)
 - Reine Textvorlagen (Quelle: Classic WoW Forever, CC BY 4.0), keine neuen API-Aufrufe.
 - UNVERIFIED: deutsche Zauber- und Gegenstandsnamen der Hexer-Makros, Forever-eigene Zauber (Plage-Zauber, Zerrüttung, Dämonen unterwerfen), `#showtooltip 18`, `[@none]`, `/party` mit `%t` im Forever-Client.
+
+## 0.19.0 – Tetris: Taste halten (im GuildHorizon-Addon unverified)
+- Neu: Skript `OnKeyUp` am Tastaturrahmen und optional die globale Funktion `IsKeyDown(key)` (nur mit Existenzprüfung/`pcall`). UNVERIFIED: ob `OnKeyUp` im Forever-Client für den Rahmen ankommt, ob `IsKeyDown` existiert und ob `OnKeyDown` bei gehaltener Taste wiederholt feuert.

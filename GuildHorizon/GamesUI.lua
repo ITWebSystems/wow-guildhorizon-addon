@@ -174,6 +174,8 @@ function UI.BuildGames(p, w)
     LEFT = "LEFT", RIGHT = "RIGHT", UP = "UP", DOWN = "DOWN", SPACE = "SPACE", P = "PAUSE", PAUSE = "PAUSE", ESCAPE = "PAUSE",
   }
   local WASD = { A = "LEFT", D = "RIGHT", W = "UP", S = "DOWN" }
+  local REPEAT = { LEFT = { 0.17, 0.05 }, RIGHT = { 0.17, 0.05 }, DOWN = { 0.17, 0.045 } }   -- Aktion -> { Verzoegerung, Takt } in s
+  local held, rep = {}, nil
   kf:SetScript("OnKeyDown", function(self, key)
     local st = RUN[gs.sub]
     if not st or st.mode ~= "playing" or not st.g then return end
@@ -183,12 +185,52 @@ function UI.BuildGames(p, w)
     pcall(self.SetPropagateKeyboardInput, self, UI.WasdFree() and not act)
     if not act then return end
     if act == "PAUSE" then pauseState(st); return end
+    -- Tetris: Taste halten = gleiten (Wiederholung nach kurzer Verzoegerung). Wiederholungen des Betriebssystems werden ignoriert.
+    if st == gs and REPEAT[act] then
+      if held[key] then return end
+      held[key] = true
+      rep = { key = key, act = act, t = 0, delay = REPEAT[act][1] }
+    end
     st.onkey(act)
     st.after()
   end)
+  kf:SetScript("OnKeyUp", function(_, key)
+    if not held[key] then return end
+    held[key] = nil
+    if rep and rep.key == key then
+      rep = nil
+      for k in pairs(held) do   -- noch gehaltene Gleittaste uebernimmt
+        local a = KEYMAP[k] or WASD[k]
+        if a and REPEAT[a] then rep = { key = k, act = a, t = 0, delay = REPEAT[a][1] }; break end
+      end
+    end
+  end)
   kf:SetScript("OnUpdate", function(_, elapsed)
     local st = RUN[gs.sub]
-    if st and st.mode == "playing" and st.g and st.step(math.min(elapsed or 0, 0.25)) then st.after() end
+    if not (st and st.mode == "playing" and st.g) then
+      if rep or next(held) then rep, held = nil, {} end
+      return
+    end
+    local dt = math.min(elapsed or 0, 0.25)
+    if rep then
+      -- Sicherung: Taste nicht mehr gedrueckt (z. B. Fokus verloren, kein KeyUp), dann stoppen
+      local isDown = ns.api("IsKeyDown")
+      if type(isDown) == "function" then
+        local ok, down = pcall(isDown, rep.key)
+        if ok and down == false then held[rep.key] = nil; rep = nil end
+      end
+    end
+    local changed = false
+    if rep and st == gs then
+      rep.t = rep.t + dt
+      local guard = 0
+      while rep.t >= rep.delay and guard < 8 and not st.g.over do
+        rep.t = rep.t - rep.delay; rep.delay = REPEAT[rep.act][2]; guard = guard + 1
+        st.onkey(rep.act); changed = true
+      end
+    end
+    if st.step(dt) then changed = true end
+    if changed then st.after() end
   end)
   kf:SetScript("OnHide", function() UI.GamePause() end)
 
@@ -237,7 +279,7 @@ function UI.BuildGames(p, w)
   G.btnPause:SetPoint("LEFT", G.btnStart, "RIGHT", 10, 0)
   local ct = text(rc, 13, "bone", "LEFT", "display"); ct:SetPoint("TOPLEFT", rc, "TOPLEFT", 18, -232); ct:SetText("Steuerung")
   keyList(rc, 18, -256, {
-    { "Links / Rechts", "Stein bewegen" }, { "Hoch", "Stein drehen" }, { "Runter", "Schneller fallen" },
+    { "Links / Rechts", "Stein bewegen (halten = gleiten)" }, { "Hoch", "Stein drehen" }, { "Runter", "Schneller fallen (halten)" },
     { "Leertaste", "Sofort fallen lassen" }, { "P oder Esc", "Pause" },
   })
   G.wasdT = switchRow(rc, 18, -372, 240, "WASD frei lassen", "games_wasd_free", false, function() if G.wasdS then G.wasdS.Refresh() end end)

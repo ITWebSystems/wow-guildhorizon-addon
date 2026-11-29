@@ -1456,6 +1456,22 @@ do
   local rot0 = gm.cur.rot; G.kf.scripts.OnKeyDown(G.kf, "UP"); check(gm.cur.rot ~= rot0 or gm.cur.kind == "O", "Pfeil hoch dreht")
   local sc = gm.score; G.kf.scripts.OnKeyDown(G.kf, "DOWN"); check(gm.score >= sc, "Pfeil runter")
   local pcs = gm.pieces; G.kf.scripts.OnKeyDown(G.kf, "SPACE"); eq(gm.pieces, pcs + 1, "Leertaste setzt den Stein sofort")
+  -- Taste halten: Gleiten nach Verzoegerung
+  do
+    for _, k in ipairs({ "LEFT", "RIGHT", "UP", "DOWN" }) do G.kf.scripts.OnKeyUp(G.kf, k) end   -- Tasten der Tests davor loslassen
+    local g2 = UI.game.g; local x0 = g2.cur.x
+    G.kf.scripts.OnKeyDown(G.kf, "LEFT"); eq(g2.cur.x, x0 - 1, "Druck bewegt einmal")
+    G.kf.scripts.OnKeyDown(G.kf, "LEFT"); eq(g2.cur.x, x0 - 1, "Wiederholung des Betriebssystems wird ignoriert")
+    G.kf.scripts.OnUpdate(G.kf, 0.10); eq(g2.cur.x, x0 - 1, "vor der Verzoegerung kein Gleiten")
+    G.kf.scripts.OnUpdate(G.kf, 0.10); check(g2.cur.x < x0 - 1, "nach der Verzoegerung gleitet der Stein")
+    local x1 = g2.cur.x
+    G.kf.scripts.OnKeyUp(G.kf, "LEFT"); G.kf.scripts.OnUpdate(G.kf, 0.2); eq(g2.cur.x, x1, "Loslassen beendet das Gleiten")
+    G.kf.scripts.OnKeyDown(G.kf, "RIGHT"); G.kf.scripts.OnUpdate(G.kf, 0.3)
+    check(g2.cur.x > x1, "rechts gleitet")
+    G.kf.scripts.OnKeyUp(G.kf, "RIGHT")
+    local sc0 = g2.score; G.kf.scripts.OnKeyDown(G.kf, "UP"); G.kf.scripts.OnUpdate(G.kf, 0.5)
+    eq(g2.score, sc0, "Drehen wiederholt sich nicht"); G.kf.scripts.OnKeyUp(G.kf, "UP")
+  end
   G.kf.scripts.OnUpdate(G.kf, 0.5)
   G.kf.scripts.OnKeyDown(G.kf, "ESCAPE"); eq(UI.game.mode, "paused", "Esc pausiert"); check(not G.captured, "Tastatur nach Pause frei")
   local kk = gm.cur.x; G.kf.scripts.OnKeyDown(G.kf, "LEFT"); eq(gm.cur.x, kk, "in der Pause keine Steuerung")
