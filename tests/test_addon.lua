@@ -1634,8 +1634,26 @@ do
   env.GetSpellTexture = nil
   check((M.cards[1].count:GetText() or ""):find("/ 255"), "Zeichenzaehler")
   check(string.len(mk.text) <= ns.MACRO_MAX, "Makro passt in 255 Zeichen")
-  local n = 0; for _, c in ipairs(ns.MACROS.classes) do n = n + 1; if c.id ~= "HUNTER" and c.id ~= "PALADIN" and c.id ~= "WARRIOR" then check(not c.ready, c.id .. " deaktiviert (bald)") end end
+  local n = 0; for _, c in ipairs(ns.MACROS.classes) do n = n + 1; if c.id ~= "DRUID" and c.id ~= "HUNTER" and c.id ~= "PALADIN" and c.id ~= "WARRIOR" then check(not c.ready, c.id .. " deaktiviert (bald)") end end
   eq(n, 9, "alle 9 Classic-Klassen")
+  -- Druide (0.13.0)
+  local dru = ns.MACROS.classes[1]
+  eq(dru.id, "DRUID", "Druide steht an erster Stelle"); check(dru.ready, "Druide freigeschaltet")
+  eq(#dru.groups, 4, "Druide: Klassenweit + 3 Skillungen")
+  local nDru = 0
+  for _, g in ipairs(dru.groups) do
+    check(g.ready and #g.macros >= 10, "Druide " .. g.name .. " hat Makros")
+    for i, m in ipairs(g.macros) do
+      nDru = nDru + 1
+      check(string.len(m.text) <= ns.MACRO_MAX, "Druide " .. g.name .. " " .. i .. " passt in 255 Bytes")
+      check(string.len(m.text_en or m.text) <= ns.MACRO_MAX, "Druide " .. g.name .. " " .. i .. " englisch passt in 255 Bytes")
+      check(m.title and m.info and m.title_en and m.info_en, "Druide " .. g.name .. " " .. i .. " zweisprachig beschriftet")
+    end
+  end
+  check(nDru >= 46, "Druide: mindestens 46 Eintraege (46 Vorlagen, einige getrennt nach Sprache)")
+  M.cls.DRUID.btn:Click(); eq(UI.macro.class, "DRUID", "Druide waehlbar")
+  M.grp[3].btn:Click(); eq(UI.macro.group, "feral", "Skillung Wilder Kampf waehlbar")
+  M.cls.HUNTER.btn:Click(); eq(UI.macro.class, "HUNTER", "zurueck zum Jaeger (Druiden-Test)")
   M.cls.MAGE.btn:Click(); eq(UI.macro.class, "HUNTER", "deaktivierte Klasse laesst sich nicht waehlen")
   -- schreibgeschuetzt
   M.cards[1].edit:SetText("kaputt"); local h = M.cards[1].edit:GetScript("OnTextChanged"); h(M.cards[1].edit, true)

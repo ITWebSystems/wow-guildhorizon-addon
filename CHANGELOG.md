@@ -2,6 +2,18 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.13.0] – 2026-11-29 (Makros: Druide)
+
+### Hinzugefügt
+- **Makros für den Druiden** (Reiter „Makros“, Klasse Druide freigeschaltet) nach Classic WoW Forever (<https://classicwowforever.com/macros/druid/>, CC BY 4.0), alle PvE-Reiter der Quelle: **Klassenweit** (13: Wiedergeburt/Fluch aufheben/Vergiftung heilen aufs Mouseover, Wiedergeburt im Kampf und Wiederbelebung außerhalb, Anregen, Mal der Wildnis/Dornen, Gabe der Wildnis, Katzen-/Bären-/Reisegestalt auf einer Taste, Heilen aus jeder Gestalt, Gestalt verlassen und absteigen, Baumrinde/Griff der Natur, Fokus setzen), **Gleichgewicht** (10: Mondfeuer, Sternenfeuer/Zorn, Insektenschwarm, Wurzeln, Winterschlaf, Feenfeuer, Hurrikan ohne Neustart u. a.), **Wilder Kampf** (13: Knurren, Herausforderndes Gebrüll, Powershift, Schleichen, Verheeren/Zerfetzen, Wilder Biss/Zerreißen, Aufschlitzen, Rasende Regeneration, Prankenhieb, Katzensprung, Totenschädel u. a.) und **Wiederherstellung** (10: Verjüngung, Wildwuchs, Nachwachsen, Heilende Berührung, Rasche Heilung, Schnelligkeit der Natur, Verjüngung nach Gruppenplatz, Gelassenheit u. a.). Das sind 46 Vorlagen; wo Englisch und Deutsch zusammen über 255 Bytes kämen (Mehrfach-Fassungen, `castsequence`), gibt es wie bei den anderen Klassen getrennte Fassungen „– Englisch“/„– Deutsch“.
+- Deutsche Zaubernamen und `[known:…]`-Fallback wurden per Skript aus den englischen Vorlagen erzeugt (einheitliche Übersetzungstabelle), Titel und Beschreibungen sind deutsch und englisch.
+
+### Nicht übernommen
+- Die PvP-Reiter der Quelle (Klassenweit 10, Gleichgewicht 7, Wilder Kampf 7, Wiederherstellung 8) folgen auf Wunsch später; im Addon gibt es noch keine PvE/PvP-Umschaltung.
+
+### Nicht verifiziert
+- Alle deutschen Zaubernamen (insbesondere Forever-eigene wie „Urtümlicher Biss“, „Wildwuchs“, „Insektenschwarm“ sowie „Verheeren“, „Zerfetzen“, „Aufschlitzen“, „Zermalmen“), alle Symbolnamen und die Makro-Syntax im Forever-Client; nur Mock-Tests (Länge ≤ 255 Bytes je Fassung, Struktur, Klassenwahl).
+
 ## [0.12.0] – 2026-11-29 (Mitglieder auf der Weltkarte)
 
 ### Hinzugefügt

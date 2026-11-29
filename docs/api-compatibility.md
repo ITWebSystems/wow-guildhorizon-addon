@@ -194,3 +194,7 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 | `hooksecurefunc("GroupLootContainer_OpenNewFrame")`, `GroupLootContainer_RemoveFrame(GroupLootContainer, frame)`, `GroupLootFrame1-4.rollID` | Blizzard-Rahmen schließen | unverified |
 | `GameTooltip:SetLootRollItem(rollID)`, `LOOT_ROLL_INELIGIBLE_REASON<Code>` | Tooltip, Gründe | unverified |
 | Texturen `Interface\\Buttons\\UI-GroupLoot-Dice/Coin/Pass-Up` | Knopfsymbole | unverified |
+
+## 0.13.0 – Makros: Druide (im GuildHorizon-Addon unverified)
+- Reine Textvorlagen (Quelle: Classic WoW Forever, CC BY 4.0); es werden keine neuen API-Aufrufe verwendet. Zauber-Symbole kommen wie bei den anderen Klassen live per `GetSpellInfo`, mit Symbolnamen der Quelle als Ersatz.
+- UNVERIFIED: alle deutschen Zaubernamen in den Druiden-Makros (Forever-eigene wie „Urtümlicher Biss“, „Wildwuchs“, „Insektenschwarm“; außerdem „Verheeren“, „Zerfetzen“, „Aufschlitzen“, „Zermalmen“, „Wilde Attacke“), Makro-Bedingungen `known:`, `channeling:`, `form:`, `stealth` und `@party1…3` im Forever-Client.
