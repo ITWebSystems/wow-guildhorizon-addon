@@ -2,6 +2,18 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.14.0] – 2026-11-29 (Makros: Magier)
+
+### Hinzugefügt
+- **Makros für den Magier** (Klasse Magier freigeschaltet) nach Classic WoW Forever (<https://classicwowforever.com/macros/mage/>, CC BY 4.0), alle PvE-Reiter der Quelle: **Klassenweit** (17: Gegenzauber, Verwandlung aufs Mouseover/den Fokus, Mond+Fokus+Verwandlung, Arkane Intelligenz/Brillanz, Magie dämpfen/verstärken, Geringen Fluch aufheben, Wasser/Essen, Manaedelsteine, Rüstungen, Teleports und Portale für Allianz und Horde, Langsamer Fall, Fokus setzen), **Arkan** (10), **Feuer** (10) und **Frost** (10). Das sind 47 Vorlagen; wo Englisch und Deutsch zusammen über 255 Bytes kämen, bei `castsequence` und bei Gegenständen (Manaedelsteine, deren Namen sich nicht über `known:` auflösen lassen) gibt es getrennte Fassungen „– Englisch“/„– Deutsch“.
+- Erzeugt mit demselben Übersetzungsverfahren wie beim Druiden (deutsche Zaubernamen, `[known:…]`-Fallback).
+
+### Nicht übernommen
+- PvP-Reiter der Quelle (folgen später).
+
+### Nicht verifiziert
+- Alle deutschen Namen (u. a. „Arkanschlag“, „Teleportieren: …“, „Manarubin“/„Manazitrin“/„Manajade“/„Manaachat“, „Geringen Fluch aufheben“, „Hervorrufung“, „Frostfeuerblitz“), Symbolnamen und Makro-Syntax (`@cursor`, `nochanneling:`, `/targetenemy`, `/castsequence` mit Bedingungen) im Forever-Client; nur Mock-Tests.
+
 ## [0.13.0] – 2026-11-29 (Makros: Druide)
 
 ### Hinzugefügt

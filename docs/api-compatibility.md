@@ -198,3 +198,7 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 ## 0.13.0 – Makros: Druide (im GuildHorizon-Addon unverified)
 - Reine Textvorlagen (Quelle: Classic WoW Forever, CC BY 4.0); es werden keine neuen API-Aufrufe verwendet. Zauber-Symbole kommen wie bei den anderen Klassen live per `GetSpellInfo`, mit Symbolnamen der Quelle als Ersatz.
 - UNVERIFIED: alle deutschen Zaubernamen in den Druiden-Makros (Forever-eigene wie „Urtümlicher Biss“, „Wildwuchs“, „Insektenschwarm“; außerdem „Verheeren“, „Zerfetzen“, „Aufschlitzen“, „Zermalmen“, „Wilde Attacke“), Makro-Bedingungen `known:`, `channeling:`, `form:`, `stealth` und `@party1…3` im Forever-Client.
+
+## 0.14.0 – Makros: Magier (im GuildHorizon-Addon unverified)
+- Reine Textvorlagen (Quelle: Classic WoW Forever, CC BY 4.0), keine neuen API-Aufrufe.
+- UNVERIFIED: deutsche Zauber- und Gegenstandsnamen (Arkanschlag, Teleportieren/Portal: …, Manarubin/-zitrin/-jade/-achat, Geringen Fluch aufheben, Hervorrufung, Frostfeuerblitz), Makro-Befehle `/targetenemy`, `/cleartarget`, `[@cursor]`, `nochanneling:` und `/castsequence` mit Bedingungen im Forever-Client.
