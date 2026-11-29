@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.16.0] – 2026-11-29 (Makros: Schurke)
+
+### Hinzugefügt
+- **Makros für den Schurken** (Klasse Schurke freigeschaltet) nach Classic WoW Forever (<https://classicwowforever.com/macros/rogue/>, CC BY 4.0), alle PvE-Reiter: **Klassenweit** (14), **Meucheln** (10), **Kampf** (11), **Täuschung** (10); 45 Vorlagen, dazu getrennte Sprachfassungen „– Englisch/– Deutsch“ bei Texten über 255 Bytes, bei `castsequence` und bei Gegenständen (Gifte, Wetzsteine, Trank).
+
+### Nicht übernommen
+- PvP-Reiter der Quelle (folgen später).
+
+### Nicht verifiziert
+- Alle deutschen Namen (besonders unsicher: „Stich“ für Shank, „Vorbedacht“, „Zerhäckseln“, „Blutsturz“ sowie die Gegenstandsnamen „Sofort wirkendes Gift“, „Tödliches Gift“, „Schwerer Wetzstein/Gewichtsstein“, „Geringer Trank der Raserei“), Symbolnamen und Makro-Syntax (`/equipslot`, `/click StaticPopup1Button1`, `/targetenemy`, `stealth`-Bedingungen) im Forever-Client; nur Mock-Tests.
+
 ## [0.15.0] – 2026-11-29 (Makros: Priester)
 
 ### Hinzugefügt
