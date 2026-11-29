@@ -210,3 +210,7 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 ## 0.16.0 – Makros: Schurke (im GuildHorizon-Addon unverified)
 - Reine Textvorlagen (Quelle: Classic WoW Forever, CC BY 4.0), keine neuen API-Aufrufe.
 - UNVERIFIED: deutsche Zauber- und Gegenstandsnamen der Schurken-Makros, `/equipslot`, `/click StaticPopup1Button1`, `/targetenemy`, Bedingungen `stealth`, `nostealth`, `combat` im Forever-Client.
+
+## 0.17.0 – Makros: Schamane (im GuildHorizon-Addon unverified)
+- Reine Textvorlagen (Quelle: Classic WoW Forever, CC BY 4.0), keine neuen API-Aufrufe.
+- UNVERIFIED: deutsche Zaubernamen der Schamanen-Makros (v. a. Totems), Forever-eigene Zauber (Blitzbeherrschung, Wut des Weitsehers, Springflut), `/targetenemy`, `@targettarget` im Forever-Client.

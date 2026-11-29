@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.17.0] – 2026-11-29 (Makros: Schamane)
+
+### Hinzugefügt
+- **Makros für den Schamanen** (Klasse Schamane freigeschaltet) nach Classic WoW Forever (<https://classicwowforever.com/macros/shaman/>, CC BY 4.0), alle PvE-Reiter: **Klassenweit** (15), **Elementar** (8), **Verstärkung** (10), **Wiederherstellung** (11); 44 Vorlagen, dazu getrennte Sprachfassungen „– Englisch/– Deutsch“ bei Texten über 255 Bytes, bei `castsequence` und bei Gegenständen (Ruhestein). Passt der deutsche Text nur ohne Tooltip-Liste in 255 Bytes, steht nur `#showtooltip` (das Symbol folgt dann dem `/cast`).
+
+### Nicht übernommen
+- PvP-Reiter der Quelle (folgen später).
+
+### Nicht verifiziert
+- Alle deutschen Namen (besonders unsicher: alle Totemnamen, „Blitzbeherrschung“, „Wut des Weitsehers“, „Sengendes Totem“, „Totemruf/Totemrückruf“, „Ruf der Ahnen/Geister“, Volksfähigkeiten „Berserker“/„Kampfrausch“), Symbolnamen und Makro-Syntax im Forever-Client; nur Mock-Tests.
+
 ## [0.16.0] – 2026-11-29 (Makros: Schurke)
 
 ### Hinzugefügt
