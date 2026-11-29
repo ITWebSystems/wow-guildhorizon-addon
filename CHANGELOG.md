@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.15.0] – 2026-11-29 (Makros: Priester)
+
+### Hinzugefügt
+- **Makros für den Priester** (Klasse Priester freigeschaltet) nach Classic WoW Forever (<https://classicwowforever.com/macros/priest/>, CC BY 4.0), alle PvE-Reiter: **Klassenweit** (11), **Disziplin** (12), **Heilig** (10), **Schatten** (10); 43 Vorlagen, dazu getrennte Sprachfassungen „– Englisch/– Deutsch“ bei Texten über 255 Bytes und bei `castsequence`.
+
+### Nicht übernommen
+- PvP-Reiter der Quelle (folgen später).
+
+### Nicht verifiziert
+- Alle deutschen Zaubernamen (besonders unsicher: „Seele der Macht“, „Gebet der Willensstärke“, „Notfallplan“, „Gedankenschlag“, „Sternensplitter“, „Verschlingende Seuche“), Symbolnamen und Makro-Syntax im Forever-Client; nur Mock-Tests.
+
 ## [0.14.0] – 2026-11-29 (Makros: Magier)
 
 ### Hinzugefügt

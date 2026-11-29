@@ -1634,7 +1634,7 @@ do
   env.GetSpellTexture = nil
   check((M.cards[1].count:GetText() or ""):find("/ 255"), "Zeichenzaehler")
   check(string.len(mk.text) <= ns.MACRO_MAX, "Makro passt in 255 Zeichen")
-  local n = 0; for _, c in ipairs(ns.MACROS.classes) do n = n + 1; if c.id ~= "DRUID" and c.id ~= "MAGE" and c.id ~= "HUNTER" and c.id ~= "PALADIN" and c.id ~= "WARRIOR" then check(not c.ready, c.id .. " deaktiviert (bald)") end end
+  local n = 0; for _, c in ipairs(ns.MACROS.classes) do n = n + 1; if c.id ~= "DRUID" and c.id ~= "MAGE" and c.id ~= "PRIEST" and c.id ~= "HUNTER" and c.id ~= "PALADIN" and c.id ~= "WARRIOR" then check(not c.ready, c.id .. " deaktiviert (bald)") end end
   eq(n, 9, "alle 9 Classic-Klassen")
   -- Druide (0.13.0)
   local dru = ns.MACROS.classes[1]
@@ -1654,6 +1654,19 @@ do
   M.cls.DRUID.btn:Click(); eq(UI.macro.class, "DRUID", "Druide waehlbar")
   M.grp[3].btn:Click(); eq(UI.macro.group, "feral", "Skillung Wilder Kampf waehlbar")
   M.cls.HUNTER.btn:Click(); eq(UI.macro.class, "HUNTER", "zurueck zum Jaeger (Druiden-Test)")
+  -- alle freigeschalteten Klassen: Laengen, Beschriftung, Mindestanzahl
+  local minCount = { DRUID = 46, MAGE = 47, PRIEST = 43 }
+  for _, c in ipairs(ns.MACROS.classes) do
+    if minCount[c.id] then
+      local n = 0
+      for _, g in ipairs(c.groups) do for i, m in ipairs(g.macros) do
+        n = n + 1
+        check(string.len(m.text) <= ns.MACRO_MAX and string.len(m.text_en or m.text) <= ns.MACRO_MAX, c.id .. " " .. g.name .. " " .. i .. " passt in 255 Bytes")
+        check(m.title and m.info and m.title_en and m.info_en, c.id .. " " .. g.name .. " " .. i .. " zweisprachig beschriftet")
+      end end
+      check(n >= minCount[c.id], c.id .. ": mindestens " .. minCount[c.id] .. " Eintraege")
+    end
+  end
   local mag = ns.MACROS.classes[3]
   eq(mag.id, "MAGE", "Magier an dritter Stelle"); check(mag.ready, "Magier freigeschaltet"); eq(#mag.groups, 4, "Magier: Klassenweit + 3 Skillungen")
   local nMag = 0
@@ -1667,7 +1680,7 @@ do
   end
   check(nMag >= 47, "Magier: mindestens 47 Eintraege")
   M.cls.MAGE.btn:Click(); eq(UI.macro.class, "MAGE", "Magier waehlbar"); M.cls.HUNTER.btn:Click()
-  M.cls.PRIEST.btn:Click(); eq(UI.macro.class, "HUNTER", "deaktivierte Klasse laesst sich nicht waehlen")
+  M.cls.ROGUE.btn:Click(); eq(UI.macro.class, "HUNTER", "deaktivierte Klasse laesst sich nicht waehlen")
   -- schreibgeschuetzt
   M.cards[1].edit:SetText("kaputt"); local h = M.cards[1].edit:GetScript("OnTextChanged"); h(M.cards[1].edit, true)
   eq(M.cards[1].edit:GetText(), mk.text, "Eingabe wird zurueckgesetzt")

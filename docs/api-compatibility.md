@@ -202,3 +202,7 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 ## 0.14.0 – Makros: Magier (im GuildHorizon-Addon unverified)
 - Reine Textvorlagen (Quelle: Classic WoW Forever, CC BY 4.0), keine neuen API-Aufrufe.
 - UNVERIFIED: deutsche Zauber- und Gegenstandsnamen (Arkanschlag, Teleportieren/Portal: …, Manarubin/-zitrin/-jade/-achat, Geringen Fluch aufheben, Hervorrufung, Frostfeuerblitz), Makro-Befehle `/targetenemy`, `/cleartarget`, `[@cursor]`, `nochanneling:` und `/castsequence` mit Bedingungen im Forever-Client.
+
+## 0.15.0 – Makros: Priester (im GuildHorizon-Addon unverified)
+- Reine Textvorlagen (Quelle: Classic WoW Forever, CC BY 4.0), keine neuen API-Aufrufe.
+- UNVERIFIED: deutsche Zaubernamen der Priester-Makros, Bedingungen `channeling:`/`nochanneling:`, `@targettarget`, `noform:1` im Forever-Client.
