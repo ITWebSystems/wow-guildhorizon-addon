@@ -61,6 +61,7 @@ function ns.OnActivate()
   setCombatEvent(true)
   if ns.Progress then ns.Progress.Start() end
   if ns.Games then pcall(ns.Games.OnActivate) end
+  if ns.Members then pcall(ns.Members.OnActivate) end
 end
 
 function ns.OnDeactivate()
@@ -164,6 +165,7 @@ function ns.Tick()
   end
   if not S.active then return end
   if ns.Games then ns.Games.Tick(now) end
+  if ns.Members then ns.Members.Tick(now) end
   if jobs.startup and now >= jobs.startup then
     jobs.startup = nil
     S.wantRoster = true
@@ -239,6 +241,7 @@ local function handleEvent(event, arg1, ...)
     if ns.Rolls and S.active then ns.Rolls.OnNeedRoll(arg1, ...) end
   elseif event == "CHAT_MSG_ADDON" then
     if ns.Games and S.active then ns.Games.OnAddon(arg1, ...) end
+    if ns.Members and S.active then ns.Members.OnAddon(arg1, ...) end
   elseif event == "PLAYER_ENTERING_WORLD" then
     if ns.Rolls and S.active then ns.Rolls.SyncActive() end
   elseif event == "LOOT_HISTORY_UPDATE_DROP" or event == "LOOT_HISTORY_UPDATE_ENCOUNTER" then

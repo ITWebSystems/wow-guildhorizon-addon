@@ -760,7 +760,7 @@ do
   eq(env.GuildHorizonDB.settings.kills_need_reward, nil, "Schalter 'nur mit Belohnung' gibt es nicht mehr"); eq(w.byKey.kills_need_reward, nil, "kein Schalter in den Einstellungen")
   w.btnReset:Click(); eq(env.GuildHorizonDB.ui, nil, "Fensterposition zurueckgesetzt")
   -- Info
-  UI.SelectTab(7)
+  UI.SelectTab(8)
   eq(w.apiRows[1].label:GetText(), "Kill-Meldungen im Chat", "Info: Kill-Zeile")
   eq(w.apiRows[1].value:GetText(), "noch keine gesehen", "Info: noch keine Kill-Zeile gesehen")
   eq(w.apiRows[3].value:GetText(), "keine (normal im Forever-Client)", "Info: Kampflog liefert nichts")
@@ -873,7 +873,7 @@ do
   eq(UI.themeId, "horde", "Standardschema: Horde (Rot)")
   local c = UI.COLORS
   check(c.accent[1] > 0.8 and c.accent[2] < 0.2, "Akzent ist Rot")
-  eq(#w.nav, 7, "Seitenleiste mit 7 Eintraegen")
+  eq(#w.nav, 8, "Seitenleiste mit 8 Eintraegen")
   eq(w.nav[2].title:GetText(), "GILDENRUHM", "Eintrag in Grossbuchstaben")
   check(w.nav[2].sub:GetText():find("Punkte"), "Untertitel zeigt Punkte")
   check(w.nav[1].sub:GetText():find("Bereit") or w.nav[1].sub:GetText():find("Snapshot"), "Untertitel zeigt Status")
@@ -1440,7 +1440,7 @@ do
   H.login(env, ns)
   env.SlashCmdList.GUILDHORIZON("show")
   local UI, w = ns.UI, ns.UI.w
-  eq(UI.NAV[5].title, "Spiele", "Rubrik Spiele an Stelle 5"); eq(UI.NAV[6].title, "Makros", "Makros an Stelle 6"); eq(UI.NAV[7].title, "Info", "Info bleibt letzte Rubrik")
+  eq(UI.NAV[5].title, "Spiele", "Rubrik Spiele an Stelle 5"); eq(UI.NAV[6].title, "Makros", "Makros an Stelle 6"); eq(UI.NAV[7].title, "Mitglieder", "Mitglieder an Stelle 7"); eq(UI.NAV[8].title, "Info", "Info bleibt letzte Rubrik")
   eq(w.nav[5].title:GetText(), "SPIELE", "Seitenleiste zeigt Spiele")
   env.SlashCmdList.GUILDHORIZON("tetris")
   check(w.pages[5]:IsShown() and UI.tab == 5, "/gh tetris oeffnet den Spiele-Reiter")
@@ -1525,8 +1525,8 @@ do
   env.SlashCmdList.GUILDHORIZON("show")
   local UI, w = ns.UI, ns.UI.w
   check(not ns.Active(), "Testcharakter ohne Gilde")
-  for _, i in ipairs({ 1, 2, 3, 5 }) do UI.SelectTab(i); check(w.noGuild[i]:IsShown(), "Seite " .. i .. ": Hinweiskarte 'Keine Gilde' sichtbar") end
-  for _, i in ipairs({ 4, 6, 7 }) do check(w.noGuild[i] == nil, "Seite " .. i .. " (Einstellungen/Makros/Info) bleibt nutzbar") end
+  for _, i in ipairs({ 1, 2, 3, 5, 7 }) do UI.SelectTab(i); check(w.noGuild[i]:IsShown(), "Seite " .. i .. ": Hinweiskarte 'Keine Gilde' sichtbar") end
+  for _, i in ipairs({ 4, 6, 8 }) do check(w.noGuild[i] == nil, "Seite " .. i .. " (Einstellungen/Makros/Info) bleibt nutzbar") end
   UI.Refresh()
   check(not (w.guildSub:GetText() or ""):find("Mitglieder"), "keine Mitgliederzahl ohne Gilde")
   check((w.nav[5].sub:GetText() or ""):find("ruht"), "Spiele-Eintrag: ruht")
@@ -1539,7 +1539,7 @@ do
   check(w.pages[6]:IsShown() and not w.noGuild[6], "Makros ohne Gilde nutzbar")
   check(M.cards[1].card:IsShown() and M.cards[1].orig:find("#showtooltip", 1, true), "Jaeger-Makro sichtbar")
   -- Credits
-  UI.SelectTab(7)
+  UI.SelectTab(8)
   check(w.infoView:IsShown() and not w.creditsView:IsShown(), "Info zeigt zuerst die bisherige Ansicht")
   w.infoBtns.C:Click(); check(w.creditsView:IsShown() and not w.infoView:IsShown(), "Credits-Tab")
   local ct = w.creditsText:GetText() or ""
@@ -1751,6 +1751,54 @@ do
   -- Wuerfel-Verlauf: kein Sonderzeichen "★" (Schrift hat das Zeichen nicht)
   local f = io.open("GuildHorizon/UI.lua"):read("*a"); check(not f:find("★", 1, true), "kein Stern-Sonderzeichen im Wuerfel-Verlauf")
   check(ns.state.lastError == nil, "Snake ohne Addon-Fehler")
+end
+
+-- 0.11.0: Reiter Mitglieder (Addon-Nutzer der Gilde, Koordinaten nur mit Einwilligung)
+do
+  local env, ns = fresh({ unit_level = 37 })
+  H.login(env, ns)
+  env.SlashCmdList.GUILDHORIZON("show")
+  local UI, w, Mm = ns.UI, ns.UI.w, ns.Members
+  UI.SelectTab(7); check(w.pages[7]:IsShown() and w.members ~= nil, "Reiter Mitglieder")
+  local rows, c = Mm.Rows("addon")
+  eq(rows[1].me, true, "ich stehe zuerst"); eq(c.addon, 1, "nur ich nutze das Addon")
+  check(rows[1].map ~= nil and rows[1].x ~= nil, "eigene Position wird lokal angezeigt")
+  -- Nachricht: ohne Einwilligung keine Position
+  check(Mm.Message():find("^M1|[%w%.]+|%d+|0|0|0$"), "ohne Einwilligung: Karte 0 (" .. Mm.Message() .. ")")
+  env.GuildHorizonDB.settings.share_position = true
+  local p = Mm.MyPosition()
+  check(Mm.Message():find("^M1|[%w%.]+|%d+|" .. p.map .. "|%d+|%d+$"), "mit Einwilligung: Position in der Nachricht")
+  env.GuildHorizonDB.settings.share_position = false
+  -- Empfang
+  local sent = {}
+  env.C_ChatInfo = { SendAddonMessage = function(pf, m, ch) sent[#sent + 1] = { pf, m, ch } end, RegisterAddonMessagePrefix = function() return true end }
+  H.fire(env, "CHAT_MSG_ADDON", "GHMEM", "M1|0.11.0|60|1443|251|692", "GUILD", "Arthas-Mal'Ganis")
+  H.fire(env, "CHAT_MSG_ADDON", "GHMEM", "M1|0.11.0|60|1443|2510|692", "GUILD", "Falsch")
+  H.fire(env, "CHAT_MSG_ADDON", "GHMEM", "M1|0.11.0|60|1443|251|692", "SAY", "Kanal")
+  H.fire(env, "CHAT_MSG_ADDON", "GHMEM", "M1|0.11.0|x", "GUILD", "Kaputt")
+  H.fire(env, "CHAT_MSG_ADDON", "GHMEM", "M1|0.11.0|45|0|0|0", "GUILD", "Jaina")
+  H.fire(env, "CHAT_MSG_ADDON", "FREMD", "M1|0.11.0|45|0|0|0", "GUILD", "Fremd")
+  rows, c = Mm.Rows("addon")
+  eq(c.addon, 3, "ich + Arthas + Jaina"); eq(#rows, 3, "drei Zeilen")
+  local byName = {}; for _, r in ipairs(rows) do byName[r.name] = r end
+  check(byName.Arthas and byName.Arthas.shared and math.abs(byName.Arthas.x - 0.251) < 1e-6, "Arthas mit Position")
+  check(byName.Jaina and byName.Jaina.addon and not byName.Jaina.shared, "Jaina ohne geteilte Position")
+  eq(Mm.FormatXY(0.2516, 0.6926), "25,2 / 69,3", "Koordinaten deutsch formatiert")
+  eq(env.GuildHorizonDB.members.Arthas.level, 60, "Version/Stufe gemerkt"); eq(env.GuildHorizonDB.members.Arthas.x, nil, "Position wird nicht gespeichert")
+  -- Anzeige
+  UI.RefreshMembers()
+  local txt = {}; for i = 1, 3 do txt[#txt + 1] = w.members.rows[i].f[1]:GetText() .. "|" .. w.members.rows[i].f[4]:GetText() end
+  check(table.concat(txt, ";"):find("25,1 / 69,2", 1, true), "Koordinaten in der Liste: " .. table.concat(txt, ";"))
+  check(w.members.count:GetText():find("3"), "Zaehler")
+  UI.members.filter = "all"; UI.RefreshMembers()
+  -- Anfrage wird beantwortet (mit Drosselung)
+  local n0 = #sent; H.fire(env, "CHAT_MSG_ADDON", "GHMEM", "MREQ", "GUILD", "Jaina")
+  eq(#sent, n0 + 1, "MREQ wird beantwortet"); eq(sent[#sent][1], "GHMEM", "Praefix GHMEM")
+  H.fire(env, "CHAT_MSG_ADDON", "GHMEM", "MREQ", "GUILD", "Arthas"); eq(#sent, n0 + 1, "zweite Anfrage gedrosselt")
+  env.GuildHorizonDB.settings.sync = false
+  H.fire(env, "CHAT_MSG_ADDON", "GHMEM", "M1|0.11.0|10|0|0|0", "GUILD", "Thrall"); eq(Mm.seen.Thrall, nil, "Sync aus: nichts gespeichert")
+  env.GuildHorizonDB.settings.sync = true
+  check(ns.state.lastError == nil, "Mitglieder ohne Addon-Fehler")
 end
 
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))

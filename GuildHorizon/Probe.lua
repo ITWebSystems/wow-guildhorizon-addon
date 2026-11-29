@@ -6,7 +6,7 @@ local _, ns = ...
 ns.API_CANDIDATES = {
   "UnitName", "UnitClass", "UnitLevel", "UnitFactionGroup", "UnitGUID", "GetRealmName", "GetBuildInfo",
   "GetServerTime", "IsInGuild", "GetGuildInfo", "GetNumGuildMembers", "GetGuildRosterInfo", "GuildRoster",
-  "C_GuildInfo.GuildRoster", "C_Map.GetBestMapForUnit", "C_Map.GetPlayerMapPosition", "C_Map.GetMapInfo",
+  "C_GuildInfo.GuildRoster", "C_Map.GetBestMapForUnit", "C_Map.GetPlayerMapPosition", "C_Map.GetMapInfo", "C_Map.GetWorldPosFromMapPos", "C_Map.GetMapPosFromWorldPos",
   "GetRealZoneText", "GetZoneText", "GetTime", "CreateFrame", "C_Timer.After", "GetCursorPosition",
   -- Gildenruhm / Sync (0.4.0): jeweils im Client zu pruefen
   "GetMoney", "CombatLogGetCurrentEventInfo", "hooksecurefunc", "DepositGuildBankMoney", "GuildInvite", "C_GuildInfo.Invite",

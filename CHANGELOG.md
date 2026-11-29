@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.11.0] – 2026-11-29 (Reiter „Mitglieder“)
+
+### Hinzugefügt
+- **Neuer Reiter „Mitglieder“** (Seitenleiste, vor Info; `UI.TAB_MEMBERS = 7`, Info ist jetzt Reiter 8): zeigt, welche Gildenmitglieder GuildHorizon nutzen – Name in Klassenfarbe, Stufe, Addon-Version, **Ort und Koordinaten** (z. B. „Desolace 25,2 / 69,3“) und „zuletzt gehört“. Filter „Mit Addon“ / „Alle Mitglieder“ (Roster inkl. Mitgliedern ohne Addon), Seitenblättern, „Liste aktualisieren“, Zähler „X von Y Mitgliedern nutzen GuildHorizon“. Ruht ohne Gilde (Hinweiskarte).
+- **Datenaustausch** (`Members.lua`, Addon-Nachrichten im Gildenkanal, Präfix `GHMEM`): `M1|Version|Stufe|Karte|x|y` (x/y in Promille) alle 90 s und beim Start, `MREQ` fragt die anderen an (gedrosselt). Abschaltbar über „Gilden-Sync“.
+- **Datenschutz:** Die Position wird **nur gesendet, wenn „Position mit Gilden-Addons teilen“ (Opt-in, Standard aus) eingeschaltet ist**, und nur die des eigenen Charakters; sonst wird Karte 0 gesendet. Die eigene Position siehst du in der Liste immer („nur für dich“). Positionen anderer liegen nur im Arbeitsspeicher; in `GuildHorizonDB.members` stehen je Mitglied nur Version, Stufe und „zuletzt gehört“. Positionen älter als 10 Minuten erscheinen abgeblendet.
+- `/gh probe` prüft zusätzlich `C_Map.GetWorldPosFromMapPos` und `C_Map.GetMapPosFromWorldPos` (Vorbereitung für Markierungen auf der Weltkarte).
+
+### Nicht verifiziert
+- Addon-Nachrichten (`SendAddonMessage`/`CHAT_MSG_ADDON`) wie bei den Spielen (dort hat der Sync laut Rückmeldung funktioniert), `C_Map.GetMapInfo(mapID).name` für den Ortsnamen, Symbol `INV_Misc_GroupNeedMore`, Layout der Seite.
+
 ## [0.10.0] – 2026-11-29 (Snake, Tetris überarbeitet, Bestenliste je Spiel)
 
 ### Hinzugefügt

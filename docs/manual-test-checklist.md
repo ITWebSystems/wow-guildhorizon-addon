@@ -75,6 +75,9 @@ Status: **offen** – das Addon ist nur mit Mocks getestet. Ergebnisse mit Datum
 | 54 | Reiter „Würfel“: Zeile anklicken, Mouseover am Symbol, Shift+Klick | Zeile wird markiert, rechts Detailkarte mit Wahlen; Mouseover am Symbol zeigt den Gegenstand; Shift+Klick fügt den Link in den Chat ein; Symbole auch bei alten Einträgen sichtbar | |
 | 55 | Charakter ohne Gilde: Fenster öffnen, alle Reiter durchklicken | Übersicht, Gildenruhm, Würfel, Spiele verdeckt mit „Keine Gilde“; keine Mitgliederzahl; Einstellungen/Info nutzbar; Blizzard-Würfelfenster bleibt aktiv | |
 | 56 | Info › Credits | Gruppen aus `Credits.lua`; neuer Name in der Datei erscheint nach /reload | |
+| 72 | Reiter Mitglieder mit zwei Gildenmitgliedern, die GuildHorizon haben (einer mit „Position teilen“ an, einer aus) | beide erscheinen mit Version/Stufe; nur der eine zeigt Ort und Koordinaten (mit Kartenvergleich); „Liste aktualisieren“ fragt an; „Alle Mitglieder“ zeigt auch Mitglieder ohne Addon (Sync UNVERIFIED) | |
+| 71 | Eigene Zeile in Mitglieder bei „Position teilen“ aus | Position erscheint mit „(nur für dich)“, an andere wird Karte 0 gesendet | |
+| 70 | `/gh probe` | Zeilen für `C_Map.GetWorldPosFromMapPos`/`GetMapPosFromWorldPos` melden ja/nein (für Weltkarten-Markierungen) | |
 | 69 | Würfel-Verlauf: eigenen Gewinn ansehen | „Von dir gewonnen“ in Gold ohne Viereck-Zeichen davor | |
 | 68 | Einstellungen › Anzeige: „Erfolge im Chat melden“ | standardmäßig aus; nach Einschalten erscheint beim nächsten Erfolg eine Chat-Zeile | |
 | 67 | Spiele › Bestenliste: Tetris/Snake umschalten | Liste, Spalte „Zeilen“/„Länge“ und Zähler wechseln; Snake-Werte anderer Spieler kommen per Sync (UNVERIFIED) | |

@@ -145,6 +145,14 @@ In Phase 0 wurden diese Quellen **nicht** online abgerufen; Inhalte sind nicht G
 | `C_ChatInfo.RegisterAddonMessagePrefix("GHGAMES")` bzw. global | Empfang freischalten | unverified |
 | Ereignis `CHAT_MSG_ADDON(prefix, text, channel, sender)` | Bestleistungen anderer empfangen | unverified |
 
+## 0.11.0 – Mitglieder (im GuildHorizon-Addon unverified)
+
+| API | Verwendung | Stand |
+| --- | --- | --- |
+| Addon-Nachricht `M1\|Version\|Stufe\|Karte\|x\|y`, `MREQ` (Präfix `GHMEM`) | Nutzerliste, Position (nur mit Opt-in) | unverified; Mechanismus wie `GHGAMES` (Rückmeldung: Sync der Bestenliste funktioniert) |
+| `C_Map.GetMapInfo(mapID).name` | Ortsname zur Karten-ID (nur Anzeige) | `GetMapInfo` verifiziert (mapType, parentMapID), Feld `name` unverified |
+| `C_Map.GetWorldPosFromMapPos`, `C_Map.GetMapPosFromWorldPos`, `WorldMapFrame` | spätere Markierungen auf der Weltkarte | nicht benutzt; `/gh probe` prüft die beiden Funktionen |
+
 ## 0.10.0 – Snake, Tastenweitergabe (im GuildHorizon-Addon unverified)
 
 | API | Verwendung | Stand |
