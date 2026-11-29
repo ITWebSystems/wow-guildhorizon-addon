@@ -145,13 +145,17 @@ In Phase 0 wurden diese Quellen **nicht** online abgerufen; Inhalte sind nicht G
 | `C_ChatInfo.RegisterAddonMessagePrefix("GHGAMES")` bzw. global | Empfang freischalten | unverified |
 | Ereignis `CHAT_MSG_ADDON(prefix, text, channel, sender)` | Bestleistungen anderer empfangen | unverified |
 
+## Probe-Ergebnis 2026-11-29 (`/gh probe`, Version 0.11.0, 35 von 39 vorhanden)
+
+Fehlend: `GuildRoster` (global; `C_GuildInfo.GuildRoster` ist vorhanden), `CombatLogGetCurrentEventInfo`, `SendAddonMessage` und `RegisterAddonMessagePrefix` (global). **Vorhanden** (nur Existenz, Verhalten noch ungeprüft): `C_ChatInfo.SendAddonMessage`, `C_ChatInfo.RegisterAddonMessagePrefix` (der Sync der Bestenliste funktioniert damit laut Rückmeldung), `C_Map.GetWorldPosFromMapPos`, `C_Map.GetMapPosFromWorldPos`. Nicht von der Probe erfasst (Tabellen statt Funktionen): `WorldMapFrame` und seine Methoden.
+
 ## 0.11.0 – Mitglieder (im GuildHorizon-Addon unverified)
 
 | API | Verwendung | Stand |
 | --- | --- | --- |
 | Addon-Nachricht `M1\|Version\|Stufe\|Karte\|x\|y`, `MREQ` (Präfix `GHMEM`) | Nutzerliste, Position (nur mit Opt-in) | unverified; Mechanismus wie `GHGAMES` (Rückmeldung: Sync der Bestenliste funktioniert) |
 | `C_Map.GetMapInfo(mapID).name` | Ortsname zur Karten-ID (nur Anzeige) | `GetMapInfo` verifiziert (mapType, parentMapID), Feld `name` unverified |
-| `C_Map.GetWorldPosFromMapPos`, `C_Map.GetMapPosFromWorldPos`, `WorldMapFrame` | spätere Markierungen auf der Weltkarte | nicht benutzt; `/gh probe` prüft die beiden Funktionen |
+| `C_Map.GetWorldPosFromMapPos`, `C_Map.GetMapPosFromWorldPos`, `WorldMapFrame` | spätere Markierungen auf der Weltkarte | Funktionen **vorhanden** (Probe 2026-11-29), Verhalten ungeprüft; `WorldMapFrame` offen; nicht benutzt |
 
 ## 0.10.0 – Snake, Tastenweitergabe (im GuildHorizon-Addon unverified)
 
