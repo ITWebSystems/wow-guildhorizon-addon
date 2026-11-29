@@ -166,6 +166,7 @@ function ns.Tick()
   if not S.active then return end
   if ns.Games then ns.Games.Tick(now) end
   if ns.Members then ns.Members.Tick(now) end
+  if ns.MapPins then ns.MapPins.Tick(now) end
   if jobs.startup and now >= jobs.startup then
     jobs.startup = nil
     S.wantRoster = true

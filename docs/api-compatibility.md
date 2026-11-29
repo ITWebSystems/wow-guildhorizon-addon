@@ -151,6 +151,10 @@ Fehlend: `GuildRoster` (global; `C_GuildInfo.GuildRoster` ist vorhanden), `Comba
 
 Seit 0.11.1 prüft `/gh probe` zusätzlich die Weltkarte (Zeilen „Weltkarte: X von 11 …“): `WorldMapFrame`, `.GetMapID`, `.GetCanvas`, `.ScrollContainer`, `.ScrollContainer.GetCanvasScale`, `.ScrollContainer.GetNormalizedCursorPosition`, `.IsShown`, `.OnMapChanged`, `.SetMapID`, `EventRegistry`, `EventRegistry.RegisterCallback`. Ergebnis: **ausstehend** (Praxistest).
 
+## 0.12.0 – Weltkarte (im GuildHorizon-Addon unverified)
+
+Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table, `.GetMapID`, `.GetCanvas`, `.IsShown`, `.OnMapChanged`, `.SetMapID`=function, `.ScrollContainer`=table mit `.GetCanvasScale`, `.GetNormalizedCursorPosition`, `EventRegistry`=table mit `.RegisterCallback`). Benutzt werden `GetCanvas`, `GetMapID`, `ScrollContainer.GetCanvasScale`; Verhalten, Größe der Kartenfläche und Rahmenebene sind ungeprüft. Umrechnung zwischen Karten über `C_Map.GetWorldPosFromMapPos(mapID, Vector2D)` und `C_Map.GetMapPosFromWorldPos(continentID, worldPos, mapID)` (Rückgabeform im Forever-Client ungeprüft).
+
 ## 0.11.0 – Mitglieder (im GuildHorizon-Addon unverified)
 
 | API | Verwendung | Stand |

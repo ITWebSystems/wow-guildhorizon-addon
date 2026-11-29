@@ -2,6 +2,18 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.12.0] – 2026-11-29 (Mitglieder auf der Weltkarte)
+
+### Hinzugefügt
+- **Markierungen auf der Weltkarte** (`MapPins.lua`): Gildenmitglieder, die „Position mit Gilden-Addons teilen“ eingeschaltet haben, erscheinen als Punkt in Klassenfarbe auf der geöffneten Karte; Tooltip mit Name, Stufe, Koordinaten und „vor X Min.“. Es zählen nur Positionen der letzten 15 Minuten, nur im Arbeitsspeicher; die eigene Position zeichnet der Client selbst. Liegt das Mitglied in einer anderen Zone als die angezeigte Karte (z. B. Kontinentkarte), wird mit `C_Map.GetWorldPosFromMapPos`/`GetMapPosFromWorldPos` umgerechnet; liegt das Ergebnis außerhalb der Karte oder schlägt die Umrechnung fehl, entfällt die Markierung. Punktgröße gleicht den Kartenzoom aus.
+- **Schalter „Auf der Weltkarte zeigen“** im Reiter Mitglieder (Standard an, `settings.map_pins`). Ohne Gilde oder bei ausgeschaltetem Gilden-Sync wird nichts gezeichnet.
+
+### Technik
+- Anbindung über `WorldMapFrame:GetCanvas()`/`GetMapID()`/`ScrollContainer:GetCanvasScale()` (laut Probe vom 2026-11-29 alle vorhanden); der Rahmen wird bis zu 5-mal im 10-s-Abstand gesucht, ein 0,5-s-Takt läuft nur bei sichtbarer Karte. Keine Hooks auf Blizzard-Funktionen.
+
+### Nicht verifiziert
+- Alles nur mit Mock-Tests: Position und Größe der Punkte auf der echten Karte, Verhalten bei Zoom/Verschieben, Rahmenebene über der Karte, Umrechnung zwischen Karten (insbesondere Rückgabewerte und `CreateVector2D`), Tooltip.
+
 ## [0.11.1] – 2026-11-29 (Probe: Weltkarte)
 
 ### Hinzugefügt
