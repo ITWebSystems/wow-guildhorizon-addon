@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.11.1] – 2026-11-29 (Probe: Weltkarte)
+
+### Hinzugefügt
+- `/gh probe` prüft zusätzlich, ob `WorldMapFrame` samt `GetMapID`, `GetCanvas`, `ScrollContainer` (inkl. `GetCanvasScale`, `GetNormalizedCursorPosition`), `IsShown`, `OnMapChanged`, `SetMapID` sowie `EventRegistry` existieren, und gibt Typ (table/function) im Chat aus („Weltkarte: X von 11 vorhanden“, „Weltkarte fehlt“, „Weltkarte da“); Ergebnis in `GuildHorizonDB.meta.map_present`. Vorbereitung für Markierungen der Mitglieder auf der Weltkarte; es wird nichts auf der Karte verändert.
+
 ## [0.11.0] – 2026-11-29 (Reiter „Mitglieder“)
 
 ### Hinzugefügt

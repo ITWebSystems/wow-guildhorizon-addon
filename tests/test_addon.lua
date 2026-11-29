@@ -302,6 +302,8 @@ do
   p = all_print(env)
   check(p:find("API%-Pruefung") and p:find("Events registriert"), "probe gibt Pruefbericht aus")
   check(env.GuildHorizonDB.meta.api_present["C_Map.GetBestMapForUnit"] == true, "probe speichert Ja/Nein")
+  check(type(env.GuildHorizonDB.meta.map_present) == "table" and env.GuildHorizonDB.meta.map_present["WorldMapFrame"] == false, "probe: Weltkarte im Mock nicht vorhanden")
+  check(all_print(env):find("Weltkarte: 0 von 11"), "probe meldet Weltkarten-Pruefung")
   -- scan ohne Event: Fallback nach 8 s
   local env2, ns2 = fresh()
   H.fire(env2, "ADDON_LOADED", "GuildHorizon"); H.fire(env2, "PLAYER_LOGIN")

@@ -149,6 +149,8 @@ In Phase 0 wurden diese Quellen **nicht** online abgerufen; Inhalte sind nicht G
 
 Fehlend: `GuildRoster` (global; `C_GuildInfo.GuildRoster` ist vorhanden), `CombatLogGetCurrentEventInfo`, `SendAddonMessage` und `RegisterAddonMessagePrefix` (global). **Vorhanden** (nur Existenz, Verhalten noch ungeprüft): `C_ChatInfo.SendAddonMessage`, `C_ChatInfo.RegisterAddonMessagePrefix` (der Sync der Bestenliste funktioniert damit laut Rückmeldung), `C_Map.GetWorldPosFromMapPos`, `C_Map.GetMapPosFromWorldPos`. Nicht von der Probe erfasst (Tabellen statt Funktionen): `WorldMapFrame` und seine Methoden.
 
+Seit 0.11.1 prüft `/gh probe` zusätzlich die Weltkarte (Zeilen „Weltkarte: X von 11 …“): `WorldMapFrame`, `.GetMapID`, `.GetCanvas`, `.ScrollContainer`, `.ScrollContainer.GetCanvasScale`, `.ScrollContainer.GetNormalizedCursorPosition`, `.IsShown`, `.OnMapChanged`, `.SetMapID`, `EventRegistry`, `EventRegistry.RegisterCallback`. Ergebnis: **ausstehend** (Praxistest).
+
 ## 0.11.0 – Mitglieder (im GuildHorizon-Addon unverified)
 
 | API | Verwendung | Stand |

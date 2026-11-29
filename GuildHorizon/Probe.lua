@@ -14,6 +14,22 @@ ns.API_CANDIDATES = {
   "C_ChatInfo.IsAddonMessagePrefixRegistered", "SendChatMessage", "C_Timer.NewTicker", "UnitIsPlayer",
 }
 
+-- Weltkarte (0.11.1): Tabellen und Methoden, die fuer Markierungen auf der Weltkarte noetig waeren. Rein lesend, nur Existenz.
+ns.MAP_CANDIDATES = {
+  "WorldMapFrame", "WorldMapFrame.GetMapID", "WorldMapFrame.GetCanvas", "WorldMapFrame.ScrollContainer",
+  "WorldMapFrame.ScrollContainer.GetCanvasScale", "WorldMapFrame.ScrollContainer.GetNormalizedCursorPosition",
+  "WorldMapFrame.IsShown", "WorldMapFrame.OnMapChanged", "WorldMapFrame.SetMapID", "EventRegistry", "EventRegistry.RegisterCallback",
+}
+
+function ns.CollectMapPresence()
+  local present = {}
+  for _, path in ipairs(ns.MAP_CANDIDATES) do
+    local v = ns.api(path)
+    present[path] = (v ~= nil) and type(v) or false
+  end
+  return present
+end
+
 function ns.CollectApiPresence()
   local present = {}
   for _, path in ipairs(ns.API_CANDIDATES) do
@@ -46,6 +62,15 @@ function ns.RunProbe()
   end
   ns.say("API-Pruefung: " .. ok .. " von " .. #ns.API_CANDIDATES .. " vorhanden.")
   if #missing > 0 then say_list("Fehlt", missing) end
+  local mp = ns.CollectMapPresence()
+  local mok, mmiss, mhave = 0, {}, {}
+  for _, path in ipairs(ns.MAP_CANDIDATES) do
+    if mp[path] then mok = mok + 1; mhave[#mhave + 1] = path .. "=" .. mp[path] else mmiss[#mmiss + 1] = path end
+  end
+  if GuildHorizonDB and GuildHorizonDB.meta then GuildHorizonDB.meta.map_present = mp end
+  ns.say("Weltkarte: " .. mok .. " von " .. #ns.MAP_CANDIDATES .. " vorhanden.")
+  if #mmiss > 0 then say_list("Weltkarte fehlt", mmiss) end
+  if #mhave > 0 then say_list("Weltkarte da", mhave, 2) end
   local ev, evbad = {}, {}
   for name, registered in pairs((ns.state and ns.state.events) or {}) do
     if registered then ev[#ev + 1] = name else evbad[#evbad + 1] = name end
