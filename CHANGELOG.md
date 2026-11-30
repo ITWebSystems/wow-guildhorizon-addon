@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.20.1] – 2026-11-30 (Fix: Beute-Hinweis greift)
+
+### Behoben
+- **Beute-Hinweis blieb in Blizzard-Optik und am Standardort** (Praxistest 0.20.0): Blizzard übergibt `LootWonAlertFrame_SetUp` dem `LootAlertSystem` beim Laden als Referenz, ein späterer `hooksecurefunc` auf die globale Funktion feuert deshalb nicht. Das Addon fragt jetzt alle 0,2 s die aktiven Frames des Systems ab (`LootAlertSystem.alertFramePool:EnumerateActive`), ersatzweise sucht es unter `UIParent` nach Frames mit `Label`/`ItemName`/`RollValue`, und richtet neue Hinweise ein. Die Qualitätsfarbe kommt notfalls aus der Textfarbe des Gegenstandsnamens. Der alte Haken bleibt als Zusatzweg.
+
+### Hinzugefügt
+- `/gh beutestatus`: Diagnose (Schalter, Haken, `LootAlertSystem`, Frame-Pool, Quelle, gesehene/gestylte Frames, Neuanordnungen, letzter Fehler).
+
+### Nicht verifiziert
+- Feldname `alertFramePool` und `EnumerateActive` des Systems, `hyperlink` am Frame; weiterhin nur Mock-Tests.
+
 ## [0.20.0] – 2026-11-30 (Beute-Hinweis im Addon-Stil, verschiebbar)
 
 ### Hinzugefügt

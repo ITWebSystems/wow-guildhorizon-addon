@@ -1967,6 +1967,35 @@ do
   env.SlashCmdList.GUILDHORIZON("beutetest")
   check(ns.state.lastError == nil, "Alerts ohne Addon-Fehler")
 end
+-- Praxisfall: LootWonAlertFrame_SetUp ist dem System als Referenz uebergeben, der Haken greift nicht -> Frame-Pool wird abgefragt
+do
+  local env, ns = fresh()
+  H.login(env, ns)
+  local A = ns.Alerts
+  local f = env.CreateFrame("Frame", nil, env.UIParent)
+  f.Background = env.new_widget("Texture", nil, f); f.Background.alpha = 1
+  f.Background.GetAlpha = function(self) return self.alpha end
+  f.Label, f.RollValue = env.new_widget("FontString", nil, f), env.new_widget("FontString", nil, f)
+  f.ItemName = env.new_widget("FontString", nil, f); f.ItemName.GetTextColor = function() return 0, 0.44, 0.87 end
+  local active = {}
+  env.LootAlertSystem = { alertFramePool = { EnumerateActive = function() return pairs(active) end } }
+  H.advance(env, 2); eq(f.Background.alpha, 1, "ohne aktiven Hinweis bleibt alles unberuehrt")
+  active[f] = true
+  H.advance(env, 1)
+  eq(f.Background.alpha, 0, "Pool-Abfrage richtet den Hinweis ein"); eq(A.state.source, "pool", "Quelle Pool")
+  check(f.points[#f.points] and f.points[#f.points][2] == ns.Hud.Frames().alert, "Hinweis sitzt am Anker")
+  local n = #f.points; H.advance(env, 3); eq(#f.points, n, "schon eingerichtet: nicht erneut angefasst")
+  check(A.Status():find("gestylt 1", 1, true) ~= nil, "Status nennt gestylte Frames")
+  env.SlashCmdList.GUILDHORIZON("beutestatus"); check(all_print(env):find("Frame-Pool ja", 1, true) ~= nil, "/gh beutestatus gibt Diagnose aus")
+  -- ohne Pool: Suche unter UIParent
+  env.LootAlertSystem = nil
+  local g = env.CreateFrame("Frame", nil, env.UIParent)
+  g.Background = env.new_widget("Texture", nil, g); g.Background.alpha = 1; g.Background.GetAlpha = function(self) return self.alpha end
+  g.Label, g.ItemName, g.RollValue = env.new_widget("FontString", nil, g), env.new_widget("FontString", nil, g), env.new_widget("FontString", nil, g)
+  env.UIParent.GetChildren = function() return g end
+  H.advance(env, 1); eq(g.Background.alpha, 0, "Ersatzsuche unter UIParent findet den Hinweis"); eq(A.state.source, "UIParent", "Quelle UIParent")
+  check(ns.state.lastError == nil and A.state.lastError == nil, "ohne Addon-Fehler")
+end
 -- Ohne hooksecurefunc/Funktion: kein Absturz
 do
   local env, ns = fresh()

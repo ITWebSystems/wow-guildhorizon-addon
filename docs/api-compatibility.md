@@ -222,6 +222,7 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 ## 0.20.0 – Beute-Hinweis (im GuildHorizon-Addon unverified)
 | Aufruf | Zweck | Status |
 | --- | --- | --- |
+| `LootAlertSystem.alertFramePool:EnumerateActive()` (Abfrage alle 0,2 s), ersatzweise `UIParent:GetChildren()` mit `Label`/`ItemName`/`RollValue` | aktive Beute-Hinweise finden (der Haken unten greift im Client nicht, 0.20.0 Praxistest) | unverified |
 | `hooksecurefunc("LootWonAlertFrame_SetUp")`, Argumente `(frame, itemLink, …)` | Hinweis erkennen, Link lesen | unverified |
 | `hooksecurefunc(frame, "SetPoint", …)`, `frame:HookScript("OnHide", …)` | Anker auf den eigenen Anker umleiten, Stapel pflegen | unverified |
 | Felder `Background`, `BGAtlas`, `glow`, `shine`, `PvPBackground`, `RatedBackground` (Alpha), `Label`, `ItemName`, `RollValue` (Schrift/Farbe) | Blizzard-Optik ersetzen | unverified (Frame-Stack zeigt nur `UIParent.<id>` und `.Background`) |

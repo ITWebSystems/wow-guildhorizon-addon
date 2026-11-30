@@ -28,11 +28,17 @@ end
 
 local function colors() return (ns.UI and ns.UI.COLORS) or {} end
 
-local function qualityColor(link)
+-- Farbe der Qualitaet: aus dem Link, sonst aus der Textfarbe des Gegenstandsnamens (setzt Blizzard selbst)
+local function qualityColor(link, nameFs)
   local R = ns.Rolls
-  local q = R and R.Quality and R.Quality({ link = link })
+  local q = link and R and R.Quality and R.Quality({ link = link })
   local c = q and R.QualityColor and R.QualityColor(q)
-  return c or colors().accent or { 0.86, 0.17, 0.15 }
+  if c then return c end
+  if type(nameFs) == "table" and nameFs.GetTextColor then
+    local ok, r, g, b = pcall(nameFs.GetTextColor, nameFs)
+    if ok and type(r) == "number" and type(g) == "number" and type(b) == "number" then return { r, g, b } end
+  end
+  return colors().accent or { 0.86, 0.17, 0.15 }
 end
 
 -- ---------------------------------------------------------------- Aussehen
@@ -113,7 +119,8 @@ function A.Reanchor(frame)
   local dir, off = direction(anchor), 0
   for _, f in ipairs(state.active) do
     if f == frame then break end
-    off = off + heightOf(f) + A.GAP
+    local okv, shown = pcall(f.IsShown, f)
+    if okv and shown then off = off + heightOf(f) + A.GAP end
   end
   state.busy = true
   local ok = pcall(function()
@@ -140,7 +147,7 @@ function A.Style(frame, link)
   end
   if not rec then rec = build(frame); styled[frame] = rec end
   setLook(frame, rec, true)
-  local qc = qualityColor(link)
+  local qc = qualityColor(link, frame.ItemName)
   rec.surf.edge:SetColor(qc)
   rec.bar:SetVertexColor(qc[1], qc[2], qc[3], 1)
   local C = colors()
@@ -157,13 +164,81 @@ function A.OnSetUp(frame, link)
   if not ok then state.lastError = tostring(err) end
 end
 
--- true, wenn der Haken sitzt (idempotent). Fehlt hooksecurefunc oder die Funktion, bleibt alles wie bei Blizzard.
+-- Blizzard uebergibt LootWonAlertFrame_SetUp dem LootAlertSystem beim Laden als Referenz; ein spaeterer Haken auf die globale
+-- Funktion greift darum im Client nicht (Praxistest 0.20.0). Hauptweg ist deshalb die Abfrage des Frame-Pools
+-- (LootAlertSystem.alertFramePool:EnumerateActive, UNVERIFIED), ersatzweise die Suche unter UIParent nach Frames mit
+-- Label/ItemName/RollValue. Alle 0,2 s, nur Lesen; schon eingerichtete Frames werden uebersprungen.
+local function visible(f)
+  if type(f) ~= "table" or not f.IsShown then return false end
+  local ok, v = pcall(f.IsShown, f)
+  return ok and v and true or false
+end
+
+local function linkOf(f)
+  local ok, l = pcall(function() return f.hyperlink or f.hyperLink or f.itemLink end)
+  return ok and type(l) == "string" and l or nil
+end
+
+local function handle(f)
+  if not visible(f) then return end
+  state.seen = (state.seen or 0) + 1
+  local tracked = false
+  for _, a in ipairs(state.active) do if a == f then tracked = true; break end end
+  if tracked and styled[f] and A.On() then return end
+  if not styled[f] and not A.On() then return end
+  A.OnSetUp(f, linkOf(f))
+end
+
+function A.Scan()
+  local sys = ns.api("LootAlertSystem")
+  local pool = type(sys) == "table" and sys.alertFramePool or nil
+  if type(pool) == "table" and type(pool.EnumerateActive) == "function" then
+    state.source = "pool"
+    local ok = pcall(function() for f in pool:EnumerateActive() do handle(f) end end)
+    if ok then return end
+  end
+  state.source = "UIParent"
+  local parent = ns.api("UIParent")
+  if type(parent) ~= "table" or not parent.GetChildren then return end
+  local ok, kids = pcall(function() return { parent:GetChildren() } end)
+  if not ok then return end
+  for _, f in ipairs(kids) do
+    if type(f) == "table" and type(f.ItemName) == "table" and type(f.Label) == "table" and type(f.RollValue) == "table" then handle(f) end
+  end
+end
+
+local function startPoll()
+  if state.poll or not (ns.UI and ns.UI.create) then return end
+  local ok, f = pcall(ns.UI.create, "Frame", nil, ns.api("UIParent"))
+  if not ok or not f then return end
+  state.poll, state.acc = f, 0
+  f:SetScript("OnUpdate", function(_, dt)
+    state.acc = state.acc + (dt or 0)
+    if state.acc < 0.2 then return end
+    state.acc = 0
+    local okp, err = pcall(A.Scan)
+    if not okp then state.lastError = tostring(err) end
+  end)
+end
+
+-- true, wenn der Haken auf LootWonAlertFrame_SetUp sitzt (idempotent; Zusatzweg, greift laut Praxistest meist nicht).
+-- Die Abfrage (A.Scan) startet immer. Fehlt alles, bleibt die Optik bei Blizzard.
 function A.Hook()
+  startPoll()
   if state.hooked then return true end
   local hs = ns.api("hooksecurefunc")
   if type(hs) ~= "function" or type(ns.api("LootWonAlertFrame_SetUp")) ~= "function" then return false end
   if pcall(hs, "LootWonAlertFrame_SetUp", function(frame, link) A.OnSetUp(frame, link) end) then state.hooked = true end
   return state.hooked
+end
+
+function A.Status()
+  local sys = ns.api("LootAlertSystem")
+  local pool = type(sys) == "table" and sys.alertFramePool or nil
+  return string.format("Beute-Hinweis: Schalter %s, SetUp-Haken %s, LootAlertSystem %s, Frame-Pool %s, Quelle %s, gesehen %d, gestylt %d, Neuanordnungen %d%s",
+    A.On() and "an" or "aus", state.hooked and "ja" or "nein", type(sys) == "table" and "ja" or "nein",
+    (type(pool) == "table" and type(pool.EnumerateActive) == "function") and "ja" or "nein", tostring(state.source or "-"),
+    state.seen or 0, ns.count and ns.count(styled) or 0, state.count, state.lastError and (", Fehler: " .. state.lastError) or "")
 end
 
 -- ---------------------------------------------------------------- Vorschau (Anker in "Anzeigen verschieben")
