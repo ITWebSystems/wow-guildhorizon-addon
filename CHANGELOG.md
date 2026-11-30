@@ -2,6 +2,21 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.20.0] – 2026-11-30 (Beute-Hinweis im Addon-Stil, verschiebbar)
+
+### Hinzugefügt
+- **Beute-Hinweis** („Ihr habt erhalten: …“, Blizzard-`LootWonAlertFrame`): bekommt die Optik des Addons (dunkle Fläche im Farbschema, Rand und Streifen in der Farbe der Gegenstandsqualität, Schrift und Farben des Addons) und lässt sich **verschieben**. Einstellungen › Banner & Würfel: Schalter „Beute-Hinweis im Addon-Stil“ (Standard an; aus = Blizzard-Optik) und Knopf „Test-Beute“, dazu `/gh beutetest`. Verschieben wie bei Banner und Würfel-Feed über „Anzeigen verschieben“ bzw. `/gh hud` (zeigt eine Vorschau am Anker; Position wird gemerkt, „Positionen zurücksetzen“ gilt auch hierfür). Mehrere gleichzeitige Hinweise stapeln sich am Anker (nach oben, steht er in der oberen Bildschirmhälfte nach unten).
+- Neue Datei `Alerts.lua`; `UI.setFont` ist jetzt für andere Module erreichbar.
+
+### Geändert
+- Einstellungen › Banner & Würfel: Abstände der Schalter enger, damit der neue Schalter in die Karte passt.
+
+### Technik
+- Die Hinweise sind namenlose Frames aus Blizzards AlertFrame-Pool. Das Addon hängt sich per `hooksecurefunc` an `LootWonAlertFrame_SetUp`, blendet die Blizzard-Grafik aus (Alpha 0, Ursprungswert wird gemerkt), zeichnet eine eigene Fläche und überschreibt die Anker mit einem Hook auf `SetPoint` des jeweiligen Frames. Es werden keine Felder an Blizzard-Frames geschrieben. Fehlt etwas, bleibt die Standardoptik.
+
+### Nicht verifiziert
+- Alles nur mit Mock-Tests: Signatur von `LootWonAlertFrame_SetUp`, Feldnamen des Frames (`Background`, `glow`, `shine`, `Label`, `ItemName`, `RollValue` …), `hooksecurefunc` auf `frame.SetPoint`, ob Blizzard-Animationen die Grafik wieder einblenden, `LootAlertSystem:AddAlert` samt Argumenten für den Test. Andere Hinweise (Erfolge, Geld …) bleiben bei Blizzard und ordnen sich hinter den verschobenen Beute-Hinweisen an.
+
 ## [0.19.0] – 2026-11-29 (Tetris: Taste halten)
 
 ### Hinzugefügt

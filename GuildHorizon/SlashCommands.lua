@@ -48,7 +48,7 @@ end
 
 local function help()
   ns.say("Befehle: /gh - Fenster oeffnen/schliessen | /gh status - Zustand im Chat | /gh scan - jetzt erfassen | "
-         .. "/gh ruhm - Gildenruhm | /gh log - Kill-Protokoll | /gh spiele - Tetris und Gilden-Bestenliste | /gh makros - Makro-Sammlung | /gh wuerfel - letzte Bedarf/Gier-Wuerfe | /gh hud - Banner/Feed verschieben | /gh wurftest [Item-Nr. ...] - Test-Wuerfelfeed (ohne Nr.: 3 Gegenstaende parallel) | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
+         .. "/gh ruhm - Gildenruhm | /gh log - Kill-Protokoll | /gh spiele - Tetris und Gilden-Bestenliste | /gh makros - Makro-Sammlung | /gh wuerfel - letzte Bedarf/Gier-Wuerfe | /gh hud - Banner/Feed/Beute-Hinweis verschieben | /gh beutetest - Beute-Hinweis testen | /gh wurftest [Item-Nr. ...] - Test-Wuerfelfeed (ohne Nr.: 3 Gegenstaende parallel) | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
   ns.say("Daten landen in GuildHorizonDB; der Companion laedt sie nach /reload oder Abmelden hoch. Dieses Addon nutzt kein Netzwerk; nur die Spiel-Bestwerte gehen per Addon-Nachricht an den Gildenkanal (abschaltbar: Einstellungen > Gilden-Sync).")
 end
 
@@ -100,6 +100,9 @@ local function dispatch(msg)
       local on = ns.Hud.ToggleUnlock()
       ns.say(on and "Banner und Würfel-Feed sind verschiebbar – mit der Maus ziehen, danach /gh hud erneut." or "Positionen gespeichert.")
     end
+  elseif cmd == "beutetest" then
+    local ok, why = ns.Alerts.Test()
+    if not ok then ns.say("Beute-Test nicht möglich: " .. tostring(why)) end
   elseif cmd == "wuerfel" or cmd == "rolls" then if ns.Rolls then ns.Rolls.Print() end
   elseif cmd == "probe" then ns.RunProbe()
   else help() end

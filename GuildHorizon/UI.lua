@@ -72,6 +72,8 @@ local function setFont(fs, size, weight)
   return "template"
 end
 
+UI.setFont = setFont
+
 local UMLAUT = { ["ä"] = "Ä", ["ö"] = "Ö", ["ü"] = "Ü" }
 local function upperDE(s)
   s = tostring(s)
@@ -1454,16 +1456,22 @@ local function buildSettings(p, w)
   local c3 = card(B, 0, -40, colW, 516)
   local t3 = text(c3, 14, "accentHi", "LEFT", "display"); t3:SetPoint("TOPLEFT", c3, "TOPLEFT", 18, -16); t3:SetText("Erfolgs-Banner & Fenster")
   option(c3, -52, "Erfolgs-Banner", "banner", true, "Einblendung mit Symbol und Punkten, sobald du einen Erfolg freischaltest.")
-  option(c3, -130, "Banner-Sound", "banner_sound", true, "Kurzer Ton beim Banner (Kennung im Client ungeprüft).")
-  option(c3, -208, "Hintergrundbild", "bg_image", true, "Dunkle Landschaft hinter dem Fenster, passend zum Farbschema. Aus = einfarbig.")
+  option(c3, -114, "Banner-Sound", "banner_sound", true, "Kurzer Ton beim Banner (Kennung im Client ungeprüft).")
+  option(c3, -176, "Hintergrundbild", "bg_image", true, "Dunkle Landschaft hinter dem Fenster, passend zum Farbschema. Aus = einfarbig.")
+  option(c3, -238, "Beute-Hinweis im Addon-Stil", "loot_alert", true, "„Ihr habt erhalten“-Fenster mit Farbe der Qualität, verschiebbar über „Anzeigen verschieben“. Aus = Blizzard-Optik.")
   w.btnMove = UI.Button(c3, "Anzeigen verschieben", 200, 32, false, function() ns.Hud.ToggleUnlock() end)
   w.btnMove:SetPoint("TOPLEFT", c3, "TOPLEFT", 18, -306)
   w.btnTest = UI.Button(c3, "Test-Banner", 130, 32, false, function() ns.Hud.TestBanner() end)
   w.btnTest:SetPoint("LEFT", w.btnMove, "RIGHT", 10, 0)
   w.btnHudReset = UI.Button(c3, "Positionen zurücksetzen", 200, 32, false, function() ns.Hud.ResetPositions() end)
   w.btnHudReset:SetPoint("TOPLEFT", c3, "TOPLEFT", 18, -350)
+  w.btnTestLoot = UI.Button(c3, "Test-Beute", 130, 32, false, function()
+    local ok, why = ns.Alerts.Test()
+    if not ok then ns.say("Beute-Test nicht möglich: " .. tostring(why)) end
+  end)
+  w.btnTestLoot:SetPoint("LEFT", w.btnHudReset, "RIGHT", 10, 0)
   local n3 = wrap(text(c3, 12, "muted", "LEFT"), colW - 36, 70); n3:SetPoint("TOPLEFT", c3, "TOPLEFT", 18, -396)
-  n3:SetText("„Anzeigen verschieben“ blendet Banner und Würfel-Feed ein: mit der linken Maustaste an die gewünschte Stelle ziehen, danach erneut klicken. Die Positionen werden gemerkt.")
+  n3:SetText("„Anzeigen verschieben“ blendet Banner, Würfel-Feed und Beute-Hinweis ein: mit der linken Maustaste an die gewünschte Stelle ziehen, danach erneut klicken. Die Positionen werden gemerkt.")
 
   local c4 = card(B, colW + 12, -40, colW, 516)
   local t4 = text(c4, 14, "accentHi", "LEFT", "display"); t4:SetPoint("TOPLEFT", c4, "TOPLEFT", 18, -16); t4:SetText("Würfel")

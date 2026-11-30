@@ -1909,5 +1909,70 @@ do
   check(ns.state.lastError == nil and MP.state.lastError == nil, "Weltkarte ohne Addon-Fehler")
 end
 
+-- 0.20.0: Beute-Hinweis (LootWonAlertFrame) im Addon-Stil und verschiebbar
+do
+  local env, ns = fresh()
+  local setups = 0
+  env.LootWonAlertFrame_SetUp = function() setups = setups + 1 end
+  H.login(env, ns)
+  local A, Hud = ns.Alerts, ns.Hud
+  check(A and A.state.hooked, "Alerts: Haken auf LootWonAlertFrame_SetUp gesetzt")
+  -- Blizzard-Frame mit Grafik, Texten (Mock-Widgets)
+  local function alertFrame()
+    local f = env.CreateFrame("Frame", nil, env.UIParent)
+    f.Background, f.glow = env.new_widget("Texture", nil, f), env.new_widget("Texture", nil, f)
+    f.Background.alpha, f.glow.alpha = 1, 0
+    f.Background.GetAlpha = function(self) return self.alpha end; f.glow.GetAlpha = f.Background.GetAlpha
+    f.Label, f.ItemName, f.RollValue = env.new_widget("FontString", nil, f), env.new_widget("FontString", nil, f), env.new_widget("FontString", nil, f)
+    return f
+  end
+  local link = "|cffa335ee|Hitem:1::::::::30:|h[Testschwert]|h|r"
+  local f1, f2 = alertFrame(), alertFrame()
+  env.LootWonAlertFrame_SetUp(f1, link, 1, 1, 66)
+  eq(setups, 1, "Original-SetUp wird weiter aufgerufen")
+  check(A.state.lastError == nil, "Alerts: kein Fehler beim Einrichten")
+  eq(f1.Background.alpha, 0, "Blizzard-Hintergrund ausgeblendet"); eq(f1.glow.alpha, 0, "glow bleibt unsichtbar")
+  check(f1.RollValue.textcolor ~= nil and f1.Label.textcolor ~= nil, "Label und Wurfwert eingefaerbt")
+  local anchor = Hud.Frames().alert
+  check(anchor ~= nil, "Anker im Hud angelegt")
+  local pt = f1.points[#f1.points]
+  eq(pt[1], "BOTTOM", "erster Hinweis auf dem Anker"); eq(pt[2], anchor, "relativ zum Anker"); eq(pt[4], 0, "ohne Versatz")
+  env.LootWonAlertFrame_SetUp(f2, link, 1, 1, 12)
+  eq(f2.points[#f2.points][5], 80 + A.GAP, "zweiter Hinweis gestapelt")
+  -- Blizzard ordnet neu an: unser Anker setzt sich wieder durch
+  f1:ClearAllPoints(); f1:SetPoint("BOTTOM", env.UIParent, "BOTTOM", 0, 128)
+  eq(f1.points[#f1.points][2], anchor, "Neuordnung durch Blizzard wird auf den Anker zurueckgesetzt")
+  A.Untrack(f1); A.ReanchorAll()
+  eq(f2.points[#f2.points][5], 0, "erster verschwindet: zweiter rutscht nach")
+  -- Verschieben zeigt Vorschau, Position wird gemerkt
+  Hud.SetUnlocked(true); check(anchor:IsShown(), "Anker beim Verschieben sichtbar"); eq(anchor.hint:GetText(), "Ziehen zum Verschieben", "Hinweistext")
+  anchor.scripts.OnDragStop(anchor)
+  check(env.GuildHorizonDB.hud and env.GuildHorizonDB.hud.alert, "Position des Beute-Hinweises gespeichert")
+  Hud.SetUnlocked(false); check(not anchor:IsShown(), "gesperrt: Anker ausgeblendet")
+  Hud.ResetPositions(); eq(env.GuildHorizonDB.hud, nil, "Positionen zurueckgesetzt")
+  -- Ausschalten: Blizzard-Optik zurueck, keine Eingriffe in die Anker
+  env.GuildHorizonDB.settings.loot_alert = false
+  env.LootWonAlertFrame_SetUp(f2, link, 1, 1, 12)
+  check(f2.Background.alpha == 1, "aus: Blizzard-Hintergrund wieder da")
+  local n = #f2.points; f2:SetPoint("CENTER", env.UIParent, "CENTER", 5, 5)
+  eq(#f2.points, n + 1, "aus: Blizzards Anker bleiben unberuehrt")
+  env.GuildHorizonDB.settings.loot_alert = true
+  env.LootWonAlertFrame_SetUp(f2, link, 1, 1, 12)
+  eq(f2.Background.alpha, 0, "wieder an: Addon-Optik")
+  -- Test-Aufruf: ohne LootAlertSystem keine Ausnahme
+  local ok, why = A.Test(); check(ok == false and type(why) == "string", "Test ohne LootAlertSystem: freundliche Meldung")
+  env.LootAlertSystem = { AddAlert = function(self, l, q, r, v) env.alertArgs = { l, q, r, v } end }
+  env.GetInventoryItemLink = function(_, slot) return slot == 3 and link or nil end
+  ok = A.Test(); check(ok and env.alertArgs and env.alertArgs[1] == link, "Test loest AddAlert mit angelegtem Gegenstand aus")
+  env.SlashCmdList.GUILDHORIZON("beutetest")
+  check(ns.state.lastError == nil, "Alerts ohne Addon-Fehler")
+end
+-- Ohne hooksecurefunc/Funktion: kein Absturz
+do
+  local env, ns = fresh()
+  H.login(env, ns)
+  check(ns.Alerts.Hook() == false, "Alerts: ohne LootWonAlertFrame_SetUp kein Haken, kein Fehler")
+end
+
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))
 os.exit(failures == 0 and 0 or 1)

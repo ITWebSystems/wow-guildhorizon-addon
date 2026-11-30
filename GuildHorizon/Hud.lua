@@ -7,7 +7,7 @@ local Hud = {}
 ns.Hud = Hud
 
 -- { Ankerpunkt, Bezugspunkt, x, y }
-Hud.DEFAULTS = { banner = { "TOP", "TOP", 0, -150 }, feed = { "RIGHT", "RIGHT", -30, 40 } }
+Hud.DEFAULTS = { banner = { "TOP", "TOP", 0, -150 }, feed = { "RIGHT", "RIGHT", -30, 40 }, alert = { "BOTTOM", "BOTTOM", 0, 150 } }
 Hud.BANNER_SECONDS = 5
 Hud.FEED_SECONDS = 25
 Hud.MAX_QUEUE = 4
@@ -55,6 +55,7 @@ end
 function Hud.ResetPositions()
   if GuildHorizonDB then GuildHorizonDB.hud = nil end
   for key, f in pairs(frames) do Hud.Place(f, key) end
+  if ns.Alerts then pcall(ns.Alerts.ReanchorAll) end
 end
 
 local dragFns = {}   -- key -> { start, stop }: auch Kinder (Karten) koennen den Container ziehen
@@ -120,6 +121,18 @@ local function banner()
       self:SetAlpha(math.max(0, self.timer / 0.7))
     end
   end)
+  return f
+end
+
+-- Anker des Beute-Hinweises (Alerts.lua): unsichtbar, ausser beim Verschieben (zeigt dann eine Vorschau)
+function Hud.AlertAnchor()
+  if frames.alert then return frames.alert end
+  local UI = ns.UI
+  local w = (ns.Alerts and ns.Alerts.SAMPLE_W) or 276
+  local f = build("alert", w, (ns.Alerts and ns.Alerts.SAMPLE_H) or 76)
+  if not f then return nil end
+  f.hint = UI.text(f, 11, "muted", "CENTER"); f.hint:SetPoint("BOTTOM", f, "TOP", 0, 4); f.hint:SetWidth(w)
+  if ns.Alerts and ns.Alerts.FillSample then pcall(ns.Alerts.FillSample, f) end
   return f
 end
 
@@ -864,8 +877,8 @@ end
 -- ---------------------------------------------------------------- Verschieben
 function Hud.SetUnlocked(on)
   Hud.unlocked = on and true or false
-  local b, f = banner(), feed()
-  for key, fr in pairs({ banner = b, feed = f }) do
+  local b, f, al = banner(), feed(), Hud.AlertAnchor()
+  for key, fr in pairs({ banner = b, feed = f, alert = al }) do
     if fr then
       fr:EnableMouse(Hud.unlocked)
       if Hud.unlocked then
