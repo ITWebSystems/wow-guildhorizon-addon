@@ -2,6 +2,25 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.21.0] – 2026-11-30 (Zusatz-Addon RaidCoverage)
+
+### Hinzugefügt
+- **Neues Zusatz-Addon `GuildHorizon_RaidCoverage` 0.1.0** (Ordner im selben Repo): Raid-Planer für Classic/WoW Forever. **Pflicht-Abhängigkeit GuildHorizon** (`## Dependencies: GuildHorizon`, `## LoadOnDemand: 1`, dazu Laufzeitprüfung: ohne Gildenaddon oder mit zu alter Schnittstelle bleibt es inaktiv und meldet das im Chat).
+  - Fenster im GuildHorizon-Stil (Farben, Flächen, Schrift über die Schnittstelle; folgt dem Farbschema), Logo `Media/logo.tga`.
+  - **Gruppen:** 5, 10, 20 oder 40 Spieler (bis 8 Gruppen à 5 Plätze); Plätze per Klick mit Gildenmitglied (nach Klasse gefiltert, nach Stufe sortiert) oder Klassen-Platzhalter und Skillung belegen, Rechtsklick leert, „Plan leeren“; Skillung je Mitglied wird gemerkt; ein Mitglied steht nur an einem Platz.
+  - **Abdeckung:** 4 Reiter – Raid (Mal der Wildnis, Seelenstärke, Arkane Intelligenz, Göttlicher Wille, Schattenschutz, Paladin-Segen), Gruppe (Schlachtruf, Anführer des Rudels, Mondkin-/Volltreffer-/Paladin-Auren, Totems je Element, Blutpakt; Anzeige je Gruppe), Debuffs (Rüstung, Flüche, Mal des Jägers, Versengen, Schattenwebung …), Hilfen (Fluch/Gift/Krankheit/Magie entfernen, Kampfwiederbelebung, Anregen …). Status grün/gelb (Skillung offen, teilweise, alle Plätze eines Pools belegt)/rot (Pflicht fehlt)/grau (optional); Wertung in Prozent über alle Pflicht-Effekte, „Fehlt“-Liste, Tooltips mit Anbietern.
+  - **Pools:** ein Paladin liefert einen Segen und eine Aura, ein Schamane ein Totem je Element, ein Hexer einen Fluch; Talent-Effekte brauchen die passende Skillung (bei offener Skillung „gelb“).
+  - **Zusammensetzung:** Klassenzähler, Tanks/Heiler/Schaden gegen Richtwerte je Raidgröße.
+  - Befehle `/ghrc`, `/raidcoverage` (`reset` leert den Plan); Daten in `GuildHorizonRaidCoverageDB`.
+- **GuildHorizon:** Schaltfläche **„RaidCoverage laden/öffnen/fehlt“** in der Kopfzeile des Fensters, `/gh raid` (`autoload on|off`; nach dem ersten Laden lädt GuildHorizon das Zusatz-Addon beim Start mit). Neue Dateien `Api.lua` (öffentliche Schnittstelle `GuildHorizonAPI`, Version 1: `GetRoster` ohne Notizen/GUID, `GetUI`, Modul-Register) und `Modules.lua` (Status/Laden/Öffnen per `C_AddOns.LoadAddOn`/`LoadAddOn`).
+- Werkzeuge: `tools/make_raidcoverage_logo.py` (PNG → TGA), `tests/dump_rc.lua` (Layout-Vorschau), `H.load_module` im Test-Harness.
+
+### Geändert
+- `UI.glow` und `UI.StyleBgTexture` stehen Zusatz-Addons zur Verfügung (Hintergrundbild-Logik aus `UI.ApplyBackground` herausgezogen, Verhalten unverändert).
+
+### Nicht verifiziert
+- Alles nur mit Mock-Tests: `GetAddOnInfo`/`LoadAddOn`/`IsAddOnLoaded`-Verhalten für LoadOnDemand im Forever-Client, die Darstellung beider Fenster, TGA-Logo. **Datenstand Classic 1.12**: deutsche Zaubernamen, Talentabhängigkeiten, Auren/Totems (Reichweite nur Gruppe), Stapelregeln und Richtwerte der Rollen sind im Forever-Client nicht geprüft und in `Data.lua` anzupassen. Paladin gibt es nur für die Allianz, Schamanen nur für die Horde (Classic); der Planer verhindert Mischungen nicht.
+
 ## [0.20.1] – 2026-11-30 (Fix: Beute-Hinweis greift)
 
 ### Behoben

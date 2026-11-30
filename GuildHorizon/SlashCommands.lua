@@ -48,7 +48,7 @@ end
 
 local function help()
   ns.say("Befehle: /gh - Fenster oeffnen/schliessen | /gh status - Zustand im Chat | /gh scan - jetzt erfassen | "
-         .. "/gh ruhm - Gildenruhm | /gh log - Kill-Protokoll | /gh spiele - Tetris und Gilden-Bestenliste | /gh makros - Makro-Sammlung | /gh wuerfel - letzte Bedarf/Gier-Wuerfe | /gh hud - Banner/Feed/Beute-Hinweis verschieben | /gh beutetest - Beute-Hinweis testen | /gh beutestatus - Diagnose | /gh wurftest [Item-Nr. ...] - Test-Wuerfelfeed (ohne Nr.: 3 Gegenstaende parallel) | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
+         .. "/gh ruhm - Gildenruhm | /gh log - Kill-Protokoll | /gh spiele - Tetris und Gilden-Bestenliste | /gh makros - Makro-Sammlung | /gh wuerfel - letzte Bedarf/Gier-Wuerfe | /gh raid - RaidCoverage laden/öffnen | /gh hud - Banner/Feed/Beute-Hinweis verschieben | /gh beutetest - Beute-Hinweis testen | /gh beutestatus - Diagnose | /gh wurftest [Item-Nr. ...] - Test-Wuerfelfeed (ohne Nr.: 3 Gegenstaende parallel) | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
   ns.say("Daten landen in GuildHorizonDB; der Companion laedt sie nach /reload oder Abmelden hoch. Dieses Addon nutzt kein Netzwerk; nur die Spiel-Bestwerte gehen per Addon-Nachricht an den Gildenkanal (abschaltbar: Einstellungen > Gilden-Sync).")
 end
 
@@ -100,6 +100,12 @@ local function dispatch(msg)
       local on = ns.Hud.ToggleUnlock()
       ns.say(on and "Banner und Würfel-Feed sind verschiebbar – mit der Maus ziehen, danach /gh hud erneut." or "Positionen gespeichert.")
     end
+  elseif cmd == "raid" or cmd == "raidcoverage" then
+    if words[2] == "autoload" and ns.Modules then
+      local on = words[3] ~= "off" and words[3] ~= "aus"
+      ns.Modules.SetAuto("raidcoverage", on)
+      ns.say("RaidCoverage wird beim Start " .. (on and "" or "nicht mehr ") .. "geladen.")
+    elseif ns.Modules then ns.Modules.Activate("raidcoverage") end
   elseif cmd == "beutestatus" then
     ns.say(ns.Alerts.Status())
   elseif cmd == "beutetest" then

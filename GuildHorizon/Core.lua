@@ -209,6 +209,7 @@ local function handleEvent(event, arg1, ...)
     ns.RefreshActive()
     if ns.Rolls then pcall(ns.Rolls.HideBlizzard) end
     if ns.Alerts then pcall(ns.Alerts.Hook) end
+    if ns.Modules then pcall(ns.Modules.AutoLoad) end
     S.lastActiveCheck = ns.now()
     ns.say("v" .. ns.VERSION .. " geladen - /gh oeffnet das Fenster, /gh help zeigt die Befehle."
            .. (S.active and (" Erster Snapshot in ca. " .. ns.STARTUP_DELAY .. " s.") or " Keine Gilde erkannt - das Addon ruht."))

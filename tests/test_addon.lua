@@ -2003,5 +2003,121 @@ do
   check(ns.Alerts.Hook() == false, "Alerts: ohne LootWonAlertFrame_SetUp kein Haken, kein Fehler")
 end
 
+-- 0.21.0: Schnittstelle GuildHorizonAPI, Modul-Knopf und Zusatz-Addon GuildHorizon_RaidCoverage
+do
+  local toc = io.open("GuildHorizon_RaidCoverage/GuildHorizon_RaidCoverage.toc"):read("*a")
+  check(toc:find("## Dependencies: GuildHorizon\n", 1, true), "RaidCoverage: Pflicht-Abhaengigkeit GuildHorizon in der .toc")
+  check(toc:find("## LoadOnDemand: 1", 1, true), "RaidCoverage: LoadOnDemand")
+  check(toc:find("Media\\logo", 1, true) and io.open("GuildHorizon_RaidCoverage/Media/logo.tga") ~= nil, "RaidCoverage: Logo vorhanden")
+  local rcver = toc:match("## Version:%s*(%S+)")
+  local members = { H.roster_row("Glorius Gotteskeule", { class = "PALADIN", level = 60 }), H.roster_row("Dora Druid", { class = "DRUID", level = 60 }),
+                    H.roster_row("Dino Druid", { class = "DRUID", level = 45 }), H.roster_row("Pia Priest", { class = "PRIEST", level = 58 }),
+                    H.roster_row("Mia Mage", { class = "MAGE", level = 60 }), H.roster_row("Wolf Warrior", { class = "WARRIOR", level = 60 }) }
+  local env, ns = fresh({ members = members })
+  local loaded, rcns = {}, nil
+  env.GetAddOnInfo = function(name) return name, "T", "", true, "DEMAND_LOADED" end
+  env.IsAddOnLoaded = function(name) return loaded[name] == true end
+  env.LoadAddOn = function(name)
+    loaded[name] = true
+    rcns = H.load_module(env, ".", name, "GuildHorizonRaidCoverageDB", nil)
+    return true
+  end
+  H.login(env, ns)
+  local API = env.GuildHorizonAPI
+  check(type(API) == "table" and API.version == 1, "GuildHorizonAPI vorhanden")
+  local roster = API.GetRoster()
+  eq(#roster, 6, "API: Roster mit 6 Eintraegen"); eq(roster[2].class, "DRUID", "API: Klasse als Token")
+  for _, m in ipairs(roster) do check(m.public_note == nil and m.guid == nil and m.officer_note == nil, "API: keine Notizen/GUID") end
+  eq(ns.Modules.Status("raidcoverage"), "loadable", "Modul ladbar")
+  env.SlashCmdList.GUILDHORIZON("show")
+  ns.UI.Refresh()
+  local btn = ns.UI.w.btnRC
+  check(btn ~= nil, "Knopf in der Kopfzeile"); eq(btn.label:GetText(), "RaidCoverage laden", "Knopf: laden")
+  btn:Click()
+  check(loaded.GuildHorizon_RaidCoverage and rcns, "Knopf laedt das Zusatz-Addon")
+  eq(btn.label:GetText(), "RaidCoverage öffnen", "Knopf: oeffnen")
+  check(env.GuildHorizonDB.settings.rc_autoload == true, "Autoload nach erstem Laden gemerkt")
+  local RC = rcns
+  check(not RC.blocked and RC.UI.frame and RC.UI.frame:IsShown(), "RaidCoverage-Fenster ist offen")
+  eq(RC.VERSION, rcver, "RaidCoverage: .toc-Version == Code-Version")
+  -- Planer: Auswahl ueber die Oberflaeche
+  local plan = RC.Plan(); eq(plan.size, 40, "Standard: 40 Spieler")
+  RC.UI.slots[1]:Click("LeftButton")
+  local pop = RC.UI.frame and true
+  RC.UI.slots[1].scripts.OnClick(RC.UI.slots[1], "LeftButton")
+  RC.UI.slots[3].scripts.OnClick(RC.UI.slots[3], "RightButton"); check(plan.slots[3] == nil, "Rechtsklick auf leeren Platz ohne Fehler")
+  RC.Planner.Set(plan, 1, "DRUID", "Dora Druid", "resto")
+  RC.Planner.Set(plan, 2, "PALADIN", "Glorius Gotteskeule", "prot")
+  RC.Planner.Set(plan, 6, "WARRIOR", nil, "prot")
+  RC.UI.Refresh()
+  check(RC.UI.slots[1].label:GetText() == "Dora Druid", "Platz 1 zeigt den Namen"); eq(RC.UI.slots[6].label:GetText(), "Krieger", "Platzhalter zeigt die Klasse")
+  eq(RC.UI.result.roles.heal, 1, "Rollen: 1 Heiler"); eq(RC.UI.result.roles.tank, 2, "Rollen: 2 Tanks")
+  -- Mitglied per Auswahl einsetzen
+  RC.UI.OpenPicker(8)
+  local list = RC.UI.RosterFor("DRUID"); eq(#list, 2, "Auswahl: 2 Druiden"); eq(list[1].name, "Dora Druid", "nach Stufe sortiert")
+  RC.UI.frame.scripts.OnUpdate(RC.UI.frame, 3)
+  check(ns.state.lastError == nil, "ohne Addon-Fehler im Gildenaddon")
+  -- ohne Gildenaddon: kein Start
+  local env2 = H.new_env({ members = members })
+  local rcns2 = H.load_module(env2, ".", "GuildHorizon_RaidCoverage", "GuildHorizonRaidCoverageDB", nil)
+  check(rcns2.blocked == true, "RaidCoverage ohne GuildHorizon: inaktiv")
+  check(env2.printed[1] and env2.printed[1]:find("GuildHorizon fehlt", 1, true), "RaidCoverage ohne GuildHorizon: Hinweis")
+  -- Zustaende des Knopfs
+  env.IsAddOnLoaded = function() return false end
+  env.GetAddOnInfo = function(name) return nil end
+  eq(ns.Modules.Status("raidcoverage"), "missing", "nicht installiert"); eq(ns.Modules.ButtonLabel("raidcoverage"), "RaidCoverage fehlt", "Knopf: fehlt")
+  check(ns.Modules.Activate("raidcoverage") == false and last_print(env):find("nicht installiert", 1, true), "Hinweis bei fehlendem Addon")
+  env.GetAddOnInfo = function(name) return name, "T", "", false, "DISABLED" end
+  eq(ns.Modules.Status("raidcoverage"), "disabled", "deaktiviert")
+  env.GetAddOnInfo = function(name) return name, "T", "", false, "DEP_DISABLED" end
+  eq(ns.Modules.Status("raidcoverage"), "blocked", "Abhaengigkeit deaktiviert")
+  env.GetAddOnInfo, env.LoadAddOn = nil, nil
+  eq(ns.Modules.Status("raidcoverage"), "unknown", "ohne API: unbekannt"); check(ns.Modules.Activate("raidcoverage") == false, "ohne API kein Absturz")
+end
+
+-- RaidCoverage: Planer-Logik
+do
+  local env, ns = fresh()
+  local RC = H.load_module(env, ".", "GuildHorizon_RaidCoverage", "GuildHorizonRaidCoverageDB", nil)
+  local env0 = nil
+  -- Ohne API wuerde RC blocken; die Logik-Dateien (Data/Planner) laufen trotzdem
+  check(RC.Planner ~= nil and #RC.EFFECTS > 40, "Planer und Daten geladen")
+  local P = RC.Planner
+  -- jede Skillung/Spec-Referenz in den Daten ist gueltig, Pools existieren
+  for _, e in ipairs(RC.EFFECTS) do
+    for _, f in ipairs(e.from) do
+      check(RC.CLASS_BY_ID[f.class] ~= nil, e.id .. ": Klasse gueltig")
+      for _, sp in ipairs(f.specs or {}) do check(RC.SPEC_BY_ID[f.class][sp] ~= nil, e.id .. ": Skillung " .. sp .. " gueltig") end
+    end
+    if e.pool then check(RC.POOLS[e.pool] and RC.POOLS[e.pool].class == e.from[1].class, e.id .. ": Pool passt zur Klasse") end
+  end
+  local plan = P.New(40)
+  local R = P.Evaluate(plan)
+  eq(R.total, 0, "leerer Plan"); eq(R.score, 0, "Wertung 0 ohne Spieler"); eq(R.effects.motw.status, "missing", "ohne Druide fehlt Mal der Wildnis")
+  P.Set(plan, 1, "DRUID", "A", "feral_dps"); P.Set(plan, 2, "PRIEST", "B", "disc"); P.Set(plan, 3, "MAGE", "C")
+  P.Set(plan, 6, "PALADIN", "D", "prot"); P.Set(plan, 7, "PALADIN", "E", "holy"); P.Set(plan, 11, "SHAMAN", "F"); P.Set(plan, 12, "WARRIOR", "G", "arms")
+  R = P.Evaluate(plan)
+  eq(R.effects.motw.status, "ok", "Druide: Mal der Wildnis"); eq(R.effects.fort.status, "ok", "Priester: Seelenstaerke"); eq(R.effects.spirit.status, "ok", "Disziplin: Goettlicher Wille")
+  eq(R.effects.b_wisdom.status, "ok", "2 Paladine: erster Segen"); eq(R.effects.b_might.status, "ok", "2 Paladine: zweiter Segen")
+  eq(R.effects.b_kings.status, "full", "Koenige: alle Segen-Plaetze belegt"); eq(R.effects.b_salv.status, "full", "Rettung: kein Platz mehr")
+  eq(R.effects.a_devo.status, "partial", "Aura nur in Gruppe 2 (Paladine in Gruppe 2), Gruppe 1 ohne"); check(R.effects.a_devo.groups[2] == "ok" and R.effects.a_devo.groups[1] == "missing", "Aura je Gruppe")
+  eq(R.effects.t_str.status, "partial", "Totem nur in der Gruppe mit Schamane"); eq(R.effects.t_mana.groups[3], "ok", "Gruppe 3: Manaquelle")
+  eq(R.effects.t_heal.groups[3], "full", "ein Schamane = ein Totem je Element"); eq(R.effects.t_tide.groups[3], "full", "Manaflut: Wassertotem schon belegt")
+  eq(R.effects.d_sunder.status, "ok", "Krieger: Ruestung zerreissen"); eq(R.effects.d_scorch.status, "maybe", "Magier ohne Skillung: Versengen unsicher")
+  eq(R.effects.c_elem.status, "missing", "kein Hexer: Fluch fehlt")
+  eq(R.roles.unknown, 2, "ohne Skillung gezaehlt (Magier, Schamane)"); eq(R.roles.tank, 1, "ein Tank (Paladin Schutz)")
+  check(R.score > 0 and R.score < 100, "Wertung zwischen 0 und 100")
+  -- Skillung offen -> maybe
+  P.Set(plan, 13, "PALADIN", "H2"); P.Set(plan, 14, "PALADIN", "H3")
+  R = P.Evaluate(plan); eq(R.effects.b_kings.status, "ok", "mit 4 Paladinen: Koenige (Schutz vorhanden)")
+  local p2 = P.New(10); P.Set(p2, 1, "PRIEST", "X"); R = P.Evaluate(p2); eq(R.effects.spirit.status, "maybe", "Priester ohne Skillung: Goettlicher Wille unsicher")
+  -- Groesse und Mitglied nur einmal
+  P.Set(plan, 20, "DRUID", "A", "balance"); check(plan.slots[1] == nil and plan.slots[20].name == "A", "Mitglied wechselt den Platz")
+  plan.size = 5; R = P.Evaluate(plan); eq(R.ngroups, 1, "5 Spieler: 1 Gruppe"); eq(R.total, 2, "nur Plaetze 1-5 zaehlen (Priester, Magier; Druide wanderte auf Platz 20)")
+  local bad = P.Sanitize({ size = 7, slots = { [1] = { class = "NOPE" }, [2] = { class = "DRUID", spec = "xx", name = "Z" }, [3] = "x" } })
+  eq(bad.size, 40, "ungueltige Groesse -> 40"); check(bad.slots[1] == nil and bad.slots[2].spec == nil and bad.slots[3] == nil, "Sanitize verwirft Unsinn")
+  check(P.ProviderText(RC.EFFECT_BY_ID.lotp):find("Druide", 1, true) ~= nil, "Anbietertext")
+end
+
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))
 os.exit(failures == 0 and 0 or 1)

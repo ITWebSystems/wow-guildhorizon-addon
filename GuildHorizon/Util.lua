@@ -5,7 +5,7 @@ local ADDON_NAME, ns = ...
 ns = ns or {}
 
 ns.ADDON_NAME = ADDON_NAME or "GuildHorizon"
-ns.VERSION = "0.20.1"        -- synchron mit ## Version in der .toc (Test prueft das)
+ns.VERSION = "0.21.0"        -- synchron mit ## Version in der .toc (Test prueft das)
 ns.DB_VERSION = 1           -- Format der SavedVariables (Companion erwartet db_version = 1)
 ns.SCHEMA_VERSION = 1       -- Datenvertrag v1
 

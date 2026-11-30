@@ -156,9 +156,9 @@ function H.new_env(opts)
   return env
 end
 
-local function read_toc_files(root)
+local function read_toc_files(root, folder, toc)
   local files = {}
-  for line in io.lines(root .. "/GuildHorizon/GuildHorizon.toc") do
+  for line in io.lines(root .. "/" .. (folder or "GuildHorizon") .. "/" .. (toc or "GuildHorizon.toc")) do
     if not line:match("^%s*##") and line:match("%S") then files[#files + 1] = line:match("^%s*(.-)%s*$") end
   end
   return files
@@ -181,6 +181,26 @@ function H.load_addon(env, root, saved)
     end
     assert(chunk, err)
     chunk("GuildHorizon", ns)
+  end
+  return ns
+end
+
+-- Zusatz-Addon (z. B. GuildHorizon_RaidCoverage) in dieselbe Mock-Umgebung laden; eigene ns-Tabelle, eigener Name als 1. Vararg
+function H.load_module(env, root, folder, saved_name, saved)
+  root = root or "."
+  if saved_name then env[saved_name] = saved end
+  local ns = {}
+  for _, name in ipairs(read_toc_files(root, folder, folder .. ".toc")) do
+    local path = root .. "/" .. folder .. "/" .. name
+    local chunk, err
+    if setfenv then
+      chunk, err = loadfile(path)
+      if chunk then setenv_compat(chunk, env) end
+    else
+      chunk, err = loadfile(path, "t", env)
+    end
+    assert(chunk, err)
+    chunk(folder, ns)
   end
   return ns
 end

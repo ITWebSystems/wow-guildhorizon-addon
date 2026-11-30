@@ -214,7 +214,7 @@ local function card(parent, x, y, w, h, fillRole, R, noGlow)
   return f
 end
 
-UI.card, UI.rect, UI.wrap = card, rect, wrap
+UI.card, UI.rect, UI.wrap, UI.glow = card, rect, wrap, glow
 
 -- Fortschrittsbalken als Pille; Wert 0..1
 local function pill(parent, w, h)
@@ -448,9 +448,17 @@ function UI.RefreshNoGuild()
 end
 
 -- ---------------------------------------------------------------- Aktualisieren
+function UI.RefreshModuleButton()
+  local w = UI.w
+  if not (w and w.btnRC and ns.Modules) then return end
+  w.btnRC.label:SetText(ns.Modules.ButtonLabel("raidcoverage"))
+  w.btnRC:SetActive(ns.Modules.Status("raidcoverage") == "loaded")
+end
+
 function UI.Refresh()
   local w = UI.w
   if not (UI.frame and w) then return end
+  UI.RefreshModuleButton()
   UI.RefreshNav()
   UI.RefreshNoGuild()
   local tab = UI.tab or 1
@@ -1593,8 +1601,8 @@ function UI.SetInfoSub(which)
   for k, b in pairs(w.infoBtns) do b:SetActive(k == which) end
 end
 
-function UI.ApplyBackground(retheme)
-  local t = UI.bgTex
+-- Hintergrundbild einer Textur setzen/einfaerben (auch fuer Zusatz-Addons, die ein eigenes Fenster im selben Stil bauen)
+function UI.StyleBgTexture(t)
   if not t then return end
   if UI.BgOn() then t:Show() else t:Hide() end
   local c = C.accentHi or { 1, 1, 1 }
@@ -1605,6 +1613,12 @@ function UI.ApplyBackground(retheme)
     t:SetTexture(media("bg"))
     t:SetVertexColor(c[1] * 0.88 + 0.12, c[2] * 0.88 + 0.12, c[3] * 0.88 + 0.12, 1)   -- graues Bild, je Farbschema eingefaerbt
   end
+end
+
+function UI.ApplyBackground(retheme)
+  local t = UI.bgTex
+  if not t then return end
+  UI.StyleBgTexture(t)
   if retheme then
     UI.ApplyTokens(UI.CurrentThemeSetting())
     for _, fn in ipairs(themed) do fn() end
@@ -1654,6 +1668,12 @@ function UI.Create()
   local slogan = text(hdr, 12, "muted", "LEFT", "display"); slogan:SetPoint("TOPLEFT", hdr, "TOPLEFT", 84, -44); slogan:SetText("Your Guild. Connected.")
   local close = UI.Button(hdr, "×", 30, 30, "danger", function() UI.Hide() end)
   close:SetPoint("TOPRIGHT", hdr, "TOPRIGHT", -16, -16)
+  -- Zusatz-Addon RaidCoverage laden/oeffnen (Modules.lua)
+  w.btnRC = UI.Button(hdr, "RaidCoverage laden", 170, 30, false, function()
+    if ns.Modules then ns.Modules.Activate("raidcoverage") end
+    UI.RefreshModuleButton()
+  end)
+  w.btnRC:SetPoint("RIGHT", close, "LEFT", -10, 0)
 
   -- Seitenleiste (Symbol, Titel, Untertitel mit Status)
   for i, n in ipairs(NAV) do w.nav[i] = navItem(f, i, n) end
