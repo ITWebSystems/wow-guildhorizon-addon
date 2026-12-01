@@ -115,8 +115,7 @@ local function refreshPop()
       b.st.sel = (pop.spec == sp.id); b.apply(); b:Show()
     else b:Hide() end
   end
-  local pl = pop.class and RC.CLASS_BY_ID[pop.class]
-  pop.note:SetText(pl and pl.faction and (pl.name .. " gibt es nur für die " .. pl.faction .. ".") or "")
+  pop.note:SetText("")
   setShown(pop.onlyBtn, pop.class ~= nil)
 end
 
@@ -219,7 +218,7 @@ local function rowTip(e)
       if st then lines[#lines + 1] = "Gruppe " .. g .. ": " .. (STATUS_TEXT[st] or st) end
     end
   else lines[#lines + 1] = "Status: " .. (STATUS_TEXT[e.status] or e.status) end
-  lines[#lines + 1] = "Daten: Classic-Stand, im Forever-Client ungeprüft."
+  lines[#lines + 1] = "Daten: Classic-Basis, für WoW Forever (1.60.1) ungeprüft."
   return lines
 end
 
@@ -485,7 +484,7 @@ function S.Create()
   local pv = UI.Button(rc, "‹", 28, 24, false, function() S.page = S.page - 1; S.Refresh() end); pv:SetPoint("TOPRIGHT", rc, "TOPRIGHT", -46, -508)
   local nx = UI.Button(rc, "›", 28, 24, false, function() S.page = S.page + 1; S.Refresh() end); nx:SetPoint("TOPRIGHT", rc, "TOPRIGHT", -14, -508)
   local ft = UI.wrap(text(rc, 10, "muted", "LEFT"), 372, 16); ft:SetPoint("TOPLEFT", rc, "TOPLEFT", 18, -534)
-  ft:SetText("Daten: Classic-Stand (Patch 1.12). Im Forever-Client nicht geprüft.")
+  ft:SetText("Daten: Classic-Basis, für WoW Forever (1.60.1) noch nicht geprüft.")
 
   local acc = 0
   f:SetScript("OnUpdate", function(_, dt)

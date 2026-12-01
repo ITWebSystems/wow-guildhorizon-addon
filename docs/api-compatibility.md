@@ -226,7 +226,7 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 | `C_AddOns.LoadAddOn(name)` bzw. `LoadAddOn(name)` (liefert loaded, reason) | LoadOnDemand-Addon per Knopf laden | unverified |
 | `C_AddOns.IsAddOnLoaded(name)` bzw. `IsAddOnLoaded(name)` | geladen? | unverified |
 | `.toc`: `## Dependencies`, `## LoadOnDemand`, `## IconTexture` mit TGA | Pflicht-Abhängigkeit, Nachladen, Symbol | unverified |
-- Zusatz-Addon selbst: nur Anzeige, keine neuen Spiel-APIs außer `GameTooltip` (SetOwner/AddLine). Spieldaten (Buffs, Totems, Talente, Namen) = Classic 1.12, im Forever-Client unverified.
+- Zusatz-Addon selbst: nur Anzeige, keine neuen Spiel-APIs außer `GameTooltip` (SetOwner/AddLine). Spieldaten (Buffs, Totems, Talente, Namen, Raidgrößen) = Classic-Ausgangsbasis; WoW Forever 1.60.1 weicht von Classic ab, alles unverified.
 
 ## 0.20.0 – Beute-Hinweis (im GuildHorizon-Addon unverified)
 | Aufruf | Zweck | Status |

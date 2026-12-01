@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.21.1] – 2026-12-01 (RaidCoverage 0.1.1: Bezug auf WoW Forever)
+
+### Geändert
+- **RaidCoverage:** Die Annahme „Paladin nur Allianz, Schamane nur Horde“ ist entfernt (Paladine gibt es in Forever auch bei der Horde, z. B. als Untote); der Hinweis in der Auswahl entfällt, es gibt keine Fraktionsregeln mehr.
+- Datenbasis und Texte im Fenster nennen jetzt WoW Forever (1.60.1) als Ziel; die Einträge in `Data.lua` sind eine Classic-Ausgangsbasis, deren Abweichungen in Forever (vorhandene Buffs/Totems/Auren, Talente, Stapelregeln, Namen, Raidgrößen) noch nicht geprüft sind.
+
 ## [0.21.0] – 2026-11-30 (Zusatz-Addon RaidCoverage)
 
 ### Hinzugefügt
@@ -19,7 +25,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung na
 - `UI.glow` und `UI.StyleBgTexture` stehen Zusatz-Addons zur Verfügung (Hintergrundbild-Logik aus `UI.ApplyBackground` herausgezogen, Verhalten unverändert).
 
 ### Nicht verifiziert
-- Alles nur mit Mock-Tests: `GetAddOnInfo`/`LoadAddOn`/`IsAddOnLoaded`-Verhalten für LoadOnDemand im Forever-Client, die Darstellung beider Fenster, TGA-Logo. **Datenstand Classic 1.12**: deutsche Zaubernamen, Talentabhängigkeiten, Auren/Totems (Reichweite nur Gruppe), Stapelregeln und Richtwerte der Rollen sind im Forever-Client nicht geprüft und in `Data.lua` anzupassen. Paladin gibt es nur für die Allianz, Schamanen nur für die Horde (Classic); der Planer verhindert Mischungen nicht.
+- Alles nur mit Mock-Tests: `GetAddOnInfo`/`LoadAddOn`/`IsAddOnLoaded`-Verhalten für LoadOnDemand im Forever-Client, die Darstellung beider Fenster, TGA-Logo. **Datenstand Classic 1.12**: deutsche Zaubernamen, Talentabhängigkeiten, Auren/Totems (Reichweite nur Gruppe), Stapelregeln und Richtwerte der Rollen sind im Forever-Client nicht geprüft und in `Data.lua` anzupassen. (Die Fraktionsannahme zu Paladin/Schamane war falsch und ist seit 0.21.1 entfernt.)
 
 ## [0.20.1] – 2026-11-30 (Fix: Beute-Hinweis greift)
 

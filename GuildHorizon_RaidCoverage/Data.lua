@@ -1,12 +1,14 @@
 -- Datenbasis des Raid-Planers: Klassen, Skillungen (Rollen), Buffs/Debuffs/Hilfen je Anbieter.
--- Stand: Classic-Ära (Patch 1.12). Das Spiel "WoW Forever" kann abweichen -> ALLES UNVERIFIED im Forever-Client
--- (deutsche Zaubernamen, Talentabhängigkeiten, Reichweiten, Stapelregeln). Korrekturen nur hier in Data.lua.
+-- Zielspiel ist WoW Forever (Client 1.60.1) - NICHT exakt Classic. Die Eintraege hier sind eine Ausgangsbasis nach Classic-Wissen
+-- und fuer Forever ALLES UNVERIFIED (welche Buffs/Totems/Auren es gibt, Talente, Reichweiten, Stapelregeln, deutsche Namen,
+-- Raidgroessen, Fraktionsbindung der Klassen). Es gibt bewusst keine Fraktionsregeln (z. B. Paladine auch bei der Horde).
+-- Korrekturen nur hier in Data.lua.
 local _, RC = ...
 
 RC.CLASSES = {
   { id = "DRUID", name = "Druide" }, { id = "HUNTER", name = "Jäger" }, { id = "MAGE", name = "Magier" },
-  { id = "PALADIN", name = "Paladin", faction = "Allianz" }, { id = "PRIEST", name = "Priester" }, { id = "ROGUE", name = "Schurke" },
-  { id = "SHAMAN", name = "Schamane", faction = "Horde" }, { id = "WARLOCK", name = "Hexer" }, { id = "WARRIOR", name = "Krieger" },
+  { id = "PALADIN", name = "Paladin" }, { id = "PRIEST", name = "Priester" }, { id = "ROGUE", name = "Schurke" },
+  { id = "SHAMAN", name = "Schamane" }, { id = "WARLOCK", name = "Hexer" }, { id = "WARRIOR", name = "Krieger" },
 }
 RC.CLASS_BY_ID = {}
 for _, c in ipairs(RC.CLASSES) do RC.CLASS_BY_ID[c.id] = c end
@@ -31,7 +33,7 @@ for cls, list in pairs(RC.SPECS) do
 end
 
 RC.ROLES = { tank = "Tanks", heal = "Heiler", dps = "Schaden" }
-RC.SIZES = { 5, 10, 20, 40 }                      -- Gruppengroessen (Classic: 5er-Gruppe, 10er-/20er-Raids, 40er-Raid)
+RC.SIZES = { 5, 10, 20, 40 }                      -- Gruppengroessen (Classic-Annahme; Forever evtl. anders: hier anpassen)
 RC.GROUP_SIZE = 5
 RC.ROLE_HINT = { [5] = { tank = 1, heal = 1 }, [10] = { tank = 1, heal = 2 }, [20] = { tank = 2, heal = 4 }, [40] = { tank = 3, heal = 8 } }  -- Richtwerte
 
