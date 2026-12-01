@@ -2,6 +2,15 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.22.1] – 2026-12-02 (RaidGuide 0.1.1: Karte von Onyxias Hort)
+
+### Geändert
+- **RaidGuide:** Die Bühne zeigt jetzt die Karte von Onyxias Hort statt eines schwarzen Hintergrunds (Ausschnitt der Kammer mit beiden Seitengängen und dem Eingangsgang, abgedunkelt: `Media/lair.tga`, erzeugt mit `tools/make_raidguide_map.py` aus `assets/img/raidguide/onyxias-lair-248.webp`). Die Karte steht im Spielfeld in der Mitte; links stehen Phase und die Fähigkeiten der Phase mit Regel, rechts die Legende. Figuren sind etwas kleiner (10 px), Wege und Flächen werden auf den Kammerboden der Karte abgebildet.
+- Kartenmotiv: Blizzard Entertainment (die Datei stammt aus dem Bildmaterial von classicwowforever.com).
+
+### Nicht verifiziert
+- Lage der Laufwege auf der Karte ist schematisch (Kammerboden, Seitengänge West/Ost, Eingang unten) und im Spiel nicht geprüft; Darstellung der TGA (512×512, gestreckt, im Fenster auf 290:330 zurückgestreckt) im Client ungeprüft.
+
 ## [0.22.0] – 2026-12-02 (Zusatz-Addon RaidGuide)
 
 ### Hinzugefügt

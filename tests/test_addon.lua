@@ -2126,6 +2126,7 @@ do
   check(toc:find("## LoadOnDemand: 1", 1, true), "RaidGuide: LoadOnDemand")
   check(toc:find("Media\\logo", 1, true) and io.open("GuildHorizon_RaidGuide/Media/logo.tga") ~= nil, "RaidGuide: Logo vorhanden")
   local rgver = toc:match("## Version:%s*(%S+)")
+  check(io.open("GuildHorizon_RaidGuide/Media/lair.tga") ~= nil, "RaidGuide: Karte von Onyxias Hort vorhanden")
   local members = { H.roster_row("Glorius Gotteskeule", { class = "PALADIN", level = 60 }), H.roster_row("Dora Druid", { class = "DRUID", level = 60 }),
                     H.roster_row("Pia Priest", { class = "PRIEST", level = 58 }), H.roster_row("Mia Mage", { class = "MAGE", level = 60 }),
                     H.roster_row("Wolf Warrior", { class = "WARRIOR", level = 60 }) }
@@ -2207,6 +2208,8 @@ do
   local S = rg.UI
   local db = rg.DB()
   eq(db.class, "PALADIN", "Standard: Klasse des eigenen Charakters"); eq(db.job, "melee", "Standard: Standardjob der Klasse")
+  eq(S.mapTex.texture, "Interface\\AddOns\\GuildHorizon_RaidGuide\\Media\\lair", "Karte als Hintergrund der Buehne")
+  S.Seek(17); check(S.abil:GetText():find("Fireball", 1, true) ~= nil and S.abil:GetText():find("Deep Breath", 1, true) ~= nil, "linke Spalte nennt die Faehigkeiten der Phase")
   S.Select("WARRIOR"); eq(db.job, "melee", "Klassenwahl setzt Standardjob"); S.Select("WARRIOR", "maintank"); eq(db.job, "maintank", "Job waehlen")
   S.Select("MAGE", "healer"); eq(db.job, "ranged", "unpassender Job -> Standardjob")
   check(rg.Select("NOPE") == nil, "unbekannte Klasse ignoriert")
