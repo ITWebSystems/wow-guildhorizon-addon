@@ -119,7 +119,8 @@ def main(path, did):
             if de_name and not items[iid].get("name"):
                 items[iid]["name"] = de_name
             return
-        item = {"id": iid, "name": de_name or d["name"], "en": d["name"], "q": d.get("quality") or QUALITY.get(cards.get(iid, {}).get("q"), "common"),
+        icon = re.search(r"/([A-Za-z0-9_]+)\.(?:jpg|png)$", d.get("icon") or "")
+        item = {"id": iid, "name": de_name or d["name"], "en": d["name"], "icon": icon.group(1) if icon else None, "q": d.get("quality") or QUALITY.get(cards.get(iid, {}).get("q"), "common"),
                 "slot": small if small is not None else "", "level": d.get("level"), "usable": d.get("usable") or None}
         c = cards.get(iid)
         if c:

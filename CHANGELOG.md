@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.23.1] – 2026-12-02 (RaidGuide 0.2.1: lesbarer, echte Gegenstands-Tooltips)
+
+### Geändert
+- **RaidGuide Dungeons – Lesbarkeit:** Schrift durchgehend größer (Fließtext 13, nichts unter 12), helle statt gedämpfter Farben, größere Zeilen und Abstände. Dafür sind Eingang („Anreise“ | „Vorbereitung“) und Hinweise („Hinweise“ | „Quellen“) in Unterreiter geteilt, Beutelisten zeigen 6 (Boss), 11 (Loot) bzw. 3 Schritte (Quest) je Seite. Auch im Raid-Bereich sind die kleinsten Schriften größer (Fähigkeiten, Legende, Aufgabenkarten, Quellenzeile).
+- **Gegenstände:** Der Tooltip ist jetzt der **echte Blizzard-Tooltip** (`GameTooltip:SetHyperlink("item:<id>")`) mit einer zusätzlichen Gildenzeile („Gilde: N Mitglieder können das tragen“); nur wenn der Client ihn nicht zeigt, erscheint der bisherige Ersatz aus den Daten der Quelle. Jede Zeile hat jetzt das **Gegenstandssymbol** (aus den Client-Daten, sonst aus dem Symbolnamen der Quelle) mit Qualitätsrahmen, der Name kommt aus dem Client (Sprache des Spiels), sonst aus der Quelle. **Shift-Klick** fügt den Gegenstandslink in den Chat ein.
+- **GuildHorizon (`GuildHorizonAPI`):** neue Funktionen `GetItemInfo`, `ItemTooltip` und `InsertChatLink` (Schnittstellenversion bleibt 1, rein additiv).
+- `tools/make_dungeon_data.py` übernimmt den Symbolnamen je Gegenstand.
+
+### Nicht verifiziert
+- Echter Tooltip, Symbole (`Interface\Icons\<Name>`) und Shift-Klick im Forever-Client ungeprüft; unbekannte Gegenstände zeigt der Client evtl. erst nach kurzem Nachladen.
+
 ## [0.23.0] – 2026-12-02 (RaidGuide 0.2.0: Raids und Dungeons, Scholomance)
 
 ### Hinzugefügt

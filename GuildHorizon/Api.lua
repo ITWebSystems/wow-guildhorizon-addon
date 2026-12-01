@@ -44,6 +44,47 @@ end
 -- Roster beim Server anfordern (gedrosselt)
 function API.RequestRoster() return ns.RequestRoster(false) end
 
+-- Gegenstandsdaten des Clients { name, link, quality, icon } oder nil (Client kennt den Gegenstand noch nicht). Argument: Nummer oder Link.
+function API.GetItemInfo(x)
+  if not (ns.Rolls and ns.Rolls.ItemInfo) then return nil end
+  local ok, info = pcall(ns.Rolls.ItemInfo, x)
+  return ok and info or nil
+end
+
+-- Echter Blizzard-Tooltip des Gegenstands (GameTooltip:SetHyperlink "item:<id>"), danach optionale Zusatzzeilen { text, [r, g, b] }.
+-- Gibt true zurueck, wenn der Tooltip gezeigt wurde; sonst false (der Aufrufer zeigt dann einen eigenen). UNVERIFIED im Forever-Client.
+function API.ItemTooltip(owner, itemId, extra)
+  local tip = ns.api("GameTooltip")
+  local id = tonumber(itemId)
+  if not (type(tip) == "table" and id) then return false end
+  local shown = false
+  pcall(function()
+    tip:SetOwner(owner, "ANCHOR_RIGHT")
+    if type(tip.SetHyperlink) == "function" then shown = pcall(tip.SetHyperlink, tip, "item:" .. id) end
+    if shown and type(tip.NumLines) == "function" then
+      local okn, n = pcall(tip.NumLines, tip)
+      if okn and n == 0 then shown = false end
+    end
+    if shown then
+      for _, l in ipairs(extra or {}) do
+        if type(l) == "table" then tip:AddLine(l[1], l[2] or 1, l[3] or 1, l[4] or 1) else tip:AddLine(tostring(l)) end
+      end
+      tip:Show()
+    end
+  end)
+  return shown
+end
+
+-- Shift-Klick auf einen Gegenstand: Link in die Chatzeile einfuegen (ChatEdit_InsertLink u. a.); true, wenn eingefuegt.
+function API.InsertChatLink(link)
+  if type(link) ~= "string" then return false end
+  for _, path in ipairs({ "ChatEdit_InsertLink", "ChatFrameUtil.InsertLink", "ChatFrame_InsertLink" }) do
+    local ok, res = ns.call(path, link)
+    if ok and res ~= false then return true end
+  end
+  return false
+end
+
 -- Oberflaechen-Werkzeug (UI.create/surface/text/Button/card/COLORS/reg/CLASS_COLORS ...), nil falls noch nicht geladen
 function API.GetUI() return ns.UI end
 

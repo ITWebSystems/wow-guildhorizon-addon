@@ -2247,7 +2247,7 @@ do
   check(S.dunPane:IsShown() and not S.raidPane:IsShown() and db.mode == "dungeons", "Bereich Dungeons sichtbar")
   local Du = rg.DUI
   eq(#Du.rows, 7, "Dungeon-Liste: 7 Eintraege"); check(Du.rows[5].sub:GetText():find("58–60", 1, true) ~= nil, "Scholomance: Stufe 58-60")
-  check(Du.rows[1].sub:GetText():find("noch ohne Daten", 1, true) ~= nil, "Maraudon: noch ohne Daten")
+  check(Du.rows[1].sub:GetText():find("Keine Daten", 1, true) ~= nil, "Maraudon: Keine Daten")
   local d = rg.DungeonData("scholomance")
   check(d ~= nil and rg.DungeonData("maraudon") == nil and rg.DungeonData(nil) == nil, "Dungeon-Daten nur fuer Scholomance"); eq(d.updatedText, "8. November 2026", "Datum auf Deutsch")
   eq(#d.bosses, 14, "14 Bosse"); eq(#d.quests, 8, "8 Quests"); eq(d.min, 58, "Stufe 58"); eq(d.max, 60, "bis 60")
@@ -2272,11 +2272,12 @@ do
   eq(db.chapter, "entrance", "Standard-Kapitel Eingang"); Du.Refresh()
   check(Du.E.routes[1].body:GetText():find("Chillwind", 1, true) ~= nil and Du.E.routes[2].body:GetText():find("Undercity", 1, true) ~= nil, "Routen Allianz/Horde")
   check(Du.E.summary:GetText():find("69.1", 1, true) ~= nil, "Eingangskoordinaten")
+  Du.esub = "prep"; Du.Refresh(); check(Du.E.prepPage:IsShown() and not Du.E.route:IsShown() and Du.E.prep[1].head:GetText():find("Skelettschl", 1, true) ~= nil, "Unterreiter Vorbereitung"); Du.esub = "route"; Du.Refresh()
   -- Bosse
   Du.SetChapter("bosses"); check(Du.pages.bosses:IsShown() and not Du.pages.entrance:IsShown(), "Kapitel Bosse")
   eq(Du.B.title:GetText():lower(), "blood steward of kirtonos", "Boss 1 gewaehlt"); eq(#Du.B.tactic:GetText() > 20, true, "Taktik angezeigt")
   Du.SelectBoss(14); eq(Du.B.title:GetText():lower(), "darkmaster gandling", "Gandling")
-  check(Du.dropRows[9]:IsShown() and Du.B.pager.label:GetText() == "Seite 1/2", "17 Drops: 2 Seiten"); Du.dropPage = 2; Du.Refresh(); check(Du.dropRows[8]:IsShown() and not Du.dropRows[9]:IsShown(), "Seite 2: 8 Drops")
+  check(Du.dropRows[6]:IsShown() and Du.B.pager.label:GetText() == "Seite 1/3", "17 Drops: 3 Seiten zu je 6"); Du.dropPage = 3; Du.Refresh(); check(Du.dropRows[5]:IsShown() and not Du.dropRows[6]:IsShown(), "Seite 3: 5 Drops")
   local lines = Du.ItemLines(Du.dropRows[1].it); check(#lines >= 5 and lines[#lines]:find("Gilde:", 1, true) ~= nil, "Gegenstands-Tooltip mit Gildenzahl")
   db.dclass = "MAGE"; Du.Refresh(); check(Du.B.total:GetText():find("für Magier", 1, true) ~= nil, "Boss-Seite: Zaehler fuer die gewaehlte Klasse"); db.dclass = nil
   Du.dropRows[1].scripts.OnEnter(Du.dropRows[1]); Du.dropRows[1].scripts.OnLeave(Du.dropRows[1])
@@ -2286,20 +2287,41 @@ do
   Du.Q.fbtn[3].scripts.OnClick(Du.Q.fbtn[3]); eq(db.faction, "Horde", "Filter Horde"); local nq = 0; for _, r in ipairs(Du.questRows) do if r:IsShown() then nq = nq + 1 end end; eq(nq, 6, "Horde: 6 Quests (4 beide + 2 Horde)")
   Du.Q.fbtn[1].scripts.OnClick(Du.Q.fbtn[1]); eq(db.faction, nil, "Filter Alle")
   Du.questRows[6].scripts.OnClick(Du.questRows[6]); eq(Du.Q.title:GetText():lower(), "the key to scholomance", "Quest gewaehlt")
-  check(Du.stepRows[1]:IsShown() and Du.Q.pager.label:GetText() == "Seite 1/2", "Schluessel-Quest: 9 Schritte, 2 Seiten"); Du.stepPage = 2; Du.Refresh(); check(Du.stepRows[4]:IsShown() and not Du.stepRows[5]:IsShown(), "Seite 2: 4 Schritte")
+  check(Du.stepRows[1]:IsShown() and Du.Q.pager.label:GetText() == "Seite 1/3", "Schluessel-Quest: 9 Schritte, 3 Seiten zu je 3"); Du.stepPage = 3; Du.Refresh(); check(Du.stepRows[3]:IsShown(), "Seite 3: Schritte 7-9")
   check(Du.Q.giver:GetText():find("Annehmen bei", 1, true) ~= nil and Du.Q.reward:GetText():find("Belohnung", 1, true) ~= nil, "Geber und Belohnung")
   -- Loot
   Du.SetChapter("loot"); check(Du.pages.loot:IsShown(), "Kapitel Loot"); eq(Du.L.btn[1].count:GetText(), "72", "Alle: 72")
   Du.L.btn[2].scripts.OnClick(Du.L.btn[2]); eq(db.dclass, "DRUID", "Klassenfilter Druide"); eq(Du.L.btn[2].count:GetText(), "43", "Druide: 43 Drops")
-  local shown = 0; for _, r in ipairs(Du.lootRows) do if r:IsShown() then shown = shown + 1 end end; eq(shown, 15, "volle Seite")
+  local shown = 0; for _, r in ipairs(Du.lootRows) do if r:IsShown() then shown = shown + 1 end end; eq(shown, 11, "volle Seite (11 Zeilen)")
   Du.L.btn[1].scripts.OnClick(Du.L.btn[1]); eq(db.dclass, nil, "Filter Alle")
   Du.lootPage = 2; Du.Refresh(); check(Du.lootRows[1]:IsShown(), "Loot Seite 2")
   -- Hinweise
   Du.SetChapter("notes"); check(Du.N.src:GetText():find("CC BY 4.0", 1, true) ~= nil and Du.N.src:GetText():find("Wowhead", 1, true) ~= nil, "Quellen und Lizenz")
+  Du.nsub = "sources"; Du.Refresh(); check(Du.N.b:IsShown() and not Du.N.a:IsShown(), "Unterreiter Quellen"); Du.nsub = "notes"; Du.Refresh()
   check(Du.N.change:GetText():find("Classic", 1, true) ~= nil, "Hinweise zu Classic-Kaempfen"); check(Du.N.givers:GetText():find("Tirisfal", 1, true) ~= nil, "Questgeber nach Gebiet")
+  -- Gegenstaende: echter Blizzard-Tooltip (SetHyperlink), Symbol, Shift-Klick
+  Du.SetChapter("loot"); local row = Du.lootRows[2]; check(row.it and row.it.id, "Loot-Zeile hat Gegenstand")
+  check(row.icon.texture ~= nil and tostring(row.icon.texture):find("Interface\\Icons\\", 1, true) ~= nil, "Gegenstandssymbol gesetzt")
+  local cal = { lines = {} }
+  env.GameTooltip = { SetOwner = function() cal.owner = true end, SetHyperlink = function(_, l) cal.link = l end, NumLines = function() return 4 end,
+                      AddLine = function(_, t) cal.lines[#cal.lines + 1] = t end, Show = function() cal.shown = true end, Hide = function() cal.shown = false end, ClearLines = function() end }
+  row.scripts.OnEnter(row)
+  eq(cal.link, "item:" .. row.it.id, "Tooltip: SetHyperlink mit Gegenstands-ID"); check(cal.shown and Du.realTip == true, "echter Blizzard-Tooltip gezeigt")
+  check(cal.lines[1] and cal.lines[1]:find("Gilde:", 1, true) ~= nil, "Gildenzeile unter dem Tooltip")
+  row.scripts.OnLeave(row); check(cal.shown == false, "Tooltip wird ausgeblendet")
+  env.GameTooltip = { SetOwner = function() end, SetHyperlink = function() error("unbekannter Gegenstand") end, AddLine = function() end, Show = function() end, Hide = function() end, ClearLines = function() end }
+  row.scripts.OnEnter(row); check(Du.realTip == false, "Ersatz-Tooltip, wenn SetHyperlink scheitert")
+  env.GameTooltip = { SetOwner = function() end, SetHyperlink = function() end, NumLines = function() return 0 end, AddLine = function() end, Show = function() end, Hide = function() end, ClearLines = function() end }
+  row.scripts.OnEnter(row); check(Du.realTip == false, "Ersatz-Tooltip bei leerem Tooltip")
+  local sent
+  env.IsShiftKeyDown = function() return true end
+  env.ChatEdit_InsertLink = function(l) sent = l; return true end
+  Du.ClickItem(row.it); check(sent and sent:find("Hitem:" .. row.it.id, 1, true) ~= nil, "Shift-Klick fuegt den Link in den Chat ein")
+  env.IsShiftKeyDown = function() return false end; sent = nil; Du.ClickItem(row.it); eq(sent, nil, "ohne Shift kein Link")
+  check(env.GuildHorizonAPI.GetItemInfo(12345) == nil or type(env.GuildHorizonAPI.GetItemInfo(12345)) == "table", "API.GetItemInfo ohne Absturz")
   -- Dungeon ohne Daten
-  Du.rows[1].scripts.OnClick(Du.rows[1]); eq(db.dungeon, "maraudon", "Maraudon gewaehlt"); check(Du.empty:IsShown() and not Du.pages.notes:IsShown(), "Hinweis: noch keine Daten")
-  Du.rows[5].scripts.OnClick(Du.rows[5]); check(not Du.empty:IsShown() and Du.pages.notes:IsShown(), "Scholomance wieder da")
+  Du.rows[1].scripts.OnClick(Du.rows[1]); eq(db.dungeon, "maraudon", "Maraudon gewaehlt"); check(Du.empty:IsShown() and not Du.pages.loot:IsShown(), "Hinweis: noch keine Daten")
+  Du.rows[5].scripts.OnClick(Du.rows[5]); check(not Du.empty:IsShown() and Du.pages.loot:IsShown(), "Scholomance wieder da")
   S.frame.scripts.OnUpdate(S.frame, 1)
   S.SetMode("raids"); check(S.raidPane:IsShown() and not S.dunPane:IsShown(), "zurueck zu Raids")
   -- Befehl

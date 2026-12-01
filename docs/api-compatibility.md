@@ -228,6 +228,13 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 | `.toc`: `## Dependencies`, `## LoadOnDemand`, `## IconTexture` mit TGA | Pflicht-Abhängigkeit, Nachladen, Symbol | unverified |
 - Zusatz-Addon selbst: nur Anzeige, keine neuen Spiel-APIs außer `GameTooltip` (SetOwner/AddLine). Spieldaten (Buffs, Totems, Talente, Namen, Raidgrößen) = Classic-Ausgangsbasis; WoW Forever 1.60.1 weicht von Classic ab, alles unverified.
 
+## 0.23.1 – RaidGuide: echte Gegenstands-Tooltips (im GuildHorizon-Addon unverified)
+| Aufruf | Zweck | Status |
+| --- | --- | --- |
+| `GameTooltip:SetHyperlink("item:<id>")` (Ersatz bei Fehler oder `NumLines() == 0`) | echter Blizzard-Tooltip der Beute | unverified (im Test-Addon für Würfel-Karten bereits genutzt) |
+| `C_Item.GetItemInfo(id)` / `GetItemInfo(id)` (über `GuildHorizonAPI.GetItemInfo`), Symbol `Interface\Icons\<Name>` | Name/Link/Symbol aus dem Client, sonst aus den Daten der Quelle | unverified |
+| `ChatEdit_InsertLink(link)` u. a. (über `GuildHorizonAPI.InsertChatLink`), `IsShiftKeyDown()` | Shift-Klick: Link in den Chat | unverified |
+
 ## 0.23.0 – RaidGuide: Dungeons (im GuildHorizon-Addon unverified)
 | Aufruf | Zweck | Status |
 | --- | --- | --- |
