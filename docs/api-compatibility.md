@@ -228,6 +228,16 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 | `.toc`: `## Dependencies`, `## LoadOnDemand`, `## IconTexture` mit TGA | Pflicht-Abhängigkeit, Nachladen, Symbol | unverified |
 - Zusatz-Addon selbst: nur Anzeige, keine neuen Spiel-APIs außer `GameTooltip` (SetOwner/AddLine). Spieldaten (Buffs, Totems, Talente, Namen, Raidgrößen) = Classic-Ausgangsbasis; WoW Forever 1.60.1 weicht von Classic ab, alles unverified.
 
+## 0.22.0 – Zusatz-Addon RaidGuide (im GuildHorizon-Addon unverified)
+| Aufruf | Zweck | Status |
+| --- | --- | --- |
+| `frame:SetScript("OnUpdate", function(self, elapsed) …)` | Animation (Zeit läuft mit `elapsed`), Hervorhebungen blenden weich über | unverified (Fenster-OnUpdate im Forever-Client) |
+| `GetCursorPosition()`, `IsMouseButtonDown("LeftButton")`, `frame:GetEffectiveScale()/GetLeft()` | Zeitleiste ziehen | unverified |
+| `frame:SetAlpha(a)` | Fenster blendet beim Öffnen ein | unverified |
+| `frame:SetPoint("CENTER", stage, "TOPLEFT", x, -y)` in jedem Bild (Figuren) | Figuren bewegen | unverified (Kosten: ca. 25 Anker je Bild) |
+| `.toc`: `## Dependencies`, `## LoadOnDemand`, `## IconTexture` | wie RaidCoverage | unverified |
+- Quelle der Inhalte: classicwowforever.com (CC BY 4.0); Spieldaten (Phasen, Rollen) nicht im Client geprüft. Keine neuen Spiel-APIs außer den obigen.
+
 ## 0.20.0 – Beute-Hinweis (im GuildHorizon-Addon unverified)
 | Aufruf | Zweck | Status |
 | --- | --- | --- |

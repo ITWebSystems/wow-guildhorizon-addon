@@ -1,4 +1,4 @@
--- Zusatz-Addons nachladen (LoadOnDemand): Status, Laden, Oeffnen. Aktuell: GuildHorizon_RaidCoverage (Raid-Planer).
+-- Zusatz-Addons nachladen (LoadOnDemand): Status, Laden, Oeffnen. Aktuell: GuildHorizon_RaidCoverage (Raid-Planer), GuildHorizon_RaidGuide (Boss-Guide).
 -- Das Zusatz-Addon haengt per "## Dependencies: GuildHorizon" verpflichtend am Gildenaddon; geladen wird es hier per Knopf
 -- (Kopfzeile des Fensters, /gh raid) oder beim Start, wenn es schon einmal geladen wurde ("rc_autoload").
 -- UNVERIFIED im Forever-Client: C_AddOns.GetAddOnInfo/GetAddOnInfo, C_AddOns.LoadAddOn/LoadAddOn, IsAddOnLoaded (alle mit Existenzpruefung).
@@ -9,7 +9,9 @@ ns.Modules = M
 
 M.LIST = {
   raidcoverage = { addon = "GuildHorizon_RaidCoverage", name = "RaidCoverage", setting = "rc_autoload" },
+  raidguide = { addon = "GuildHorizon_RaidGuide", name = "RaidGuide", setting = "rg_autoload" },
 }
+M.ORDER = { "raidcoverage", "raidguide" }
 
 local REASON = {
   DISABLED = "ist in der AddOn-Liste deaktiviert", MISSING = "ist nicht installiert", DEP_MISSING = "braucht ein fehlendes Addon",
@@ -113,7 +115,7 @@ end
 
 -- beim Start: bereits einmal genutzte Module laden (kein Oeffnen)
 function M.AutoLoad()
-  for id in pairs(M.LIST) do
+  for _, id in ipairs(M.ORDER) do
     if M.AutoOn(id) and M.Status(id) == "loadable" then pcall(M.Load, id) end
   end
 end
@@ -121,9 +123,10 @@ end
 -- Beschriftung des Knopfs in der Kopfzeile
 function M.ButtonLabel(id)
   local st = M.Status(id)
-  if st == "loaded" then return "RaidCoverage öffnen" end
-  if st == "loadable" then return "RaidCoverage laden" end
-  if st == "missing" then return "RaidCoverage fehlt" end
-  if st == "disabled" then return "RaidCoverage aus" end
-  return "RaidCoverage ?"
+  local name = (def(id) and def(id).name) or tostring(id)
+  if st == "loaded" then return name .. " öffnen" end
+  if st == "loadable" then return name .. " laden" end
+  if st == "missing" then return name .. " fehlt" end
+  if st == "disabled" then return name .. " aus" end
+  return name .. " ?"
 end

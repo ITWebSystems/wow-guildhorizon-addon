@@ -2,6 +2,21 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.22.0] – 2026-12-02 (Zusatz-Addon RaidGuide)
+
+### Hinzugefügt
+- **Neues Zusatz-Addon `GuildHorizon_RaidGuide` 0.1.0** (Ordner im selben Repo): Boss-Guide mit animierter Karte, erster Boss **Onyxia**. **Pflicht-Abhängigkeit GuildHorizon** (`## Dependencies`, `## LoadOnDemand: 1`, Laufzeitprüfung wie bei RaidCoverage).
+  - **Animation:** Draufsicht auf den Raum, Abspielen/Pause/„Von vorn“, Tempo 0,5×/1×/2×, Zeitleiste zum Ziehen und Klicken, Sprung zu Pull/Phase 1–3. Weiche Bewegung (Interpolation zwischen Schlüsselpunkten) für Main-Tank, 2 Whelp-Tanks, 6 Nahkämpfer, 8 Fernkämpfer, 4 Heiler, Whelps und Boss (am Boden, kreisend in der Luft, Deep Breath, Landung); Gefahrenflächen (Flame Breath vorn, Tail Sweep hinten, Deep-Breath-Linie, Eruptions-Risse), Feuerball-Ring um einen Fernkämpfer, Furcht (alle laufen ungeordnet) beim Bellowing Roar, Ereignisname oben im Bild, sanftes Einblenden des Fensters und weich überblendete Phasenkarten.
+  - **Dein Job je Klasse:** Reiter „Mein Job“ (Klasse, Job, Aufgabe je Phase, „Das tötet dich“ mit Erklärung, Klick spielt die Szene), „Klassen“ (Matrix Klasse × Job mit Gildenzahlen je Klasse und Job, Fear Ward/Tremor Totem) und „Gilde“ (Mitglied anklicken). Die eigene Figur ist als „Du“-Ring in Klassenfarbe markiert; „Mein Charakter“ übernimmt die eigene Klasse.
+  - Befehle `/ghrg`, `/raidguide` (`/ghrg <Klasse>`), Daten in `GuildHorizonRaidGuideDB` (letzte Auswahl, Tempo, Fensterposition).
+  - Quelle: [classicwowforever.com/boss-guides/onyxia](https://classicwowforever.com/boss-guides/onyxia/) (CC BY 4.0, Namensnennung im Fenster und in der README), frei ins Deutsche übertragen; Fähigkeitsnamen bleiben englisch wie im Spiel.
+- **GuildHorizon:** zweiter Knopf **„RaidGuide laden/öffnen/fehlt“** in der Kopfzeile, `/gh guide` (`autoload on|off`, Einstellung `rg_autoload`); `Modules.lua` verwaltet mehrere Module (`ButtonLabel` je Modul, feste Lade-Reihenfolge).
+- Werkzeuge: `tools/make_raidguide_logo.py` (Platzhalter-Logo, PNG + TGA), `tests/dump_rg.lua` (Layout-Vorschau). 3675 Prüfungen auf Lua 5.1 und LuaJIT grün.
+
+### Nicht verifiziert
+- Alles nur mit Mock-Tests und Layout-Vorschau; Darstellung, Flüssigkeit der Animation (OnUpdate), Ziehen auf der Zeitleiste (`GetCursorPosition`/`IsMouseButtonDown`), Fenster-Einblenden per `SetAlpha` im Forever-Client ungeprüft.
+- **Inhalt:** Die Taktik stammt von der Quellseite (Stand 17.11.2026) und nennt dort selbst Classic-Phasenwechsel bei 65 % und 40 %; ob sie im Forever-Raid (Eröffnung 9.12.2026) so gilt, ist offen. Die Klassen→Rollen-Zuordnung stammt aus der Klassenauswahl der Seite (Main- und Whelp-Tank für Tank-Klassen abgeleitet). Zeitleiste 30 s komprimiert wie auf der Seite; Phasengrenzen in Sekunden, Laufwege, Raumform (Höhlen West/Ost, Tür unten) und Gruppengrößen der Figuren sind eigene schematische Annahmen. Es wurden keine Skillungen berücksichtigt (die Seite zeigt nur Klasse und Rolle).
+
 ## [0.21.1] – 2026-12-01 (RaidCoverage 0.1.1: Bezug auf WoW Forever)
 
 ### Geändert

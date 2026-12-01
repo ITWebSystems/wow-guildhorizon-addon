@@ -450,9 +450,14 @@ end
 -- ---------------------------------------------------------------- Aktualisieren
 function UI.RefreshModuleButton()
   local w = UI.w
-  if not (w and w.btnRC and ns.Modules) then return end
-  w.btnRC.label:SetText(ns.Modules.ButtonLabel("raidcoverage"))
-  w.btnRC:SetActive(ns.Modules.Status("raidcoverage") == "loaded")
+  if not (w and ns.Modules) then return end
+  for id, key in pairs({ raidcoverage = "btnRC", raidguide = "btnRG" }) do
+    local b = w[key]
+    if b then
+      b.label:SetText(ns.Modules.ButtonLabel(id))
+      b:SetActive(ns.Modules.Status(id) == "loaded")
+    end
+  end
 end
 
 function UI.Refresh()
@@ -1668,12 +1673,17 @@ function UI.Create()
   local slogan = text(hdr, 12, "muted", "LEFT", "display"); slogan:SetPoint("TOPLEFT", hdr, "TOPLEFT", 84, -44); slogan:SetText("Your Guild. Connected.")
   local close = UI.Button(hdr, "×", 30, 30, "danger", function() UI.Hide() end)
   close:SetPoint("TOPRIGHT", hdr, "TOPRIGHT", -16, -16)
-  -- Zusatz-Addon RaidCoverage laden/oeffnen (Modules.lua)
-  w.btnRC = UI.Button(hdr, "RaidCoverage laden", 170, 30, false, function()
+  -- Zusatz-Addons RaidCoverage und RaidGuide laden/oeffnen (Modules.lua)
+  w.btnRC = UI.Button(hdr, "RaidCoverage laden", 168, 30, false, function()
     if ns.Modules then ns.Modules.Activate("raidcoverage") end
     UI.RefreshModuleButton()
   end)
   w.btnRC:SetPoint("RIGHT", close, "LEFT", -10, 0)
+  w.btnRG = UI.Button(hdr, "RaidGuide laden", 150, 30, false, function()
+    if ns.Modules then ns.Modules.Activate("raidguide") end
+    UI.RefreshModuleButton()
+  end)
+  w.btnRG:SetPoint("RIGHT", w.btnRC, "LEFT", -8, 0)
 
   -- Seitenleiste (Symbol, Titel, Untertitel mit Status)
   for i, n in ipairs(NAV) do w.nav[i] = navItem(f, i, n) end

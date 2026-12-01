@@ -2119,5 +2119,136 @@ do
   check(P.ProviderText(RC.EFFECT_BY_ID.lotp):find("Druide", 1, true) ~= nil, "Anbietertext")
 end
 
+-- 0.22.0: Zusatz-Addon GuildHorizon_RaidGuide (Onyxia-Animation, Job je Klasse)
+do
+  local toc = io.open("GuildHorizon_RaidGuide/GuildHorizon_RaidGuide.toc"):read("*a")
+  check(toc:find("## Dependencies: GuildHorizon\n", 1, true), "RaidGuide: Pflicht-Abhaengigkeit GuildHorizon in der .toc")
+  check(toc:find("## LoadOnDemand: 1", 1, true), "RaidGuide: LoadOnDemand")
+  check(toc:find("Media\\logo", 1, true) and io.open("GuildHorizon_RaidGuide/Media/logo.tga") ~= nil, "RaidGuide: Logo vorhanden")
+  local rgver = toc:match("## Version:%s*(%S+)")
+  local members = { H.roster_row("Glorius Gotteskeule", { class = "PALADIN", level = 60 }), H.roster_row("Dora Druid", { class = "DRUID", level = 60 }),
+                    H.roster_row("Pia Priest", { class = "PRIEST", level = 58 }), H.roster_row("Mia Mage", { class = "MAGE", level = 60 }),
+                    H.roster_row("Wolf Warrior", { class = "WARRIOR", level = 60 }) }
+  local env, ns = fresh({ members = members })
+  local loaded, rg = {}, nil
+  env.GetAddOnInfo = function(name) return name, "T", "", true, "DEMAND_LOADED" end
+  env.IsAddOnLoaded = function(name) return loaded[name] == true end
+  env.LoadAddOn = function(name)
+    loaded[name] = true
+    if name == "GuildHorizon_RaidGuide" then rg = H.load_module(env, ".", name, "GuildHorizonRaidGuideDB", nil) end
+    return true
+  end
+  H.login(env, ns)
+  ns.UI.Refresh()
+  env.SlashCmdList.GUILDHORIZON("show")
+  ns.UI.Refresh()
+  local btn = ns.UI.w.btnRG
+  check(btn ~= nil, "RaidGuide: Knopf in der Kopfzeile"); eq(btn.label:GetText(), "RaidGuide laden", "RaidGuide-Knopf: laden")
+  eq(ns.UI.w.btnRC.label:GetText(), "RaidCoverage laden", "RaidCoverage-Knopf unveraendert")
+  btn:Click()
+  check(loaded.GuildHorizon_RaidGuide and rg, "Knopf laedt RaidGuide")
+  eq(btn.label:GetText(), "RaidGuide öffnen", "RaidGuide-Knopf: oeffnen")
+  check(env.GuildHorizonDB.settings.rg_autoload == true, "RaidGuide: Autoload gemerkt")
+  check(not rg.blocked and rg.UI.frame and rg.UI.frame:IsShown(), "RaidGuide-Fenster ist offen")
+  eq(rg.VERSION, rgver, "RaidGuide: .toc-Version == Code-Version")
+  eq(env.GuildHorizonAPI.GetModule("raidguide").name, "RaidGuide", "Modul angemeldet")
+  eq(ns.Modules.ButtonLabel("raidguide"), "RaidGuide öffnen", "ButtonLabel je Modul")
+
+  -- Klassen -> Jobs (Zuordnung der Quellseite: tank/healer/melee/ranged, Tank zaehlt als Main- und Whelp-Tank)
+  local function jobs(c) return table.concat(rg.CLASS_JOBS[c], ",") end
+  eq(jobs("MAGE"), "ranged", "Magier: Fernkampf"); eq(jobs("WARLOCK"), "ranged", "Hexer: Fernkampf"); eq(jobs("ROGUE"), "melee", "Schurke: Nahkampf")
+  eq(jobs("HUNTER"), "melee,ranged", "Jaeger"); eq(jobs("PRIEST"), "ranged,healer", "Priester")
+  eq(jobs("SHAMAN"), "melee,ranged,healer", "Schamane"); eq(jobs("WARRIOR"), "maintank,whelptank,melee", "Krieger")
+  eq(jobs("PALADIN"), "maintank,whelptank,melee,healer", "Paladin"); eq(jobs("DRUID"), "maintank,whelptank,melee,ranged,healer", "Druide: alle fuenf")
+  eq(#rg.JOB_CLASSES.healer, 4, "Heiler: Paladin, Priester, Schamane, Druide"); eq(rg.DefaultJob("MAGE"), "ranged", "Standardjob Magier")
+  eq(rg.DefaultJob("WARRIOR"), "melee", "Standardjob Krieger (Nahkampf vor Tank)")
+  -- Bossdaten vollstaendig
+  local b = rg.BOSSES.onyxia
+  eq(#b.phases, 4, "4 Phasen"); eq(b.phases[1].t0, 0, "Phasen beginnen bei 0"); eq(b.phases[4].t1, b.duration, "Phasen enden bei der Dauer")
+  for i = 2, 4 do eq(b.phases[i].t0, b.phases[i - 1].t1, "Phasen lueckenlos " .. i) end
+  for _, j in ipairs(rg.JOBS) do
+    local d = b.jobs[j.id]
+    check(d ~= nil, "Aufgaben fuer " .. j.id)
+    for _, p in ipairs(b.phases) do check(type(d[p.id]) == "string" and #d[p.id] > 5, j.id .. ": Aufgabe in " .. p.id) end
+    check(#d.killers == 3, j.id .. ": drei Todesursachen")
+    for _, k in ipairs(d.killers) do check(rg.AbilityInfo(b, k.name) ~= nil, j.id .. ": Faehigkeit " .. k.name .. " beschrieben") end
+  end
+  eq(b.players, 40, "40 Spieler")
+
+  -- Szene: Schluesselpunkte sortiert, Positionen gueltig, Gefahrenflaechen sinnvoll
+  local Sc = rg.Scene
+  for _, e in ipairs(Sc.ENTITIES) do
+    for i = 2, #e.key do check(e.key[i][1] >= e.key[i - 1][1], e.id .. ": Zeiten sortiert " .. i) end
+  end
+  local okpos = true
+  for t = 0, 30, 0.25 do
+    for _, e in ipairs(Sc.ENTITIES) do
+      local x, y, a = Sc.State(e, t)
+      if not (x == x and y == y and x >= 0 and x <= 1 and y >= 0 and y <= 1 and a >= 0 and a <= 1) then okpos = false end
+    end
+  end
+  check(okpos, "alle Positionen und Deckkraefte in 0..1, kein NaN")
+  local function raidx(t) local m = 1; for _, e in ipairs(Sc.ENTITIES) do if e.kind == "raid" then local x = Sc.State(e, t); m = math.min(m, math.abs(x - 0.5)) end end; return m end
+  check(raidx(18) > 0.07, "Deep Breath (17-19 s): niemand steht in der Linie")
+  local x1, y1 = Sc.State(Sc.BY_ID.maintank1, 0); check(y1 > 0.9, "Main-Tank startet an der Tuer")
+  local x2, y2 = Sc.State(Sc.BY_ID.maintank1, 6); check(y2 < 0.15 and math.abs(x2 - 0.5) < 0.05, "Main-Tank steht in Phase 1 vor dem Boss an der Rueckwand")
+  local bx, by = Sc.State(Sc.BY_ID.boss, 5); check(by > y2 and by < 0.4, "Boss steht hinter dem Main-Tank")
+  check(Sc.BossAir(15) and not Sc.BossAir(5) and not Sc.BossAir(25), "Boss in der Luft nur in Phase 2")
+  local function ov(t) local ids = {}; for _, o in ipairs(Sc.Overlays(t)) do ids[o.id] = true end; return ids end
+  check(ov(6).front and ov(6).tail and not ov(6).breath, "Phase 1: Front und Schwanz")
+  check(ov(18).breath and not ov(18).front, "Deep Breath: Linie, keine Bodenzonen")
+  check(ov(26).crack1 and ov(26).front, "Eruption: Risse (Boss wieder am Boden)"); check(next(ov(1)) == nil, "Pull: keine Flaechen")
+  eq(Sc.Banner(17), "Deep Breath", "Ereignisname bei 17 s"); eq(Sc.Banner(5), nil, "kein Ereignisname bei 5 s")
+  check(Sc.Ring(15.5) ~= nil and Sc.Ring(10) == nil, "Feuerball-Ring nur um 15 s")
+  eq(Sc.PhaseAt(b, 0), 1, "Phase bei 0 s"); eq(Sc.PhaseAt(b, 12), 3, "Phase bei 12 s"); eq(Sc.PhaseAt(b, 30), 4, "Phase bei 30 s")
+  eq(Sc.Clock(17.4), "0:17", "Uhr"); eq(Sc.YouId("ranged"), "ranged1", "Du = erste Figur des Jobs"); eq(Sc.YouId("nix"), nil, "kein Job, keine Figur")
+
+  -- Oberflaeche
+  local S = rg.UI
+  local db = rg.DB()
+  eq(db.class, "PALADIN", "Standard: Klasse des eigenen Charakters"); eq(db.job, "melee", "Standard: Standardjob der Klasse")
+  S.Select("WARRIOR"); eq(db.job, "melee", "Klassenwahl setzt Standardjob"); S.Select("WARRIOR", "maintank"); eq(db.job, "maintank", "Job waehlen")
+  S.Select("MAGE", "healer"); eq(db.job, "ranged", "unpassender Job -> Standardjob")
+  check(rg.Select("NOPE") == nil, "unbekannte Klasse ignoriert")
+  S.Select("DRUID", "healer")
+  local n = 0; for _, jb in ipairs(S.jobBtns) do if jb:IsShown() then n = n + 1 end end
+  eq(n, 5, "Druide: fuenf Jobknoepfe"); S.Select("MAGE"); n = 0; for _, jb in ipairs(S.jobBtns) do if jb:IsShown() then n = n + 1 end end; eq(n, 1, "Magier: ein Jobknopf")
+  check(S.blocks[1].body:GetText():find("Wait", 1, true) == nil and #S.blocks[1].body:GetText() > 5, "Aufgabentext vorhanden (deutsch)")
+  -- Abspielen: Zeit laeuft, Phase wechselt, am Ende Stopp
+  S.Restart(); eq(S.playing, true, "Abspielen laeuft"); eq(S.phase, 1, "Phase 1 am Anfang")
+  S.frame.scripts.OnUpdate(S.frame, 5); check(S.t > 4.9 and S.t < 5.1, "Zeit laeuft (5 s)"); eq(S.phase, 2, "Phase 2 bei 5 s")
+  S.frame.scripts.OnUpdate(S.frame, 0.5); check(S.hl[2] and S.hl[2] > 0, "Hervorhebung der Phasenkarte blendet ein")
+  S.Seek(15.5); eq(S.phase, 3, "Springen: Phase 3"); check(S.fire:IsShown(), "Feuerball-Ring sichtbar bei 15,5 s"); eq(S.banner:GetText():lower(), "fireball", "Ereignisname sichtbar")
+  S.SetSpeed(2); S.Seek(10); S.frame.scripts.OnUpdate(S.frame, 1); check(S.t > 11.9 and S.t < 12.1, "Tempo 2x")
+  S.frame.scripts.OnUpdate(S.frame, 100); eq(S.t, 30, "Ende der Zeitleiste"); eq(S.playing, false, "am Ende Pause"); eq(S.playBtn.label:GetText(), "Nochmal", "Knopf: Nochmal")
+  S.Play(); eq(S.t < 1 and S.playing, true, "Nochmal startet von vorn")
+  S.Pause(); eq(S.playBtn.label:GetText(), "Abspielen", "Knopf: Abspielen")
+  -- Du-Markierung folgt dem eigenen Job
+  S.Select("MAGE"); S.Seek(7)
+  check(S.ring:IsShown() and S.you:IsShown(), "Du-Ring sichtbar")
+  -- Reiter Klassen und Gilde
+  S.SetTab("classes")
+  check(S.pageClasses:IsShown() and not S.pageJob:IsShown(), "Reiter Klassen")
+  eq(S.matrix[4].count:GetText(), "1", "Gilde: 1 Paladin (Zeile Paladin)")
+  check(S.jobCount[5]:GetText():find("Heiler: 3 Mitglieder", 1, true) ~= nil, "Gilde: 3 Heiler moeglich (Paladin, Druide, Priester)")
+  check(S.utilLines[1]:GetText():find("Fear Ward (Priester): 1", 1, true) ~= nil, "Fear Ward: 1 Priester")
+  check(S.utilLines[2]:GetText():find("Tremor Totem (Schamane): 0", 1, true) ~= nil, "Tremor Totem: 0 Schamanen")
+  S.matrix[5].scripts.OnClick(S.matrix[5]); eq(db.class, "PRIEST", "Klick auf Klassenzeile waehlt die Klasse"); eq(db.tab, "job", "und wechselt zu Mein Job")
+  S.SetTab("guild")
+  local list = S.Members(); eq(#list, 5, "Gilde: 5 Mitglieder"); check(S.rows[1]:IsShown() and S.rows[5]:IsShown() and not S.rows[6]:IsShown(), "Gildenzeilen")
+  S.rows[1].scripts.OnClick(S.rows[1]); eq(db.class, list[1].class, "Klick auf Mitglied waehlt dessen Klasse"); eq(S.forName, list[1].name, "Name gemerkt")
+  check(S.jobSub:GetText():find(list[1].name, 1, true) ~= nil, "Untertitel nennt das Mitglied")
+  -- Befehl
+  env.SlashCmdList.GUILDHORIZONRG("paladin"); eq(db.class, "PALADIN", "/ghrg paladin waehlt Klasse")
+  env.SlashCmdList.GUILDHORIZONRG(""); check(not S.frame:IsShown(), "/ghrg blendet aus")
+  env.SlashCmdList.GUILDHORIZON("guide autoload off"); eq(env.GuildHorizonDB.settings.rg_autoload, false, "/gh guide autoload off")
+  check(ns.state.lastError == nil, "RaidGuide: ohne Addon-Fehler im Gildenaddon")
+  -- ohne Gildenaddon: kein Start
+  local env2 = H.new_env({ members = members })
+  local rg2 = H.load_module(env2, ".", "GuildHorizon_RaidGuide", "GuildHorizonRaidGuideDB", nil)
+  check(rg2.blocked == true, "RaidGuide ohne GuildHorizon: inaktiv")
+  check(env2.printed[1] and env2.printed[1]:find("GuildHorizon fehlt", 1, true), "RaidGuide ohne GuildHorizon: Hinweis")
+end
+
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))
 os.exit(failures == 0 and 0 or 1)
