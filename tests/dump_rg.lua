@@ -1,4 +1,4 @@
--- Layout-Dump des Raid-Guides (Mock) als JSON fuer tests/render_ui.py:  T=17 TAB=job|classes|guild lua5.1 tests/dump_rg.lua > rg.json
+-- Layout-Dump des Raid-Guides (Mock) als JSON fuer tests/render_ui.py:  T=17 TAB=job|classes|guild [MODE=dungeons CH=...] lua5.1 tests/dump_rg.lua > rg.json
 package.path = "./tests/?.lua;" .. package.path
 local H = require("harness")
 local members = {}
@@ -14,6 +14,14 @@ rc.UI.Show()
 rc.UI.Seek(tonumber(os.getenv("T") or 6)); rc.UI.SetTab(os.getenv("TAB") or "job")
 if os.getenv("ROLE") then rc.UI.Select(os.getenv("CLS"), os.getenv("ROLE")) end
 rc.UI.frame.scripts.OnUpdate(rc.UI.frame, 1); rc.UI.frame.scripts.OnUpdate(rc.UI.frame, 1)
+-- MODE=dungeons CH=entrance|bosses|quests|loot|notes [BOSS=n QN=n CLS=KLASSE]: Bereich Dungeons
+if os.getenv("MODE") == "dungeons" then
+  local db = rc.DB(); db.chapter = os.getenv("CH") or "entrance"
+  if os.getenv("BOSS") then db.boss_n = tonumber(os.getenv("BOSS")) end
+  if os.getenv("QN") then rc.DUI.questN = tonumber(os.getenv("QN")) end
+  if os.getenv("DCLS") then db.dclass = os.getenv("DCLS") end
+  rc.UI.SetMode("dungeons")
+end
 local ids, list = {}, {}
 for i, w in ipairs(env.widgets) do ids[w] = i end
 local function q(s) return '"' .. tostring(s):gsub('\\', '\\\\'):gsub('"', '\\"'):gsub("\n", "\\n") .. '"' end

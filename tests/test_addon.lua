@@ -2241,8 +2241,71 @@ do
   local list = S.Members(); eq(#list, 5, "Gilde: 5 Mitglieder"); check(S.rows[1]:IsShown() and S.rows[5]:IsShown() and not S.rows[6]:IsShown(), "Gildenzeilen")
   S.rows[1].scripts.OnClick(S.rows[1]); eq(db.class, list[1].class, "Klick auf Mitglied waehlt dessen Klasse"); eq(S.forName, list[1].name, "Name gemerkt")
   check(S.jobSub:GetText():find(list[1].name, 1, true) ~= nil, "Untertitel nennt das Mitglied")
+  -- Bereiche: Raids und Dungeons
+  check(S.raidPane:IsShown() and not S.dunPane:IsShown(), "Standard: Bereich Raids"); eq(#S.raidBtns, 3, "Raid-Liste: Onyxia, Barrow Deeps, Hyjal Summit")
+  S.SetMode("dungeons")
+  check(S.dunPane:IsShown() and not S.raidPane:IsShown() and db.mode == "dungeons", "Bereich Dungeons sichtbar")
+  local Du = rg.DUI
+  eq(#Du.rows, 7, "Dungeon-Liste: 7 Eintraege"); check(Du.rows[5].sub:GetText():find("58–60", 1, true) ~= nil, "Scholomance: Stufe 58-60")
+  check(Du.rows[1].sub:GetText():find("noch ohne Daten", 1, true) ~= nil, "Maraudon: noch ohne Daten")
+  local d = rg.DungeonData("scholomance")
+  check(d ~= nil and rg.DungeonData("maraudon") == nil and rg.DungeonData(nil) == nil, "Dungeon-Daten nur fuer Scholomance"); eq(d.updatedText, "8. November 2026", "Datum auf Deutsch")
+  eq(#d.bosses, 14, "14 Bosse"); eq(#d.quests, 8, "8 Quests"); eq(d.min, 58, "Stufe 58"); eq(d.max, 60, "bis 60")
+  local byId = {}; for _, it in ipairs(d.items) do byId[it.id] = it end
+  local total = 0
+  for _, g in ipairs(d.lootGroups) do for _, id in ipairs(g.items) do total = total + 1; check(byId[id] ~= nil, "Loot-Gegenstand bekannt " .. id) end end
+  eq(total, 72, "72 Drops in der Loot-Tabelle"); eq(Du.total(d), 72, "Summe wie auf der Seite")
+  for _, b in ipairs(d.bosses) do for _, id in ipairs(b.drops) do check(byId[id] ~= nil, "Boss-Drop bekannt " .. id) end; check(#b.tactic > 20, "Taktik " .. b.name) end
+  -- Klassenzahlen der Quelle stimmen mit den Nutzbarkeitslisten ueberein
+  for _, c in ipairs(rg.CLASSES) do
+    local n = 0
+    for _, g in ipairs(d.lootGroups) do for _, id in ipairs(g.items) do if rg.CanUse(byId[id], c.id) then n = n + 1 end end end
+    eq(n, d.classCounts[string.lower(c.id)], "Loot nutzbar fuer " .. c.name)
+  end
+  check(rg.CanUse({}, "MAGE") and rg.CanUse({ usable = { "mage" } }, "MAGE") and not rg.CanUse({ usable = { "mage" } }, "DRUID"), "CanUse")
+  for _, q in ipairs(d.quests) do
+    check(#q.steps > 0 and #q.note > 10, "Quest hat Schritte: " .. q.name)
+    for _, id in ipairs(q.rewards) do check(byId[id] ~= nil, "Quest-Belohnung bekannt " .. id) end
+  end
+  eq(#d.entrance.routes, 2, "Eingang: 2 Routen"); eq(#d.entrance.prep, 4, "4 Hinweise vor dem Losziehen"); eq(#d.unconfirmed, 3, "3 Hinweise 'Was sich aendern kann'")
+  -- Kapitel Eingang
+  eq(db.chapter, "entrance", "Standard-Kapitel Eingang"); Du.Refresh()
+  check(Du.E.routes[1].body:GetText():find("Chillwind", 1, true) ~= nil and Du.E.routes[2].body:GetText():find("Undercity", 1, true) ~= nil, "Routen Allianz/Horde")
+  check(Du.E.summary:GetText():find("69.1", 1, true) ~= nil, "Eingangskoordinaten")
+  -- Bosse
+  Du.SetChapter("bosses"); check(Du.pages.bosses:IsShown() and not Du.pages.entrance:IsShown(), "Kapitel Bosse")
+  eq(Du.B.title:GetText():lower(), "blood steward of kirtonos", "Boss 1 gewaehlt"); eq(#Du.B.tactic:GetText() > 20, true, "Taktik angezeigt")
+  Du.SelectBoss(14); eq(Du.B.title:GetText():lower(), "darkmaster gandling", "Gandling")
+  check(Du.dropRows[9]:IsShown() and Du.B.pager.label:GetText() == "Seite 1/2", "17 Drops: 2 Seiten"); Du.dropPage = 2; Du.Refresh(); check(Du.dropRows[8]:IsShown() and not Du.dropRows[9]:IsShown(), "Seite 2: 8 Drops")
+  local lines = Du.ItemLines(Du.dropRows[1].it); check(#lines >= 5 and lines[#lines]:find("Gilde:", 1, true) ~= nil, "Gegenstands-Tooltip mit Gildenzahl")
+  db.dclass = "MAGE"; Du.Refresh(); check(Du.B.total:GetText():find("für Magier", 1, true) ~= nil, "Boss-Seite: Zaehler fuer die gewaehlte Klasse"); db.dclass = nil
+  Du.dropRows[1].scripts.OnEnter(Du.dropRows[1]); Du.dropRows[1].scripts.OnLeave(Du.dropRows[1])
+  Du.bossRows[3].scripts.OnClick(Du.bossRows[3]); eq(Du.B.title:GetText():lower(), "jandice barov", "Klick auf Boss in der Liste"); check(Du.B.roles:GetText():find("Heiler", 1, true) ~= nil, "Rollenhinweis Heiler")
+  -- Quests
+  Du.SetChapter("quests"); eq(#(function() local n = {}; for _, r in ipairs(Du.questRows) do if r:IsShown() then n[#n + 1] = r end end; return n end)(), 8, "alle 8 Quests")
+  Du.Q.fbtn[3].scripts.OnClick(Du.Q.fbtn[3]); eq(db.faction, "Horde", "Filter Horde"); local nq = 0; for _, r in ipairs(Du.questRows) do if r:IsShown() then nq = nq + 1 end end; eq(nq, 6, "Horde: 6 Quests (4 beide + 2 Horde)")
+  Du.Q.fbtn[1].scripts.OnClick(Du.Q.fbtn[1]); eq(db.faction, nil, "Filter Alle")
+  Du.questRows[6].scripts.OnClick(Du.questRows[6]); eq(Du.Q.title:GetText():lower(), "the key to scholomance", "Quest gewaehlt")
+  check(Du.stepRows[1]:IsShown() and Du.Q.pager.label:GetText() == "Seite 1/2", "Schluessel-Quest: 9 Schritte, 2 Seiten"); Du.stepPage = 2; Du.Refresh(); check(Du.stepRows[4]:IsShown() and not Du.stepRows[5]:IsShown(), "Seite 2: 4 Schritte")
+  check(Du.Q.giver:GetText():find("Annehmen bei", 1, true) ~= nil and Du.Q.reward:GetText():find("Belohnung", 1, true) ~= nil, "Geber und Belohnung")
+  -- Loot
+  Du.SetChapter("loot"); check(Du.pages.loot:IsShown(), "Kapitel Loot"); eq(Du.L.btn[1].count:GetText(), "72", "Alle: 72")
+  Du.L.btn[2].scripts.OnClick(Du.L.btn[2]); eq(db.dclass, "DRUID", "Klassenfilter Druide"); eq(Du.L.btn[2].count:GetText(), "43", "Druide: 43 Drops")
+  local shown = 0; for _, r in ipairs(Du.lootRows) do if r:IsShown() then shown = shown + 1 end end; eq(shown, 15, "volle Seite")
+  Du.L.btn[1].scripts.OnClick(Du.L.btn[1]); eq(db.dclass, nil, "Filter Alle")
+  Du.lootPage = 2; Du.Refresh(); check(Du.lootRows[1]:IsShown(), "Loot Seite 2")
+  -- Hinweise
+  Du.SetChapter("notes"); check(Du.N.src:GetText():find("CC BY 4.0", 1, true) ~= nil and Du.N.src:GetText():find("Wowhead", 1, true) ~= nil, "Quellen und Lizenz")
+  check(Du.N.change:GetText():find("Classic", 1, true) ~= nil, "Hinweise zu Classic-Kaempfen"); check(Du.N.givers:GetText():find("Tirisfal", 1, true) ~= nil, "Questgeber nach Gebiet")
+  -- Dungeon ohne Daten
+  Du.rows[1].scripts.OnClick(Du.rows[1]); eq(db.dungeon, "maraudon", "Maraudon gewaehlt"); check(Du.empty:IsShown() and not Du.pages.notes:IsShown(), "Hinweis: noch keine Daten")
+  Du.rows[5].scripts.OnClick(Du.rows[5]); check(not Du.empty:IsShown() and Du.pages.notes:IsShown(), "Scholomance wieder da")
+  S.frame.scripts.OnUpdate(S.frame, 1)
+  S.SetMode("raids"); check(S.raidPane:IsShown() and not S.dunPane:IsShown(), "zurueck zu Raids")
   -- Befehl
   env.SlashCmdList.GUILDHORIZONRG("paladin"); eq(db.class, "PALADIN", "/ghrg paladin waehlt Klasse")
+  env.SlashCmdList.GUILDHORIZONRG("dungeons"); check(db.mode == "dungeons" and S.frame:IsShown() and S.dunPane:IsShown(), "/ghrg dungeons oeffnet den Bereich")
+  env.SlashCmdList.GUILDHORIZONRG("raids"); check(db.mode == "raids" and S.raidPane:IsShown(), "/ghrg raids")
   env.SlashCmdList.GUILDHORIZONRG(""); check(not S.frame:IsShown(), "/ghrg blendet aus")
   env.SlashCmdList.GUILDHORIZON("guide autoload off"); eq(env.GuildHorizonDB.settings.rg_autoload, false, "/gh guide autoload off")
   check(ns.state.lastError == nil, "RaidGuide: ohne Addon-Fehler im Gildenaddon")

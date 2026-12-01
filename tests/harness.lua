@@ -159,7 +159,7 @@ end
 local function read_toc_files(root, folder, toc)
   local files = {}
   for line in io.lines(root .. "/" .. (folder or "GuildHorizon") .. "/" .. (toc or "GuildHorizon.toc")) do
-    if not line:match("^%s*##") and line:match("%S") then files[#files + 1] = line:match("^%s*(.-)%s*$") end
+    if not line:match("^%s*##") and line:match("%S") then files[#files + 1] = (line:match("^%s*(.-)%s*$"):gsub("\\", "/")) end
   end
   return files
 end

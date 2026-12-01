@@ -2,6 +2,26 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.23.0] – 2026-12-02 (RaidGuide 0.2.0: Raids und Dungeons, Scholomance)
+
+### Hinzugefügt
+- **RaidGuide ist jetzt sauber in „Raids“ und „Dungeons“ getrennt** (zwei Knöpfe in der Kopfzeile; die Auswahl wird gemerkt, `/ghrg raids` bzw. `/ghrg dungeons`). **Raids:** bisheriger Inhalt (Onyxia-Animation, Job je Klasse), oben die Raid-Liste (Onyxia verfügbar, Barrow Deeps und Hyjal Summit als „folgt“ markiert). **Dungeons:** links die Liste aller sieben Dungeons der Quelle (Maraudon, Versunkener Tempel, Blackrocktiefen, Blackrockspitze, Scholomance, Stratholme, Düsterbruch) mit Stufenbereich; „noch ohne Daten“, wo nichts übernommen ist.
+- **Dungeon Scholomance (komplett aus [classicwowforever.com/de/dungeons/scholomance](https://classicwowforever.com/de/dungeons/scholomance/), CC BY 4.0, Stand 8. November 2026):**
+  - **Eingang:** Einleitung, Anreise für Allianz (Chillwind-Lager) und Horde (Undercity), Lage auf der Karte der Westlichen Pestländer, vier Hinweise vor dem Losziehen (Skelettschlüssel, Viewing Room, sechs Lehrer, Flüche/Bannen).
+  - **Bosse:** alle 14 mit Art (Optional/Beschworen/Boss/Lehrer/Endboss), Taktik, Rollenhinweisen (Heiler/Gruppe) und Beute; „Bis hier: X Drops“ zählt die Drops bis zum gewählten Boss, mit Klassenfilter auch die für deine Klasse.
+  - **Quests:** alle 8 (Beide Seiten/Allianz/Horde, Filter), Stufe und Mindeststufe, Hinweis, Geber mit Gebiet und Koordinaten, jeder Schritt (Zuerst …, Annehmen, Abgeben) mit Ort, Boss und Questgegenstand, Belohnungen (Wahl) und Ruf.
+  - **Loot:** die komplette Loot-Tabelle (72 Drops: je Boss und „Überall im Dungeon“) mit Klassenfilter und den Zahlen der Quelle je Klasse (Druide 43, Jäger 13, Magier 29, Paladin 64, Priester 29, Schurke 21, Schamane 51, Hexer 29, Krieger 40 – ein Test prüft, dass die Daten diese Zahlen ergeben); Tooltip je Gegenstand mit Bindung, Slot/Typ, Rüstung bzw. Schaden, Werten, Voraussetzungen, Effekten, nutzbaren Klassen und **wie viele Gildenmitglieder** ihn tragen können.
+  - **Hinweise:** „Was sich ändern kann“ (Kämpfe sind Classic, in Forever noch nicht auf Stufe 60 gespielt; Teile der Loot-Tabelle noch nicht in der Forever-Datenbank; Beschwörungen für Klassen/Tier 0.5 fehlen), Questgeber je Gebiet, Quellen (Wowhead Forever) und Bildnachweis (© Blizzard Entertainment).
+- Werkzeug `tools/make_dungeon_data.py`: erzeugt `Dungeons/<id>.lua` aus einer gespeicherten Dungeon-Seite (Datenmodell der Seite + deutsche Texte); weitere Dungeons brauchen nur einen Lauf des Skripts und einen Eintrag in der `.toc`. `tests/dump_rg.lua` kennt `MODE=dungeons CH=…`.
+
+### Geändert
+- Kopfzeile des RaidGuide: Titel „Raids und Dungeons“; der einzelne Onyxia-Knopf ist durch die Raid-Liste in der linken Karte ersetzt, Raid-Informationen (Ort, Spielerzahl, Eröffnung) stehen in der Karten-Spalte rechts.
+- Test-Harness: `.toc`-Pfade mit Rückwärtsschrägstrich (`Dungeons\scholomance.lua`) werden unter Linux unterstützt.
+
+### Nicht verifiziert
+- Alles nur mit Mock-Tests und Layout-Vorschau; Darstellung, Tooltips und Farbcodes (`|cff…`) der Klassenkürzel im Forever-Client ungeprüft.
+- **Inhalt:** Texte, Taktiken und Daten stammen unverändert von der Quelle (Classic-Kämpfe, in Forever nicht auf Stufe 60 geprüft); Boss-Positionen auf einer Dungeon-Karte fehlen in den Daten der Quelle, ein Kartenbild der Scholomance ist (noch) nicht eingebaut. Werte und Voraussetzungen der Gegenstände liegen nur englisch vor (Bezeichnungen übersetzt, Effekttexte englisch); Gegenstandsnamen deutsch, soweit die Seite sie übersetzt. Quest- und Bossnamen bleiben englisch wie in der Quelle.
+
 ## [0.22.1] – 2026-12-02 (RaidGuide 0.1.1: Karte von Onyxias Hort)
 
 ### Geändert

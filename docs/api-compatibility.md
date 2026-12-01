@@ -228,6 +228,13 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 | `.toc`: `## Dependencies`, `## LoadOnDemand`, `## IconTexture` mit TGA | Pflicht-Abhängigkeit, Nachladen, Symbol | unverified |
 - Zusatz-Addon selbst: nur Anzeige, keine neuen Spiel-APIs außer `GameTooltip` (SetOwner/AddLine). Spieldaten (Buffs, Totems, Talente, Namen, Raidgrößen) = Classic-Ausgangsbasis; WoW Forever 1.60.1 weicht von Classic ab, alles unverified.
 
+## 0.23.0 – RaidGuide: Dungeons (im GuildHorizon-Addon unverified)
+| Aufruf | Zweck | Status |
+| --- | --- | --- |
+| `GameTooltip:SetOwner/ClearLines/AddLine/Show/Hide` | Gegenstands-, Phasen- und Fähigkeits-Tooltips aus eigenen Daten (kein `SetHyperlink`, keine Item-API) | unverified |
+| Farbcodes `\|cffRRGGBB…\|r` in `FontString:SetText` | farbige Klassenkürzel in den Beutezeilen | unverified |
+- Daten: `Dungeons/scholomance.lua` aus classicwowforever.com (CC BY 4.0); Gegenstandsdaten (Werte, Voraussetzungen) englisch aus der Quelle, nicht im Client geprüft. Keine neuen Spiel-APIs.
+
 ## 0.22.0 – Zusatz-Addon RaidGuide (im GuildHorizon-Addon unverified)
 | Aufruf | Zweck | Status |
 | --- | --- | --- |
