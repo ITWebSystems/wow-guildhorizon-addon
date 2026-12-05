@@ -2,6 +2,20 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.23.3] – 2026-12-05 (Fix: laufender Wurf wurde durch alten Drop gleichen Namens „beendet“)
+
+### Behoben
+- **Karte flackert kurz auf, danach kein Würfeln mehr** (Praxisfall mit wiederholt fallenden Gegenständen wie „Dunkelrune“ und „Geißelstein des Verderbers“): Der sekündliche Abgleich mit dem Beuteverlauf (`C_LootHistory`) ordnete einem **laufenden** Wurf einen **alten, schon entschiedenen** Drop mit gleichem Gegenstandsnamen zu. Der Wurf galt dadurch sofort als beendet (Gewinner vom alten Drop), die Knöpfe waren tot, und die Karte verschwand nach der Anzeigedauer. Belegt durch den Würfel-Verlauf des Spielers: Einträge mit Erfassung = Abschluss in derselben Sekunde und eigener Wahl „offen“. Der Fehler bestand schon vor 0.23.2 und trat bei 4–5 gleichen Drops am deutlichsten auf.
+  - Ein neuer Bezug darf nur noch auf einen **unentschiedenen** Drop zeigen; alte Drops mit Gewinner werden ignoriert, solange für den Gegenstand ein Wurf läuft.
+  - Solange der Client einen Wurf noch als laufend meldet (`CANCEL_LOOT_ROLL` fehlt), beendet ihn der Verlauf nie; der Gewinner wird erst danach übernommen.
+  - Drops ohne laufenden Wurf (z. B. nach `/reload`) werden weiter angezeigt.
+
+### Tests
+- Neuer Mock-Test mit altem entschiedenem und neuem offenem Drop gleichen Namens (schlug vor dem Fix in 4 Prüfungen fehl). Gesamt 3917 Prüfungen, 0 Fehler (Lua 5.1 und LuaJIT). luacheck nicht ausgeführt (nicht installiert).
+
+### Nicht verifiziert
+- Im Client nicht erneut geprüft; die Zuordnung der Drops (`lootListKey`) hängt von den Daten von `C_LootHistory` im Forever-Client ab.
+
 ## [0.23.2] – 2026-12-05 (Würfelfenster: viele gleichzeitige Drops bleiben bedienbar)
 
 ### Behoben

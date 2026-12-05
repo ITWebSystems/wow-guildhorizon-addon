@@ -397,7 +397,24 @@ function R.FromHistory(encID, listKey, allowNew)
   local st = store()
   local it
   for i = #st.items, 1, -1 do if st.items[i].histKey == hk then it = st.items[i]; break end end
+  -- Ist der Drop schon entschieden (Gewinner oder alle gepasst)?
+  local finished = d.allPassed and true or false
+  for _, ri in ipairs(type(d.rollInfos) == "table" and d.rollInfos or {}) do if ri.isWinner then finished = true end end
   if not it then
+    -- Ein NEUER Bezug (noch ohne Verlaufsschluessel) darf nur auf einen unentschiedenen Drop zeigen. Faellt derselbe Gegenstand
+    -- wiederholt, steht der Beuteverlauf voller alter, entschiedener Drops gleichen Namens; der laufende Wurf wuerde sonst an einen
+    -- davon geraten und sofort als "beendet" gelten (Knoepfe tot, Karte nach Sekunden weg).
+    if finished then
+      local key = itemKey(d.itemHyperlink)
+      local live, other = false, false
+      for i = #st.items, 1, -1 do
+        local x = st.items[i]
+        if x.key == key and not x.histKey and not x.archived then
+          if x.rollID then live = true else other = true end
+        end
+      end
+      if live and not other then return false end   -- nur laufende Wuerfe dieses Gegenstands offen: alten Drop ignorieren
+    end
     it = openEntryFor(d.itemHyperlink)
     if not it then   -- vorher per Chat abgeschlossener Eintrag desselben Gegenstands (frisch, ohne Verlaufsschluessel): uebernehmen
       local key = itemKey(d.itemHyperlink)
@@ -424,7 +441,9 @@ function R.FromHistory(encID, listKey, allowNew)
   end
   it.players, it.order = players, order
   R.histSeen = true
-  if winner then it.winner, it.done = winner, true
+  if it.rollID then   -- Client meldet den Wurf noch als laufend (CANCEL_LOOT_ROLL fehlt noch): nicht per Verlauf beenden
+    it.winner, it.allpassed = nil, nil
+  elseif winner then it.winner, it.done = winner, true
   elseif d.allPassed then it.allpassed, it.done = true, true end
   if it.done then pcall(R.Archive, it) end
   R.HudUpdate(it)

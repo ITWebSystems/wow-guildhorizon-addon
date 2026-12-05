@@ -1416,6 +1416,46 @@ do
   check(ns.state.lastError == nil, "keine Addon-Fehler")
 end
 
+-- Gleicher Gegenstand faellt wiederholt: ein LAUFENDER Wurf darf nie an einen alten, schon entschiedenen Drop im Beuteverlauf geraten
+-- (Praxisfall 5.12.: Karte war sofort "beendet", Knoepfe tot, nach 3 s weg)
+do
+  local env, ns = fresh()
+  local link = "|cffa335ee|Hitem:3001::::::::30:|h[Dunkelrune]|h|r"
+  local rolled = {}
+  local oldDrop = { itemHyperlink = link, allPassed = false, rollInfos = {
+    { state = 2, playerName = "Arthas", playerClass = "WARRIOR", roll = 80, isWinner = true }, { state = 5, playerName = "Jaina", playerClass = "MAGE" } } }
+  local newDrop = { itemHyperlink = link, allPassed = false, rollInfos = {
+    { state = 4, playerName = "Glorius Gotteskeule", playerClass = "PALADIN" }, { state = 2, playerName = "Arthas", playerClass = "WARRIOR" } } }
+  local drops = { [1] = oldDrop }
+  env.C_LootHistory = { GetSortedInfoForDrop = function(e, k) if e == 7 then return drops[k] end end,
+    GetAllEncounterInfos = function() return { { encounterID = 7 } } end,
+    GetSortedDropsForEncounter = function() local l = {}; for k in pairs(drops) do l[#l + 1] = { lootListKey = k } end; table.sort(l, function(a, b) return a.lootListKey < b.lootListKey end); return l end }
+  env.GetLootRollItemLink = function() return link end
+  env.GetLootRollItemInfo = function() return 135349, "Dunkelrune", 1, 4, true, true, true, false end
+  env.GetLootRollTimeLeft = function() return 40000 end
+  env.RollOnLoot = function(id, t) rolled[#rolled + 1] = { id, t } end
+  H.login(env, ns)
+  local Hud = ns.Hud
+  H.fire(env, "START_LOOT_ROLL", 21, 60000)
+  local f = Hud.Frames().feed
+  H.advance(env, 3)   -- Takt gleicht offene Wuerfe mit dem Verlauf ab (alter Drop 1 hat einen Gewinner)
+  local c = f.blocks[1]
+  check(c.it and c.it.rollID == 21, "Karte gehoert zum laufenden Wurf")
+  check(not c.it.done and not c.it.winner, "laufender Wurf wird nicht durch einen alten Drop mit Gewinner beendet")
+  c.pills.greed.btn.scripts.OnClick()
+  eq(#rolled, 1, "Wurf bleibt bedienbar (RollOnLoot gesendet)")
+  -- der neue Drop erscheint im Verlauf: der laufende Wurf bindet an ihn, nicht an den alten
+  drops[2] = newDrop
+  H.fire(env, "LOOT_HISTORY_UPDATE_DROP", 7, 2); H.advance(env, 2)
+  check(c.it.histKey == "7:2", "Bindung an den unentschiedenen Drop (nicht 7:1)")
+  check(c.it.players["Glorius Gotteskeule"] ~= nil and c.it.players["Arthas"].roll == nil, "Wahlen stammen vom neuen Drop")
+  -- Ende: Gewinner im neuen Drop, Wurf beendet
+  newDrop.rollInfos[2].isWinner = true; newDrop.rollInfos[2].roll = 91
+  H.fire(env, "CANCEL_LOOT_ROLL", 21); H.fire(env, "LOOT_HISTORY_UPDATE_DROP", 7, 2)
+  check(c.it.done and c.it.winner == "Arthas", "nach Ende des Wurfs wird der Gewinner uebernommen")
+  check(ns.state.lastError == nil, "keine Addon-Fehler")
+end
+
 -- Erfahrungs-Zeile: Gegnername nicht noetig, XP-Summe, Chat-Meldung optional
 do
   local env, ns = fresh()
