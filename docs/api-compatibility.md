@@ -228,6 +228,12 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 | `.toc`: `## Dependencies`, `## LoadOnDemand`, `## IconTexture` mit TGA | Pflicht-Abhängigkeit, Nachladen, Symbol | unverified |
 - Zusatz-Addon selbst: nur Anzeige, keine neuen Spiel-APIs außer `GameTooltip` (SetOwner/AddLine). Spieldaten (Buffs, Totems, Talente, Namen, Raidgrößen) = Classic-Ausgangsbasis; WoW Forever 1.60.1 weicht von Classic ab, alles unverified.
 
+## 0.23.2 – Würfelfenster bei vielen Drops (im GuildHorizon-Addon unverified)
+| Aufruf | Zweck | Status |
+| --- | --- | --- |
+| `UIParent:GetHeight()` | Bildschirmhöhe für die automatische Verkleinerung des Feed-Stapels (fehlt sie, bleibt es bei der eingestellten Größe) | unverified |
+| `GroupLootContainer_OpenNewFrame(rollID, …)` per `hooksecurefunc` | Nachrücken eines 5. Blizzard-Rahmens: nur mit Addon-Karte wird er geschlossen | unverified |
+
 ## 0.23.1 – RaidGuide: echte Gegenstands-Tooltips (im GuildHorizon-Addon unverified)
 | Aufruf | Zweck | Status |
 | --- | --- | --- |

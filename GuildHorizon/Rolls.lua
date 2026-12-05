@@ -238,7 +238,12 @@ local function entry(link, rollID)
   end
   local it = { key = key, link = link, players = {}, order = {}, at = ns.now() }
   st.items[#st.items + 1] = it
-  while #st.items > R.MAX_ITEMS do table.remove(st.items, 1) end
+  while #st.items > R.MAX_ITEMS do   -- aeltesten ABGESCHLOSSENEN Eintrag verwerfen, laufende Wuerfe (rollID) bleiben
+    local drop
+    for i, x in ipairs(st.items) do if not x.rollID and x ~= it then drop = i; break end end
+    if not drop then break end
+    table.remove(st.items, drop)
+  end
   return it
 end
 
@@ -548,10 +553,19 @@ function R.RollItem(rollID)
            reasonNeed = reason(canNeed, rN), reasonGreed = reason(canGreed, rG) }
 end
 
+local function rollEntry(rollID)
+  for i = #store().items, 1, -1 do
+    if store().items[i].rollID == rollID then return store().items[i] end
+  end
+end
+
 local blizzHooked = false
--- Blizzards Wuerfelrahmen schliessen (nur wenn unser Fenster wirklich bereit ist)
+-- Blizzards Wuerfelrahmen schliessen, aber nur wenn unser Fenster bereit ist UND dieser Wurf dort eine sichtbare Karte hat;
+-- sonst bleibt Blizzards Fenster als Rueckfallebene (kein Wurf darf ohne Bedienung bleiben)
 function R.SuppressBlizzard(rollID)
   if not (R.ReplaceOn() and ns.Hud and ns.Hud.Ready and ns.Hud.Ready()) then return end
+  local it = rollID and rollEntry(rollID)
+  if not (it and ns.Hud.Shows and ns.Hud.Shows(it)) then return end
   for i = 1, 4 do
     local f = ns.api("GroupLootFrame" .. i)
     if type(f) == "table" and f.rollID == rollID and f:IsShown() then
@@ -565,12 +579,6 @@ function R.HideBlizzard()
   local hs = ns.api("hooksecurefunc")
   if type(hs) ~= "function" or type(ns.api("GroupLootContainer_OpenNewFrame")) ~= "function" then return end
   if pcall(hs, "GroupLootContainer_OpenNewFrame", function(rollID) pcall(R.SuppressBlizzard, rollID) end) then blizzHooked = true end
-end
-
-local function rollEntry(rollID)
-  for i = #store().items, 1, -1 do
-    if store().items[i].rollID == rollID then return store().items[i] end
-  end
 end
 
 -- Roll beginnt: Gegenstand merken (Zuordnung rollID -> Link), Wurfdaten lesen, Karte zeigen, fehlende Haken nachholen
@@ -594,7 +602,6 @@ function R.OnStart(rollID, duration)
           if info.texture then it.icon = info.texture end
           it.quality = info.quality
         end
-        pcall(R.SuppressBlizzard, rollID)
         if ns.Hud then
           local okh, err = pcall(ns.Hud.RollUpdate, it)
           if not okh then
@@ -603,6 +610,7 @@ function R.OnStart(rollID, duration)
             ns.say("Würfelfenster-Fehler, Blizzard-Fenster bleibt aktiv: " .. tostring(err))
           end
         end
+        pcall(R.SuppressBlizzard, rollID)   -- erst nach dem Zeichnen der Karte (Shows)
       end
     end
   end

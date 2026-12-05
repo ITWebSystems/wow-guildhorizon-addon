@@ -2,6 +2,25 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.23.2] – 2026-12-05 (Würfelfenster: viele gleichzeitige Drops bleiben bedienbar)
+
+### Behoben
+Praxisfall: Bei 4–5 gleichzeitigen Drops ließ sich nicht mehr würfeln. Nach Durchsicht des Codes gab es vier Ursachen:
+- **Feste 4 Karten:** Der 5. Drop bekam keine Karte, Blizzards Würfelfenster wurde aber trotzdem unterdrückt – der Wurf war nicht bedienbar. Jetzt hat jeder laufende Wurf eine Karte (bis 10). Blizzards Rahmen wird nur noch geschlossen, wenn der Wurf im Addon eine **sichtbare Karte** hat (`Hud.Shows`); wer keine hat, behält Blizzards Fenster als Rückfall. Die Karte wird vor dem Schließen gezeichnet.
+- **× auf laufenden Würfen:** Das × blendete auch einen noch nicht entschiedenen, laufenden Wurf dauerhaft aus. Jetzt ist das × bei offenen laufenden Würfen nicht sichtbar (und `Hud.Dismiss` ignoriert sie); nach deiner Wahl lässt sich die Karte wegklicken.
+- **Neueste Karte oben:** Jeder neue Drop schob alle Knöpfe nach unten, während man klickte (Fehlklick auf den falschen Gegenstand). Jetzt in Ankunftsreihenfolge: älteste oben, neue hängen unten an. Bei mehr als 10 laufenden Würfen behalten die ältesten (am nächsten am Ablauf) ihre Karte.
+- **Zu hoher Stapel:** Mit Namenslisten wurden vier Karten höher als der Bildschirm, untere Knöpfe lagen außerhalb. Ab 4 Karten entfallen die Namenslisten (stehen weiter im Tooltip der Knöpfe), und ein zu hoher Stapel wird automatisch verkleinert (bis 50 %, `Hud.FitFeed`; die eingestellte Größe bleibt Obergrenze).
+- **Speicher:** Die Drop-Liste (`feedItems`, `Rolls.MAX_ITEMS`) verwarf bei Überlauf den ältesten Eintrag – auch wenn dessen Wurf noch lief. Jetzt werden nur abgeschlossene Einträge verworfen.
+
+### Geändert
+- **Standardposition des Würfel-Feeds** verankert oben (`TOPRIGHT`), damit der Stapel beim Wachsen nicht in der Mitte springt. Bereits gespeicherte Positionen bleiben; wer Sprünge sieht: Einstellungen › „Positionen zurücksetzen“.
+
+### Tests
+- Neuer Mock-Test „Viele Drops gleichzeitig“ (6 und 12 Drops: Karten, Reihenfolge, Rückfall auf Blizzards Rahmen, Klick sendet `RollOnLoot` mit der richtigen Wurf-Nr., ×-Schutz, Verkleinerung). Gesamt 3910 Prüfungen, 0 Fehler (Lua 5.1 und LuaJIT). luacheck nicht ausgeführt (nicht installiert).
+
+### Nicht verifiziert
+- **Im Forever-Client nicht geprüft:** Verhalten mit echten 4–5+ Drops, `UIParent:GetHeight()` für die Verkleinerung, das Nachrücken eines 5. Blizzard-Rahmens (Haken `GroupLootContainer_OpenNewFrame`). Die Ursachen stammen aus der Codeanalyse, nicht aus einem Protokoll eines echten Vorfalls.
+
 ## [0.23.1] – 2026-12-02 (RaidGuide 0.2.1: lesbarer, echte Gegenstands-Tooltips)
 
 ### Geändert

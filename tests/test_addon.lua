@@ -1367,6 +1367,55 @@ do
   check(ns.state.lastError == nil, "keine Addon-Fehler")
 end
 
+-- Viele Drops gleichzeitig (Praxisfall: 4-5 Gegenstaende auf einmal, einer war nicht wuerfelbar)
+do
+  local env, ns = fresh()
+  local rolled, removed = {}, {}
+  env.GetLootRollItemLink = function(id) return "|cffa335ee|Hitem:" .. (3000 + id) .. "::::::::30:|h[Beute " .. id .. "]|h|r" end
+  env.GetLootRollItemInfo = function(id) return 135349, "Beute " .. id, 1, 4, true, true, true, false end
+  env.GetLootRollTimeLeft = function() return 40000 end
+  env.RollOnLoot = function(id, t) rolled[#rolled + 1] = { id, t } end
+  env.GroupLootContainer = {}
+  env.GroupLootContainer_OpenNewFrame = function() end
+  env.GroupLootContainer_RemoveFrame = function(_, f) removed[#removed + 1] = f.rollID end
+  for i = 1, 4 do env["GroupLootFrame" .. i] = { rollID = i, IsShown = function() return true end } end   -- Blizzard hat nur 4 Rahmen
+  env.UIParent.GetHeight = function() return 700 end
+  H.login(env, ns)
+  local Hud = ns.Hud
+  for id = 1, 6 do H.fire(env, "START_LOOT_ROLL", id, 60000) end
+  local f = Hud.Frames().feed
+  local seen = {}
+  for i = 1, Hud.MAX_CARDS do local b = f.blocks[i]; if b.frame:IsShown() and b.it then seen[#seen + 1] = b.it.rollID end end
+  eq(table.concat(seen, ","), "1,2,3,4,5,6", "6 gleichzeitige Drops: jeder hat eine Karte, aelteste oben (neue haengen unten an)")
+  eq(#removed, 4, "Blizzard-Rahmen der Drops 1-4 geschlossen (jeder hat eine Karte)")
+  local last = f.blocks[6]
+  last.pills.greed.btn.scripts.OnClick()
+  eq(rolled[#rolled][1], 6, "6. Drop ist bedienbar (RollOnLoot mit dessen Wurf-Nr.)"); eq(rolled[#rolled][2], 2, "Gier")
+  check(f.fitScale and f.fitScale < 1 and f.fitScale >= Hud.MIN_FIT_SCALE, "hoher Stapel wird verkleinert, damit alle Knoepfe auf den Bildschirm passen")
+  check((f.h or 0) * f.fitScale <= 700 * Hud.FIT_SCREEN + 1, "Stapel passt nach der Verkleinerung auf den Bildschirm")
+  check(not f.blocks[1].roster:GetText():find("Arthas"), "ab 4 Karten kompakt: keine Namenslisten")
+  -- X: laufender, noch offener Wurf kann nicht weggeklickt werden; nach der Wahl schon
+  check(f.blocks[1].close.shown == false, "X ist bei offenem Wurf ausgeblendet")
+  eq(Hud.Dismiss(f.blocks[1].it), false, "Dismiss ignoriert einen offenen laufenden Wurf"); check(not f.blocks[1].it.dismissed, "Karte bleibt")
+  check(f.blocks[6].close.shown ~= false, "nach der Wahl darf die Karte weggeklickt werden")
+  -- mehr Drops als Karten: ueberzaehlige behalten Blizzards Fenster, nichts geht verloren
+  removed = {}
+  for id = 7, 12 do H.fire(env, "START_LOOT_ROLL", id, 60000) end
+  local shown = 0
+  for i = 1, Hud.MAX_CARDS do if f.blocks[i].frame:IsShown() then shown = shown + 1 end end
+  eq(shown, Hud.MAX_CARDS, "Kartenpool voll")
+  local ids = {}; for i = 1, Hud.MAX_CARDS do ids[f.blocks[i].it.rollID] = true end
+  check(ids[1] and ids[10] and not ids[11] and not ids[12], "Karten fuer Drops 1-10, Drops 11 und 12 haben keine")
+  -- Blizzard oeffnet spaeter einen Rahmen fuer einen Drop (5. Wurf rueckt nach): mit Karte -> schliessen, ohne Karte -> Blizzard bleibt
+  removed = {}
+  env.GroupLootFrame1 = { rollID = 9, IsShown = function() return true end }; env.GroupLootContainer_OpenNewFrame(9)
+  eq(#removed, 1, "Nachgerueckter Drop mit Karte: Blizzard-Rahmen wird geschlossen")
+  removed = {}
+  env.GroupLootFrame1 = { rollID = 11, IsShown = function() return true end }; env.GroupLootContainer_OpenNewFrame(11)
+  eq(#removed, 0, "Drop ohne Karte: Blizzards Wuerfelfenster bleibt als Rueckfall bedienbar")
+  check(ns.state.lastError == nil, "keine Addon-Fehler")
+end
+
 -- Erfahrungs-Zeile: Gegnername nicht noetig, XP-Summe, Chat-Meldung optional
 do
   local env, ns = fresh()

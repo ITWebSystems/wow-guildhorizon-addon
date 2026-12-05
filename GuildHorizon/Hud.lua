@@ -7,7 +7,7 @@ local Hud = {}
 ns.Hud = Hud
 
 -- { Ankerpunkt, Bezugspunkt, x, y }
-Hud.DEFAULTS = { banner = { "TOP", "TOP", 0, -150 }, feed = { "RIGHT", "RIGHT", -30, 40 }, alert = { "BOTTOM", "BOTTOM", 0, 150 } }
+Hud.DEFAULTS = { banner = { "TOP", "TOP", 0, -150 }, feed = { "TOPRIGHT", "RIGHT", -30, 260 }, alert = { "BOTTOM", "BOTTOM", 0, 150 } }
 Hud.BANNER_SECONDS = 5
 Hud.FEED_SECONDS = 25
 Hud.MAX_QUEUE = 4
@@ -38,7 +38,7 @@ end
 function Hud.SetFeedScale(v)
   v = math.floor(math.max(Hud.FEED_SCALE_MIN, math.min(Hud.FEED_SCALE_MAX, v)) * 10 + 0.5) / 10
   if GuildHorizonDB and GuildHorizonDB.settings then GuildHorizonDB.settings.feed_scale = v end
-  if frames.feed then frames.feed:SetScale(v) end
+  if frames.feed then frames.feed.fitScale = nil; frames.feed:SetScale(v); Hud.RenderFeed() end
   if ns.UI and ns.UI.w and ns.UI.w.feedScaleText then ns.UI.w.feedScaleText:SetText(math.floor(v * 100 + 0.5) .. " %") end
   return v
 end
@@ -219,7 +219,12 @@ end
 
 -- Karten wie im Spiel-Wurffenster: Symbol, Name in Qualitaetsfarbe, Fortschrittsbalken, Zaehler fuer Bedarf/Gepasst/Gier.
 -- Texturpfade der Wuerfel-/X-/Muenz-Symbole sind die ueblichen Blizzard-Pfade (UNVERIFIED im Forever-Client).
-local CARD_W, CARD_H, GAP, CARDS = 400, 112, 8, 4
+local CARD_W, CARD_H, GAP = 400, 112, 8
+-- Kartenpool: Jeder laufende Wurf bekommt eine Karte (frueher feste 4 -> der 5. Drop war nicht bedienbar, Blizzards Fenster aber unterdrueckt).
+-- Ab COMPACT_FROM Karten entfallen die Namenslisten (stehen im Tooltip der Knoepfe); zu hohe Stapel werden verkleinert (FitFeed).
+local CARDS, PREVIEW_CARDS, COMPACT_FROM = 10, 4, 4
+Hud.MAX_CARDS = CARDS
+Hud.MIN_FIT_SCALE, Hud.FIT_SCREEN = 0.5, 0.92
 local SLICE_W = 46                 -- Breite der Rahmen-Enden in Einheiten, die Mitte wird gedehnt
 local SMOKE = { 0.07, 0.07, 0.085, 0.82 }   -- Kartenflaeche: dunkles Rauchgrau, leicht durchscheinend
 local CONTENT_X = 92               -- Textbeginn rechts vom Symbol (die Zierkrallen links liegen davor)
@@ -279,9 +284,9 @@ function Hud.ClickItem(it)
 end
 
 -- Uebersicht "wer hat was": Statuszeile plus Zeilen je Wahl (Bedarf/Gier/Gepasst) mit Namen und Wuerfen
-function Hud.RosterText(it)
+function Hud.RosterText(it, compact)
   local lines = {}
-  if Hud.NamesOn() then
+  if Hud.NamesOn() and not (compact and not it.done) then
     lines = ns.Rolls.LinesOf(it, true)
     if #it.order == 0 then lines = {}
     elseif it.winner or it.allpassed then table.remove(lines) end
@@ -313,7 +318,7 @@ end
 local function feed()
   if frames.feed then return frames.feed end
   local UI = ns.UI
-  local f = build("feed", CARD_W, CARDS * (CARD_H + GAP) - GAP, true)
+  local f = build("feed", CARD_W, PREVIEW_CARDS * (CARD_H + GAP) - GAP, true)
   if not f then return nil end
   f:SetScale(Hud.FeedScale())
   f.blocks = {}
@@ -529,14 +534,18 @@ function Hud.PillTooltip(owner, bl, kind)
 end
 
 -- Karte wegklicken: bleibt weg, auch wenn der Wurf noch Updates bekommt
+function Hud.CanDismiss(it)
+  return type(it) == "table" and not (Hud.IsActive(it) and not it.myChoice)
+end
 function Hud.Dismiss(it)
-  if type(it) ~= "table" then return end
+  if type(it) ~= "table" or not Hud.CanDismiss(it) then return false end   -- ein laufender, noch offener Wurf bleibt: sonst waere er nicht mehr bedienbar
   it.dismissed = true
   if Hud.sim then
     for k = #Hud.sim, 1, -1 do if Hud.sim[k].it == it then table.remove(Hud.sim, k) end end
     if #Hud.sim == 0 then Hud.sim = nil end
   end
   Hud.RenderFeed()
+  return true
 end
 
 -- Gegenstandsdaten nachladen (Client kennt den Gegenstand oft erst spaeter): Symbol, Name, Link, Qualitaet
@@ -647,10 +656,11 @@ function Hud.Prune()
   for i = #feedItems, 1, -1 do if expired(feedItems[i]) then table.remove(feedItems, i) end end
 end
 
--- Welche Karten zeigen? Laufende Wuerfe immer (neueste zuerst), Rest mit den neuesten Eintraegen auffuellen.
+-- Welche Karten zeigen? Laufende Wuerfe immer zuerst gesichert, Rest mit den neuesten Eintraegen auffuellen. Anzeige in Ankunftsreihenfolge
+-- (aelteste oben, neue unten): ein neuer Drop schiebt keine Knoepfe weg, waehrend man klickt.
 local function pickCards(src)
   local chosen, taken = {}, {}
-  for i = #src, 1, -1 do
+  for i = 1, #src do   -- laufende Wuerfe: die aeltesten zuerst (sie laufen am ehesten ab); ueberzaehlige neue behalten Blizzards Fenster
     local it = src[i]
     if not it.dismissed and not expired(it) and Hud.IsActive(it) and it.rollID and #chosen < CARDS then chosen[#chosen + 1] = i; taken[i] = true end
   end
@@ -658,17 +668,44 @@ local function pickCards(src)
     local it = src[i]
     if not it.dismissed and not taken[i] and not expired(it) and #chosen < CARDS then chosen[#chosen + 1] = i; taken[i] = true end
   end
-  table.sort(chosen, function(a, b) return a > b end)
+  table.sort(chosen, function(a, b) return a < b end)
   local out = {}
   for _, i in ipairs(chosen) do out[#out + 1] = src[i] end
   return out
 end
 
--- Feed neu zeichnen: bis zu vier Karten, Hoehe je nach Zeilenzahl. `list` ersetzt die echten Eintraege (Beispielansicht).
+-- Zu hohen Stapel verkleinern, damit alle Knoepfe auf dem Bildschirm bleiben (Hoehe in Feed-Einheiten; Groesse aus den Einstellungen = Obergrenze)
+function Hud.FitFeed(height)
+  local f = frames.feed
+  if not f then return end
+  local base = Hud.FeedScale()
+  local scale = base
+  local okp, screen = pcall(function() return ns.api("UIParent"):GetHeight() end)
+  screen = okp and tonumber(screen) or nil
+  if screen and screen > 0 and height * base > screen * Hud.FIT_SCREEN then
+    scale = math.max(Hud.MIN_FIT_SCALE, screen * Hud.FIT_SCREEN / height)
+  end
+  scale = math.floor(scale * 100 + 0.5) / 100
+  if f.fitScale ~= scale then f.fitScale = scale; f:SetScale(scale) end
+  return scale
+end
+
+-- Hat der Wurf gerade eine sichtbare Karte? (Nur dann darf Blizzards Wuerfelfenster verschwinden.)
+function Hud.Shows(it)
+  local f = frames.feed
+  if not (f and it and f:IsShown()) then return false end
+  for _, bl in ipairs(f.blocks) do
+    if bl.it == it and bl.frame:IsShown() then return true end
+  end
+  return false
+end
+
+-- Feed neu zeichnen: bis zu zehn Karten, Hoehe je nach Zeilenzahl. `list` ersetzt die echten Eintraege (Beispielansicht).
 function Hud.RenderFeed(list)
   local f = frames.feed
   if not f then return end
   local vis = pickCards(list or feedItems)
+  local compact = #vis >= COMPACT_FROM
   local y = 0
   for i = 1, CARDS do
     local it = vis[i]
@@ -676,8 +713,9 @@ function Hud.RenderFeed(list)
     bl.it = it
     if it then
       it.shownAt = it.shownAt or Hud.clock()
-      local txt = Hud.RosterText(it)
+      local txt = Hud.RosterText(it, compact)
       local lines = math.min(7, visualLines(txt))
+      if txt == "" then lines = 0 end
       local h = math.max(CARD_H, 76 + 15 * lines + 22)
       bl.frame:SetHeight(h)
       bl.frame:ClearAllPoints(); bl.frame:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -y)
@@ -689,6 +727,7 @@ function Hud.RenderFeed(list)
       bl.ring:SetColor(qc or ns.UI.COLORS.line)
       bl.title:SetText(titleOf(it))
       bl.roster:SetText(txt)
+      if bl.close then if Hud.CanDismiss(it) then bl.close:Show() else bl.close:Hide() end end
       local c = Hud.Counts(it)
       local active = Hud.IsActive(it)
       local x = CONTENT_X
@@ -716,6 +755,7 @@ function Hud.RenderFeed(list)
     end
   end
   f:SetHeight(math.max(10, y - GAP))
+  Hud.FitFeed(math.max(10, y - GAP))
   if #vis == 0 and not Hud.unlocked and f:IsShown() then f:Hide() end
   Hud.UpdateBars()
   return #vis
@@ -734,6 +774,16 @@ function Hud.FeedText()
   return table.concat(out, "\n")
 end
 
+-- Liste klein halten, aber nie einen laufenden Wurf entfernen (frueher: aeltester raus, auch wenn er noch lief)
+local function trimFeed()
+  while #feedItems > CARDS + 4 do
+    local drop
+    for i, x in ipairs(feedItems) do if not Hud.IsActive(x) then drop = i; break end end
+    if not drop then return end
+    table.remove(feedItems, drop)
+  end
+end
+
 function Hud.RollUpdate(it)
   if type(it) ~= "table" then return end
   if not it.test then Hud.PurgeTests() end   -- ein echter Wurf verdraengt alle Test-Karten
@@ -745,7 +795,7 @@ function Hud.RollUpdate(it)
   for i, x in ipairs(feedItems) do if x == it then known = true end end
   if not known then
     feedItems[#feedItems + 1] = it
-    while #feedItems > 6 do table.remove(feedItems, 1) end
+    trimFeed()
   end
   if not Hud.FeedOn() or Hud.unlocked then return end
   local f = feed()
