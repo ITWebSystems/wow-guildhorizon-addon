@@ -55,6 +55,7 @@ function H.new_env(opts)
   function Methods.GetFont() return "Fonts\\FRIZQT__.TTF", 12, "" end
   function Methods.SetTexture(self, path) self.texture = path end
   function Methods.SetColorTexture(self, r, g, b, a) self.color = { r, g, b, a } end
+  function Methods.SetTexCoord(self, l, r, t, b) self.texcoord = { l, r, t, b } end
   function Methods.SetFont(self, font, size) self.fontsize = size; self.font = font; return true end
   function Methods.SetVertexColor(self, r, g, b, a) self.vertex = { r, g, b, a } end
   function Methods.SetAlpha(self, a) self.alpha = a end

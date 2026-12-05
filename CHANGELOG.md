@@ -2,6 +2,30 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.24.0] – 2026-12-05 (Warcraft-Oberfläche: zwei Fraktions-Themes, Metall-Komponenten, Zierecken; RaidCoverage 0.1.2, RaidGuide 0.2.2)
+
+### Geändert
+- **Optik im Warcraft-Stil statt „Web-App“:** dunkle Metallflächen, goldene Rahmenlinien, **2-px-Fensterrahmen in abgetöntem Gold** mit feiner Innenlinie, **Zierecken** und eine **goldene Trennlinie** unter der Kopfzeile. Flächen sind eckiger (Fenster 6, Karten 5, Reiter 4, Schaltflächen/Schalter 3 statt 8–14). Das vorhandene **Hintergrundbild bleibt unverändert** (`Media/bg_horde`/`bg_allianz`, wird nicht ersetzt oder überlagert).
+- **Zwei Themes mit identischer Komponentenstruktur:** **Allianz** (königlich, Blau/Gold) und **Horde** (düster, Rot/Bronze); die Paletten entsprechen exakt der Vorgabe (Hex-Werte in `Theme.lua`, Test prüft sie). Nur Farben, Zierecken-Form und Kartenrahmen unterscheiden sich. „Hellrot“ der Horde ist abgeleitet (die Vorgabe nennt nur Rot und Dunkelrot).
+- **Zierecken je Fraktion:** Allianz schlank mit Doppelschiene, Bogen und Raute; Horde kantig mit Zacken und Nietenbuckel (`Media/orn_allianz.tga`, `orn_horde.tga`, erzeugt mit `tools/make_ornament.py`; weiß mit Alpha, per Vertexfarbe in das Theme-Gold eingefärbt).
+- **Komponenten** (`UI.lua`): **Button** mit Prägekante und den Zuständen normal, hover (Rand in heller Fraktionsfarbe, Schimmer), pressed (dunkler, Schrift 1 px tiefer), aktiv (Gold, Unterstrich), deaktiviert (`SetDisabled`, gedämpft, Klick ignoriert); **Schalter** als kompakter Fantasy-Schalter (dunkle Mulde, Metallknopf, an = Fraktionsfarbe mit Goldrand und Goldknopf); neu **`UI.Checkbox`** (Metallrahmen, dunkle Fläche, goldener Haken `Media/check.tga`; noch auf keiner Seite verwendet); **Slider** mit dunkler Schiene, Fraktionsfüllung und goldenem Regler (bei Interaktion heller); **Reiter** mit Fraktions-Leiste, goldenem Unterstrich und feinen Trennlinien; **Textfeld** der Makros eingelassen mit Fokusrand.
+- **Farbrollen vereinheitlicht:** neue Rollen `gold`, `goldHi`, `accentLight`, `accentDark`, `goldDim`, `dim`; `accentHi` ist jetzt Hellgold (Überschriften und aktive Markierungen in Gold), `muted` der Nebentext (lesbarer als „gedämpft“). Komponenten holen Farben ausschließlich über diese Rollen; übrig sind nur Klassen-, Qualitäts-, Status- und Spielfeldfarben sowie neutrale Prägekanten (Weiß/Schwarz mit Alpha).
+- **Einstellung „Faction Theme“:** Allianz, Horde oder Auto (nach Spielerfraktion), drei Knöpfe mit Fraktionsmarke statt der bisherigen Farbfelder. Wirkt sofort auf Fenster, Zierecken, Würfel-Karten und Zusatz-Addons und bleibt über SavedVariables erhalten (`settings.theme`).
+- **Entfallen:** die Schemata Gold, Smaragd und Arkan. Gespeicherte Werte werden zu **Auto** umgeleitet (`gold`/`emerald`/`violet`), die Einstellung selbst bleibt unverändert gespeichert; `stonefield` → Horde, `alliance` → Allianz wie bisher. Würfel-Rahmen `roll_frame_neutral` wird damit nicht mehr verwendet (Datei bleibt).
+- **Zusatz-Addons** (RaidCoverage 0.1.2, RaidGuide 0.2.2): Trennlinie unter der Kopfzeile wie im Hauptfenster; Karten, Schaltflächen und Schalter folgen automatisch.
+- Kopfzeile: Logo, Titel und Schließen-Knopf etwas eingerückt, damit die Zierecken nichts verdecken.
+
+### Behoben
+- Der Slider-Zustand `dragging` wird jetzt initialisiert (war vorher `nil`).
+
+### Tests
+- 4016 Prüfungen, 0 Fehler (Lua 5.1 und LuaJIT); neu: Paletten Hex für Hex, gleiche Rollen in beiden Themes, Altwerte → Auto, Theme-Auswahl und Speicherung, alle Button-Zustände, Schalter, Checkbox, Slider, Fensterrahmen, Zierecken (Textur je Theme, Spiegelung, Theme-Wechsel sofort), Reiter. luacheck nicht ausgeführt (nicht installiert).
+
+### Nicht verifiziert
+- **Darstellung im echten Forever-Client:** Die Vorschau stammt aus dem Mock-Renderer und einer eigenen Bildmontage mit dem echten Hintergrundbild, nicht aus dem Spiel. Offen sind die Wirkung der Zierecken (Größe 68 Einheiten, Überdeckung von Logo, Schließen-Knopf, Gildenkarte), Lesbarkeit der Nebentexte, Schimmer/Prägekanten bei krummer Fenstergröße und die Textur-Kanten bei Skalierung.
+- Hover-/Gedrückt-Verhalten (`OnMouseDown`/`OnMouseUp` an Buttons) im Client.
+- Würfel-Karten (`roll_frame_<art>`), Spiele-, Makro- und Mitglieder-Seiten wurden nur über die gemeinsamen Komponenten angepasst, nicht einzeln neu gestaltet.
+
 ## [0.23.3] – 2026-12-05 (Fix: laufender Wurf wurde durch alten Drop gleichen Namens „beendet“)
 
 ### Behoben

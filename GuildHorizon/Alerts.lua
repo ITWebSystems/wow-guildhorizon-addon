@@ -54,7 +54,7 @@ end
 local function build(frame)
   local UI = ns.UI
   local rec = { orig = {} }
-  rec.surf = UI.surface(frame, "panel", 10, "line")
+  rec.surf = UI.surface(frame, "panel", UI.R.tab, "line")
   local bar = frame:CreateTexture(nil, "ARTWORK")
   bar:SetWidth(3)
   bar:SetPoint("TOPLEFT", frame, "TOPLEFT", 6, -10)

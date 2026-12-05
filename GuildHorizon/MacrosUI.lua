@@ -235,7 +235,7 @@ function UI.BuildMacros(p, w)
     k.title = text(cd, 15, "accentHi", "LEFT", "display"); k.title:SetPoint("TOPLEFT", cd, "TOPLEFT", 70, -14); k.title:SetWidth(UI.BODY_W - 240)
     k.count = text(cd, 12, "muted", "RIGHT"); k.count:SetPoint("TOPRIGHT", cd, "TOPRIGHT", -18, -16); k.count:SetWidth(160)
     k.info = wrap(text(cd, 12, "muted", "LEFT"), UI.BODY_W - 90, 34); k.info:SetPoint("TOPLEFT", cd, "TOPLEFT", 70, -36)
-    local bgc = card(cd, 18, -76, UI.BODY_W - 36, 100, "bg", 6)
+    local bgc = card(cd, 18, -76, UI.BODY_W - 36, 100, "bg", UI.R.small, true)   -- eingelassenes Textfeld
     k.bg = bgc
     local eb = UI.create("EditBox", nil, bgc)
     eb:SetSize(UI.BODY_W - 36 - 20, 84)
@@ -251,7 +251,8 @@ function UI.BuildMacros(p, w)
     eb:SetScript("OnTextChanged", function(self, user)
       if user and k.orig and self:GetText() ~= k.orig then self:SetText(k.orig) end
     end)
-    eb:SetScript("OnEditFocusGained", function(self) pcall(self.HighlightText, self) end)
+    eb:SetScript("OnEditFocusGained", function(self) pcall(self.HighlightText, self); bgc.surf:SetEdge("accentLight") end)
+    eb:SetScript("OnEditFocusLost", function() bgc.surf:SetEdge("line") end)
     eb:SetScript("OnEscapePressed", function(self) pcall(self.ClearFocus, self) end)
     M.cards[s] = k
   end

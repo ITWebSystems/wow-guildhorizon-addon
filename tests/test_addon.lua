@@ -722,8 +722,18 @@ do
   w.byKey.bg_image:Click(); check(UI.bgTex:IsShown(), "Hintergrundbild wieder an")
   check(UI.COLORS.panel[4] < 1, "mit Bild: Flaechen halbtransparent")
   w.byKey.bg_image:Click(); eq(UI.COLORS.panel[4], 1, "ohne Bild: Flaechen deckend"); w.byKey.bg_image:Click()
-  for _, th in ipairs(ns.THEMES) do
-    if th.id == "gold" then check(th.tokens.panel[3] < th.tokens.panel[1], "Gold-Schema: warme Flaechen, kein Blau") end
+  eq(#ns.THEMES, 2, "genau zwei Fraktions-Themes (Allianz, Horde)")
+  -- Paletten exakt wie vorgegeben (Hex -> 0..1, auf 1/255 genau)
+  local function hx(c, h) local r, g, b = tonumber(h:sub(2, 3), 16), tonumber(h:sub(4, 5), 16), tonumber(h:sub(6, 7), 16); return math.abs(c[1] * 255 - r) < 0.51 and math.abs(c[2] * 255 - g) < 0.51 and math.abs(c[3] * 255 - b) < 0.51 end
+  local A, Hd = ns.THEME_BY_ID.allianz.tokens, ns.THEME_BY_ID.horde.tokens
+  check(hx(A.bg, "#101820") and hx(A.panel, "#17232D") and hx(A.panel2, "#1E303D") and hx(A.hover, "#263B49") and hx(A.line, "#405666"), "Allianz: Flaechen und Rahmen laut Palette")
+  check(hx(A.gold, "#C6A15B") and hx(A.goldHi, "#E2C47D") and hx(A.accent, "#3C78B5") and hx(A.accentLight, "#77A9D6"), "Allianz: Gold und Blau laut Palette")
+  check(hx(A.text, "#E9E4D8") and hx(A.textSecondary, "#A9B2B9") and hx(A.textMuted, "#747F88"), "Allianz: Texte laut Palette")
+  check(hx(Hd.bg, "#17100F") and hx(Hd.panel, "#241715") and hx(Hd.panel2, "#33201D") and hx(Hd.hover, "#402823") and hx(Hd.line, "#634039"), "Horde: Flaechen und Rahmen laut Palette")
+  check(hx(Hd.gold, "#B98C49") and hx(Hd.goldHi, "#D9AC60") and hx(Hd.accent, "#A63C35") and hx(Hd.accentDark, "#712A28"), "Horde: Gold und Rot laut Palette")
+  check(hx(Hd.text, "#E9E0D5") and hx(Hd.textSecondary, "#B5A49A") and hx(Hd.textMuted, "#81736D"), "Horde: Texte laut Palette")
+  for _, id in ipairs({ "allianz", "horde" }) do   -- beide Themes haben dieselben Rollen (gleiche Komponentenstruktur)
+    for k in pairs(A) do check(ns.THEME_BY_ID[id].tokens[k] ~= nil, id .. ": Rolle " .. k .. " vorhanden") end
   end
   check(ns.THEME_BY_ID.horde.tokens.panel[4] == 1, "Theme-Tabellen bleiben unveraendert (Transparenz nur in Kopien)")
   UI.SetTheme("horde")
@@ -732,8 +742,8 @@ do
   UI.SetTheme("allianz")
   eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg_allianz", "Allianz-Schema: farbiges Fensterbild")
   check(ns.THEME_BY_ID.horde and ns.THEME_BY_ID.allianz and ns.THEME_BY_ID.allianz.art == "allianz", "Fraktions-Schemata registriert")
-  UI.SetTheme("emerald")
-  eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg", "anderes Schema: wieder graues Bild")
+  UI.SetTheme("emerald")   -- entfallenes Schema -> Auto (Mock-Charakter ist Allianz)
+  eq(UI.themeId, "allianz", "entfallenes Schema: Auto"); eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg_allianz", "Hintergrundbild bleibt das Fraktionsbild")
   UI.SetTheme("auto")
   -- Skalierung: stufenloser Regler (+/- und Ziehen), Standard 1.0
   eq(UI.CurrentScale(), 1, "Standardgroesse 100 %")
@@ -874,7 +884,7 @@ do
   local UI, w = ns.UI, ns.UI.w
   eq(UI.themeId, "horde", "Standardschema: Horde (Rot)")
   local c = UI.COLORS
-  check(c.accent[1] > 0.8 and c.accent[2] < 0.2, "Akzent ist Rot")
+  check(c.accent[1] > 0.6 and c.accent[2] < 0.3 and c.accent[3] < 0.3, "Akzent ist Horde-Rot")
   eq(#w.nav, 8, "Seitenleiste mit 8 Eintraegen")
   eq(w.nav[2].title:GetText(), "GILDENRUHM", "Eintrag in Grossbuchstaben")
   check(w.nav[2].sub:GetText():find("Punkte"), "Untertitel zeigt Punkte")
@@ -888,12 +898,14 @@ do
   eq(w.tree[3].label:GetText(), "Gemeinschaft", "Baum-Beschriftung wird bei jeder Aktualisierung gesetzt")
   -- Schemawechsel faerbt alles neu
   UI.SelectTab(4)
+  eq(#w.swatches, 3, "Faction Theme: Allianz, Horde, Auto")
   local before = w.btnReset.surf.fill.parts[1].vertex
-  w.swatches[4].btn:Click()   -- Index 1 = auto, 2 = horde, 3 = allianz, 4 = gold
-  eq(env.GuildHorizonDB.settings.theme, "gold", "Schema gespeichert"); eq(UI.themeId, "gold", "Schema aktiv")
-  check(c.accent[1] > 0.9 and c.accent[2] > 0.6, "Akzent jetzt Gold")
-  w.swatches[5].btn:Click(); eq(UI.themeId, "emerald", "Smaragd")
-  w.swatches[1].btn:Click(); eq(UI.themeId, "allianz", "Automatisch: Mock-Charakter ist Allianz")
+  w.swatches[1].btn:Click()   -- Index 1 = allianz, 2 = horde, 3 = auto
+  eq(env.GuildHorizonDB.settings.theme, "allianz", "Schema gespeichert"); eq(UI.themeId, "allianz", "Schema aktiv")
+  check(c.accent[3] > 0.6 and c.accent[1] < 0.3, "Akzent jetzt Allianz-Blau")
+  check(w.btnReset.surf.fill.parts[1].vertex ~= before, "Schemawechsel faerbt Komponenten sofort um")
+  check(w.swatches[1].btn.st.active, "Auswahl: aktives Theme markiert"); check(not w.swatches[2].btn.st.active, "Auswahl: anderes nicht markiert")
+  w.swatches[3].btn:Click(); eq(UI.themeId, "allianz", "Automatisch: Mock-Charakter ist Allianz"); eq(env.GuildHorizonDB.settings.theme, "auto", "Auto gespeichert")
   w.swatches[2].btn:Click(); eq(UI.themeId, "horde", "zurueck auf Horde")
   check(w.themeName:GetText():find("Horde"), "Name des Schemas angezeigt")
   eq(ns.ResolveTheme("kaputt"), "horde", "unbekanntes Schema -> Standard")
@@ -901,13 +913,71 @@ do
   check(ns.THEME_BY_ID.stonefield == nil and ns.THEME_BY_ID.alliance == nil, "Rot/Blau-Schemata entfernt")
   -- gespeichertes Schema wird beim Erzeugen angewandt
   local saved = env.GuildHorizonDB
-  saved.settings.theme = "violet"
+  saved.settings.theme = "allianz"
   local env2, ns2 = fresh({}, saved)
   H.login(env2, ns2); env2.SlashCmdList.GUILDHORIZON("show")
-  eq(ns2.UI.themeId, "violet", "gespeichertes Schema beim Start")
+  eq(ns2.UI.themeId, "allianz", "gespeichertes Schema beim Start (ueberlebt Reload)")
+  eq(ns.ResolveTheme("gold"), ns.ResolveTheme("auto"), "entfallenes Schema Gold -> Auto"); eq(ns.ResolveTheme("violet"), ns.ResolveTheme("auto"), "entfallenes Schema Arkan -> Auto")
+  eq(ns2.UI.CurrentThemeSetting(), "allianz", "Einstellung bleibt unveraendert gespeichert")
   check(ns.state.lastError == nil and ns2.state.lastError == nil, "keine Addon-Fehler")
 end
 
+
+-- Komponentenbibliothek im Warcraft-Stil: Metall-Zustaende, Schalter, Kontrollkaestchen, Slider, Rahmen, Zierecken, Trennlinie
+do
+  local env, ns = fresh()
+  H.login(env, ns)
+  env.SlashCmdList.GUILDHORIZON("show")
+  local UI, C = ns.UI, ns.UI.COLORS
+  local function tc(fs) return rawget(fs, "textcolor") end
+  local function same(a, b) return a and b and a[1] == b[1] and a[2] == b[2] and a[3] == b[3] end
+  -- Button: normal / hover / pressed / active / disabled
+  local clicks = 0
+  local b = UI.Button(UI.frame, "Test", 100, 30, false, function() clicks = clicks + 1 end)
+  eq(b.surf.fillRole, "panel2", "Button normal: dunkles Metall"); eq(b.surf.edgeRole, "line", "Button normal: Metallrand"); check(same(tc(b.label), C.text), "Button normal: helle Schrift")
+  b.scripts.OnEnter(); eq(b.surf.fillRole, "hover", "Button hover: Flaeche heller"); eq(b.surf.edgeRole, "accentLight", "Button hover: Rahmen in heller Fraktionsfarbe")
+  b.scripts.OnMouseDown(); eq(b.surf.fillRole, "bg", "Button pressed: dunkler"); b.scripts.OnMouseUp(); eq(b.surf.fillRole, "hover", "Button nach Loslassen wieder hover")
+  b.scripts.OnLeave(); eq(b.surf.fillRole, "panel2", "Button nach Verlassen normal")
+  b:Click(); eq(clicks, 1, "Button klickt")
+  b:SetActive(true); eq(b.surf.fillRole, "accentDark", "Button aktiv: Fraktionston"); eq(b.surf.edgeRole, "goldHi", "Button aktiv: goldener Rand"); check(same(tc(b.label), C.goldHi), "Button aktiv: goldene Schrift")
+  b:SetActive(false)
+  b:SetDisabled(true); eq(b.surf.fillRole, "panel", "Button disabled: reduziert"); check(same(tc(b.label), C.dim), "Button disabled: gedaempfte Schrift")
+  b.scripts.OnEnter(); eq(b.surf.fillRole, "panel", "Button disabled: kein Hover-Effekt"); b:Click(); eq(clicks, 1, "Button disabled: Klick wird ignoriert")
+  b:SetDisabled(false); b.scripts.OnLeave(); eq(b.surf.fillRole, "panel2", "Button wieder aktiv")
+  local pb = UI.Button(UI.frame, "Primaer", 100, 30, true, function() end)
+  eq(pb.surf.fillRole, "accent", "Primaer: Fraktionsfarbe"); eq(pb.surf.edgeRole, "gold", "Primaer: Goldrand"); pb.scripts.OnEnter(); eq(pb.surf.fillRole, "accentLight", "Primaer hover heller")
+  -- Schalter und Kontrollkaestchen
+  local on = false
+  local sw = UI.Switch(UI.frame, function() return on end, function(v) on = v end)
+  eq(sw.track.fillRole, "bg", "Schalter aus: dunkle Mulde"); sw:Click(); eq(on, true, "Schalter schaltet"); eq(sw.track.fillRole, "accentDark", "Schalter an: Fraktionsfarbe"); eq(sw.track.edgeRole, "gold", "Schalter an: Goldrand"); eq(sw.knob.surf.fillRole, "goldHi", "Schalter an: Goldknopf")
+  local ck = false
+  local cb = UI.Checkbox(UI.frame, function() return ck end, function(v) ck = v end)
+  check(not cb.mark.shown or cb.mark.shown == false, "Kontrollkaestchen aus: kein Haken"); cb:Click(); eq(ck, true, "Kontrollkaestchen schaltet")
+  check(cb.mark:IsShown(), "Kontrollkaestchen an: Haken sichtbar"); check(cb.mark.texture:find("Media\\check"), "Haken-Textur"); eq(cb.box.edgeRole, "gold", "Kontrollkaestchen an: Goldrand")
+  -- Slider: Regler und Fuellung in Fraktionsfarbe, bei Interaktion heller
+  local sl = UI.w.scaleSlider
+  eq(sl.fillF.surf.fillRole, "accent", "Slider: Fuellung Fraktionsfarbe"); sl.hit.scripts.OnEnter(); eq(sl.fillF.surf.fillRole, "accentLight", "Slider hover: Fraktionsakzent"); sl.hit.scripts.OnLeave()
+  -- Fensterrahmen, Zierecken, Trennlinie
+  local f = UI.frame
+  check(f.frameOuter and f.frameFill and f.frameInner, "Fensterrahmen: Gold-Rahmen, Flaeche, Innenlinie")
+  eq(#f.frameOuter.parts, 9, "Rahmen aus 9 Teilen"); check(same(f.frameOuter.color, C.goldDim), "Rahmenfarbe aus dem Theme (Gold abgetoent)")
+  local orn
+  for _, wd in ipairs(env.widgets) do if wd.kind == "Frame" and rawget(wd, "corners") then orn = wd end end
+  check(orn and #orn.corners == 4, "vier Zierecken")
+  eq(orn.corners[1].texture, "Interface\\AddOns\\GuildHorizon\\Media\\orn_horde", "Horde: Horde-Zierecke")
+  eq(orn.corners[2].texcoord[1], 1, "Ecke oben rechts gespiegelt"); eq(orn.corners[3].texcoord[3], 1, "Ecke unten links gespiegelt")
+  check(same(orn.corners[1].vertex, C.gold) or (orn.corners[1].vertex and orn.corners[1].vertex[1] == C.gold[1]), "Zierecke in Gold")
+  UI.SetTheme("allianz")
+  eq(orn.corners[1].texture, "Interface\\AddOns\\GuildHorizon\\Media\\orn_allianz", "Allianz: Allianz-Zierecke (sofort)")
+  check(orn.corners[1].vertex[1] == ns.THEME_BY_ID.allianz.tokens.gold[1], "Zierecke folgt dem Theme-Gold")
+  eq(UI.bgTex.texture, "Interface\\AddOns\\GuildHorizon\\Media\\bg_allianz", "Hintergrundbild unveraendert (Fraktionsbild)")
+  check(f.frameOuter.color[1] == C.goldDim[1], "Rahmen wechselt mit dem Theme")
+  -- Navigation: aktiver Reiter mit goldenem Unterstrich und Fraktionsleiste
+  UI.SelectTab(3)
+  check(UI.w.nav[3].bar:IsShown(), "aktiver Reiter: Akzentleiste"); check(UI.w.nav[3].under.color[4] > 0.8, "aktiver Reiter: goldener Unterstrich"); check(UI.w.nav[1].under.color[4] < 0.8, "andere Reiter: dezente Trennlinie")
+  UI.SetTheme("horde")
+  check(ns.state.lastError == nil, "keine Addon-Fehler")
+end
 
 -- Wuerfel-Uebersicht (Bedarf/Gier)
 do
@@ -1259,8 +1329,7 @@ do
   ns.UI.SetTheme("horde"); local rt = rollTex(); check(rt ~= nil, "Rahmentextur vorhanden")
   eq(rt.texture, "Interface\\AddOns\\GuildHorizon\\Media\\roll_frame_horde", "Horde: Horde-Rahmen")
   ns.UI.SetTheme("allianz"); eq(rt.texture, "Interface\\AddOns\\GuildHorizon\\Media\\roll_frame_allianz", "Allianz: Allianz-Rahmen")
-  ns.UI.SetTheme("gold"); eq(rt.texture, "Interface\\AddOns\\GuildHorizon\\Media\\roll_frame_neutral", "Gold: neutraler Rahmen")
-  ns.UI.SetTheme("violet"); eq(rt.texture, "Interface\\AddOns\\GuildHorizon\\Media\\roll_frame_neutral", "Arkan: neutraler Rahmen")
+  ns.UI.SetTheme("gold"); eq(rt.texture, "Interface\\AddOns\\GuildHorizon\\Media\\roll_frame_allianz", "entfallenes Gold -> Auto (Allianz): Allianz-Rahmen")
   check(rawget(rt, "vertex") == nil, "Rahmen wird nicht eingefaerbt")
   -- X: Karte wegklicken
   Hud.RollUpdate({ key = "Weg damit", quality = 3, order = {}, players = {}, at = ns.now(), id = 99 })
@@ -1619,10 +1688,10 @@ do
   -- Farbschema-Name: Mouseover bleibt beim 1-s-Refresh stehen
   env.SlashCmdList.GUILDHORIZON("show"); ns.UI.SelectTab(4)
   local w = ns.UI.w
-  w.swatches[4].btn.scripts.OnEnter(w.swatches[4].btn)
-  ns.UI.Refresh(); eq(w.themeName:GetText(), w.swatches[4].name, "Mouseover-Name bleibt beim Refresh")
-  w.swatches[4].btn.scripts.OnLeave(w.swatches[4].btn)
-  check(w.themeName:GetText() ~= w.swatches[4].name, "nach dem Verlassen wieder der gewaehlte Name")
+  w.swatches[3].btn.scripts.OnEnter(w.swatches[3].btn)
+  ns.UI.Refresh(); eq(w.themeName:GetText(), w.swatches[3].name, "Mouseover-Name bleibt beim Refresh")
+  w.swatches[3].btn.scripts.OnLeave(w.swatches[3].btn)
+  check(w.themeName:GetText() ~= w.swatches[3].name, "nach dem Verlassen wieder der gewaehlte Name")
 end
 
 -- Ohne Gilde ruht alles (0.8.3): Hinweiskarten, keine Mitgliederzahl, keine Spiele/Bestenliste; Credits-Reiter

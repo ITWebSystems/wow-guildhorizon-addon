@@ -411,7 +411,7 @@ local function feed()
     bl.pills = {}
     for _, kind in ipairs(PILLS) do
       local b = UI.create("Button", nil, p); b:SetSize(PILL_W, 26)
-      local surf = UI.surface(b, "panel2", 8, "line")
+      local surf = UI.surface(b, "panel2", UI.R.small, "line")
       local t = b:CreateTexture(nil, "ARTWORK"); t:SetSize(18, 18); t:SetPoint("LEFT", b, "LEFT", 6, 0)
       t:SetTexture(CHOICE_TEX[kind])
       local n = UI.text(b, 13, { 1, 1, 1 }, "LEFT", "medium"); n:SetPoint("LEFT", b, "LEFT", 28, 0); n:SetWidth(22)
@@ -430,7 +430,7 @@ local function feed()
     end
     -- X: diese Karte wegklicken (28 px, wird beim Darueberfahren hervorgehoben)
     local x = UI.create("Button", nil, p); x:SetSize(28, 28); x:SetPoint("TOPRIGHT", p, "TOPRIGHT", -22, -10)
-    local xs = UI.surface(x, "panel2", 9, "line")
+    local xs = UI.surface(x, "panel2", UI.R.small, "line")
     local xl = UI.text(x, 20, "text", "CENTER", "game"); xl:SetPoint("CENTER", x, "CENTER", 0, 1); xl:SetText("×")
     x:RegisterForClicks("LeftButtonUp")
     x:RegisterForDrag("LeftButton")

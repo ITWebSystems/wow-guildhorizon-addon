@@ -1,47 +1,55 @@
--- Farbschemata der Oberflaeche. Standard ist "horde" (Rot); die frueheren Schemata "stonefield" (Rot) und "alliance" (Blau)
--- sind in "horde" und "allianz" aufgegangen (gespeicherte Werte werden umgeleitet). Tokens: bg (Fenster), panel/panel2/hover (Flaechen), line (Rahmen), text/bone/muted,
--- accent/accentHi/onAccent (Akzent und Schrift darauf), doneBg (erreichter Erfolg). "auto" waehlt nach Fraktion.
+-- Fraktions-Themes der Oberflaeche (EINZIGE Stelle, an der Farben definiert werden). Zwei Themes mit identischer Komponentenstruktur:
+-- "allianz" (Stormwind: koeniglich, blau/gold) und "horde" (Orgrimmar: duester, rot/bronze); dazu "auto" (nach Spielerfraktion).
+-- Alle Komponenten holen Farben ueber Rollen (UI.COLORS[rolle]); es gibt keine festen Farben in einzelnen Komponenten.
+-- Tokens (Hex laut Gestaltungsvorgabe):
+--   bg         Hauptfenster                 panel / panel2   Flaechen (dunkel / sekundaer)      hover  erhoehte Flaeche (= Elevated Surface)
+--   line       Hauptrahmen                  gold / goldHi    Primaer- / Hellgold (Rahmen, Ueberschriften, aktive Markierung)
+--   accent     Fraktionsfarbe (Blau / Rot)  accentLight      helle Fraktionsfarbe (Hover, Glow)   accentDark  dunkle Fraktionsfarbe
+--   text       Haupttext                    textSecondary    Nebentext                           textMuted   gedaempft (deaktiviert, Hinweise)
+-- Abgeleitete Rollen fuer vorhandene Komponenten: accentHi = goldHi (Ueberschriften/aktive Marker gold), muted = textSecondary
+-- (lesbarer Nebentext), dim = textMuted, onAccent = Schrift auf Akzentflaeche, doneBg = erreichter Erfolg.
+-- Gespeicherte Altwerte: "stonefield" -> horde, "alliance" -> allianz, "gold"/"emerald"/"violet" (entfallen) -> auto.
 local _, ns = ...
 
-local function t(bg, panel, panel2, hover, line, text, muted, accent, accentHi, onAccent, doneBg)
-  return { bg = bg, panel = panel, panel2 = panel2, hover = hover, line = line, text = text, bone = { 0.96, 0.94, 0.93 }, muted = muted,
-           accent = accent, accentHi = accentHi, onAccent = onAccent, doneBg = doneBg }
+local function hex(h)
+  h = string.gsub(h, "^#", "")
+  return { tonumber(string.sub(h, 1, 2), 16) / 255, tonumber(string.sub(h, 3, 4), 16) / 255, tonumber(string.sub(h, 5, 6), 16) / 255, 1 }
+end
+
+-- Fenster-Flaeche ist leicht durchscheinend (Hintergrundbild darunter bleibt unveraendert)
+local function build(p)
+  local bg = hex(p.bg); bg[4] = 0.97
+  return {
+    bg = bg, panel = hex(p.panel), panel2 = hex(p.panel2), hover = hex(p.elevated), line = hex(p.border),
+    gold = hex(p.gold), goldHi = hex(p.goldHi), accent = hex(p.accent), accentLight = hex(p.accentLight), accentDark = hex(p.accentDark),
+    text = hex(p.text), bone = hex(p.bone), textSecondary = hex(p.text2), textMuted = hex(p.muted),
+    accentHi = hex(p.goldHi), muted = hex(p.text2), dim = hex(p.muted), onAccent = hex(p.onAccent), doneBg = hex(p.done),
+  }
 end
 
 ns.THEMES = {
-  -- Fraktions-Schemata (art): farbiger Fensterhintergrund Media/bg_<art>, Kartenrahmen Media/roll_frame_<art>; alle anderen Schemata
-  -- verwenden den neutralen Rahmen
-  { id = "horde", art = "horde", name = "Horde", tokens = t(
-    { 0.043, 0.024, 0.024, 0.97 }, { 0.082, 0.047, 0.047, 1 }, { 0.118, 0.067, 0.063, 1 }, { 0.165, 0.094, 0.086, 1 },
-    { 0.255, 0.133, 0.110, 1 }, { 0.96, 0.92, 0.89 }, { 0.80, 0.72, 0.68 },
-    { 0.86, 0.17, 0.15 }, { 0.96, 0.50, 0.28 }, { 0.98, 0.95, 0.92 }, { 0.075, 0.125, 0.085, 1 }) },
-  { id = "allianz", art = "allianz", name = "Allianz", tokens = t(
-    { 0.024, 0.035, 0.071, 0.97 }, { 0.050, 0.070, 0.125, 1 }, { 0.075, 0.100, 0.175, 1 }, { 0.110, 0.145, 0.240, 1 },
-    { 0.200, 0.235, 0.330, 1 }, { 0.93, 0.94, 0.98 }, { 0.72, 0.76, 0.88 },
-    { 0.27, 0.50, 0.92 }, { 0.96, 0.80, 0.42 }, { 0.98, 0.99, 1.0 }, { 0.06, 0.14, 0.14, 1 }) },
-  { id = "gold", name = "Gold", tokens = t(
-    { 0.055, 0.045, 0.030, 0.97 }, { 0.105, 0.088, 0.058, 1 }, { 0.145, 0.122, 0.080, 1 }, { 0.190, 0.160, 0.105, 1 },
-    { 0.260, 0.210, 0.120, 1 }, { 0.96, 0.94, 0.90 }, { 0.80, 0.75, 0.65 },
-    { 0.96, 0.74, 0.30 }, { 1.0, 0.83, 0.48 }, { 0.09, 0.07, 0.02 }, { 0.075, 0.15, 0.10, 1 }) },
-  { id = "emerald", name = "Smaragd (Grün)", tokens = t(
-    { 0.027, 0.047, 0.043, 0.97 }, { 0.055, 0.090, 0.082, 1 }, { 0.080, 0.130, 0.118, 1 }, { 0.110, 0.175, 0.158, 1 },
-    { 0.140, 0.235, 0.210, 1 }, { 0.91, 0.96, 0.94 }, { 0.70, 0.82, 0.78 },
-    { 0.20, 0.78, 0.52 }, { 0.40, 0.92, 0.68 }, { 0.02, 0.08, 0.05 }, { 0.07, 0.16, 0.10, 1 }) },
-  { id = "violet", name = "Arkan (Violett)", tokens = t(
-    { 0.047, 0.035, 0.071, 0.97 }, { 0.085, 0.067, 0.122, 1 }, { 0.122, 0.097, 0.175, 1 }, { 0.165, 0.133, 0.235, 1 },
-    { 0.215, 0.170, 0.320, 1 }, { 0.94, 0.92, 0.98 }, { 0.76, 0.72, 0.88 },
-    { 0.62, 0.42, 0.95 }, { 0.78, 0.62, 1.0 }, { 0.98, 0.96, 1.0 }, { 0.07, 0.14, 0.13, 1 }) },
+  -- art: Name des farbigen Fensterhintergrunds Media/bg_<art> (UNVERAENDERT) und der Zierecken Media/orn_<art>
+  { id = "allianz", art = "allianz", name = "Allianz", tokens = build({
+    bg = "#101820", panel = "#17232D", panel2 = "#1E303D", elevated = "#263B49", border = "#405666",
+    gold = "#C6A15B", goldHi = "#E2C47D", accent = "#3C78B5", accentLight = "#77A9D6", accentDark = "#2B5683",
+    text = "#E9E4D8", bone = "#F4EFE3", text2 = "#A9B2B9", muted = "#747F88", onAccent = "#F4F8FC", done = "#12302F" }) },
+  -- Horde: "hellrot" ist abgeleitet (die Vorgabe nennt nur Horde Red und Dark Red)
+  { id = "horde", art = "horde", name = "Horde", tokens = build({
+    bg = "#17100F", panel = "#241715", panel2 = "#33201D", elevated = "#402823", border = "#634039",
+    gold = "#B98C49", goldHi = "#D9AC60", accent = "#A63C35", accentLight = "#C95B52", accentDark = "#712A28",
+    text = "#E9E0D5", bone = "#F5ECDF", text2 = "#B5A49A", muted = "#81736D", onAccent = "#FAF1E8", done = "#1C2A1A" }) },
 }
 ns.THEME_BY_ID = {}
 for _, th in ipairs(ns.THEMES) do ns.THEME_BY_ID[th.id] = th end
 ns.DEFAULT_THEME = "horde"
-ns.THEME_ALIAS = { stonefield = "horde", alliance = "allianz" }
+ns.THEME_ALIAS = { stonefield = "horde", alliance = "allianz", gold = "auto", emerald = "auto", violet = "auto" }
 
--- Feste Statusfarben (in allen Schemata gleich, wie auf der Website)
+-- Feste Statusfarben (in beiden Themes gleich, wie auf der Website)
 ns.STATUS_COLORS = { ok = { 0.37, 0.82, 0.41 }, warn = { 0.94, 0.71, 0.16 }, err = { 0.94, 0.25, 0.25 }, idle = { 0.50, 0.50, 0.55 } }
 
 -- "auto": Allianz -> Allianz, sonst Horde
 function ns.ResolveTheme(id)
+  id = ns.THEME_ALIAS[id] or id
   if id == "auto" then
     local faction
     local ok, f = ns.call("UnitFactionGroup", "player")
@@ -51,7 +59,6 @@ function ns.ResolveTheme(id)
     if faction == "Alliance" then return "allianz" end
     return "horde"
   end
-  id = ns.THEME_ALIAS[id] or id
   if ns.THEME_BY_ID[id] then return id end
   return ns.DEFAULT_THEME
 end

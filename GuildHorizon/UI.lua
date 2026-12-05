@@ -1,7 +1,9 @@
 -- Ingame-Oberflaeche (Lua 5.1). Layout nach Vorbild "Forever Guide": Seitenleiste mit Symbolen | Inhalt, im Gildenruhm
--- zusaetzlich ein Kategorie-Baum. Stil der Website (Stonefield Crusade): warmes Schwarz, Rot, Cinzel-Ueberschriften,
--- Barlow-Text, rote Glow-Kante unten an Karten. Farbschemata (Theme.lua) sind in den Einstellungen waehlbar.
--- Technik: abgerundete Flaechen aus Media/r2-r15.tga (tools/make_round.py) (9 Teile, per Vertexfarbe eingefaerbt), Farben nur ueber Rollen
+-- zusaetzlich ein Kategorie-Baum. Stil: Warcraft-Fantasy (dunkles Metall, Gold, Zierecken, feine Trennlinien, eckige Flaechen mit
+-- 3-6 Einheiten Radius), Cinzel-Ueberschriften, Barlow-Text. Zwei Fraktions-Themes (Theme.lua: Allianz, Horde, dazu Auto) mit
+-- identischer Komponentenstruktur; nur Farben und Zierecken unterscheiden sich. Das Hintergrundbild (Media/bg_<art>) bleibt unveraendert.
+-- Technik: abgerundete Flaechen aus Media/r2-r15.tga (tools/make_round.py) (9 Teile, per Vertexfarbe eingefaerbt), Zierecken/Trennlinie/Haken
+-- aus Media/orn_*.tga, divider.tga, check.tga (tools/make_ornament.py), Farben nur ueber Rollen
 -- (C[rolle]) und eine Registry, damit ein Schemawechsel alles neu einfaerbt. BEWUSST ohne Blizzard-Vorlagen
 -- (Template-Namen im Forever-Client unverified); lazy erzeugt und pcall-geschuetzt.
 local _, ns = ...
@@ -16,6 +18,7 @@ UI.NAV_W = 210
 UI.BODY_X, UI.BODY_Y = 244, -88
 UI.BODY_W, UI.BODY_H = 760, 556
 UI.SCALE_MIN, UI.SCALE_MAX, UI.SCALE_STEP = 0.6, 1.6, 0.05   -- stufenloser Regler (keine festen Groessen)
+UI.R = { window = 6, panel = 5, tab = 4, button = 3, small = 3 }   -- Eckenradien (Einheiten): eher eckig als rund
 
 local themed = {}                  -- Registry: Funktionen, die ihre Farben aus C neu setzen
 local function reg(fn) themed[#themed + 1] = fn; fn() end
@@ -37,6 +40,8 @@ function UI.ApplyTokens(id)
   end
   local ac, bg = C.accent, C.bg
   C.accentDim = { ac[1] * 0.55 + bg[1] * 0.45, ac[2] * 0.55 + bg[2] * 0.45, ac[3] * 0.55 + bg[3] * 0.45, 1 }
+  local gd = C.gold   -- abgetoentes Gold fuer den Fensterrahmen
+  C.goldDim = { gd[1] * 0.72 + bg[1] * 0.28, gd[2] * 0.72 + bg[2] * 0.28, gd[3] * 0.72 + bg[3] * 0.28, 1 }
   UI.themeId = th.id
   UI.art = th.art                -- nil = graue Bilder, per Farbe eingefaerbt; sonst Name der farbigen Fraktions-Bilder
 end
@@ -209,12 +214,50 @@ local function card(parent, x, y, w, h, fillRole, R, noGlow)
   local f = create("Frame", nil, parent)
   f:SetSize(w, h)
   f:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-  f.surf = surface(f, fillRole or "panel", R or 10, "line")
-  if not noGlow then f.glow = glow(f, "BOTTOM", 18, -4, 0.7) end
+  f.surf = surface(f, fillRole or "panel", R or UI.R.panel, "line")
+  if not noGlow then f.glow = glow(f, "BOTTOM", 18, -4, 0.40) end
   return f
 end
 
 UI.card, UI.rect, UI.wrap, UI.glow = card, rect, wrap, glow
+
+-- Feine Trennlinie (Media/divider.tga: Haarlinie mit Raute, an den Enden ausblendend), in Gold
+function UI.divider(parent, x, y, alpha)
+  local t = parent:CreateTexture(nil, "OVERLAY")
+  t:SetTexture(media("divider"))
+  t:SetHeight(8)
+  t:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+  t:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -x, y)
+  reg(function() local c = C.gold; t:SetVertexColor(c[1], c[2], c[3], alpha or 0.85) end)
+  return t
+end
+
+-- Zierecken (je Fraktion eine Form, Media/orn_<art>.tga, in Gold) in einem eigenen Rahmen ueber dem Fenster; Maus geht hindurch
+local ORN = 68
+function UI.Ornaments(f)
+  local o = create("Frame", nil, f)
+  o:SetAllPoints(f)
+  o:EnableMouse(false)
+  o:SetFrameLevel((f:GetFrameLevel() or 1) + 40)
+  local list = {}
+  for _, e in ipairs({ { "TOPLEFT", 1, -1, 0, 1, 0, 1 }, { "TOPRIGHT", -1, -1, 1, 0, 0, 1 },
+                       { "BOTTOMLEFT", 1, 1, 0, 1, 1, 0 }, { "BOTTOMRIGHT", -1, 1, 1, 0, 1, 0 } }) do
+    local t = o:CreateTexture(nil, "OVERLAY")
+    t:SetSize(ORN, ORN)
+    t:SetPoint(e[1], o, e[1], e[2], e[3])
+    t:SetTexCoord(e[4], e[5], e[6], e[7])
+    list[#list + 1] = t
+  end
+  reg(function()
+    local c = C.gold
+    for _, t in ipairs(list) do
+      t:SetTexture(media("orn_" .. (UI.art or "horde")))
+      t:SetVertexColor(c[1], c[2], c[3], 0.95)
+    end
+  end)
+  o.corners = list
+  return o
+end
 
 -- Fortschrittsbalken als Pille; Wert 0..1
 local function pill(parent, w, h)
@@ -240,53 +283,108 @@ end
 UI.pill = pill
 
 -- ---------------------------------------------------------------- Bedienelemente
--- style: nil (dunkel), true/"primary" (Akzent), "danger" (Akzentrot, fuer Schliessen)
+-- Metall-Schaltflaeche. style: nil (dunkles Metall), true/"primary" (Fraktionsfarbe mit Goldrand), "danger" (wie primary, zum Schliessen).
+-- Zustaende: normal | hover (Rand heller, leichter Schimmer) | pressed (dunkler, Schrift 1 px nach unten) | active (SetActive: Gold, Unterstrich)
+-- | disabled (SetDisabled: gedaempft, ohne Schimmer, Klick ignoriert).
 function UI.Button(parent, label, w, h, style, onclick)
   local b = create("Button", nil, parent)
   b:SetSize(w, h)
   local primary = style == true or style == "primary" or style == "danger"
-  b.surf = surface(b, primary and "accent" or "panel2", 8, not primary and "line" or nil)
+  b.surf = surface(b, primary and "accent" or "panel2", UI.R.button, primary and "gold" or "line")
+  local hi = rect(b, "ARTWORK", { 1, 1, 1 }, 0.10)      -- Praegekante: heller Streifen oben, dunkler unten
+  hi:SetPoint("TOPLEFT", b, "TOPLEFT", 3, -2); hi:SetPoint("TOPRIGHT", b, "TOPRIGHT", -3, -2); hi:SetHeight(1)
+  local lo = rect(b, "ARTWORK", { 0, 0, 0 }, 0.30)
+  lo:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 3, 2); lo:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -3, 2); lo:SetHeight(1)
+  local shine = rect(b, "ARTWORK", C.accentLight, 0)   -- Schimmer beim Darueberfahren
+  shine:SetPoint("TOPLEFT", b, "TOPLEFT", 2, -2); shine:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
+  local under = rect(b, "OVERLAY", C.gold, 1)           -- goldener Unterstrich der aktiven Schaltflaeche
+  under:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 5, 3); under:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -5, 3); under:SetHeight(2)
   local fs = text(b, 13, primary and "onAccent" or "text", "CENTER", "medium")
   fs:SetPoint("CENTER", b, "CENTER", 0, 0)
   fs:SetText(label)
   b.label = fs
-  b.st = { hover = false, active = false }
+  b.st = { hover = false, active = false, down = false, disabled = false }
   local function apply()
-    local role
-    if b.st.active then role = "accent"
-    elseif b.st.hover then role = primary and "accentHi" or "hover"
-    else role = primary and "accent" or "panel2" end
-    b.surf:SetRole(role)
-    local on = primary or b.st.active
-    local c = on and C.onAccent or C.text
-    fs:SetTextColor(c[1], c[2], c[3])
+    local st = b.st
+    local fill, edge, tc, shineA, line = primary and "accent" or "panel2", primary and "gold" or "line", primary and C.onAccent or C.text, 0, false
+    if st.disabled then
+      fill, edge, tc = "panel", "line", C.dim
+    elseif st.down then
+      fill, edge = primary and "accentDark" or "bg", primary and "gold" or "line"
+    elseif st.active then
+      fill, edge, tc, line = primary and "accent" or "accentDark", "goldHi", primary and C.onAccent or C.goldHi, true
+    elseif st.hover then
+      fill, edge, shineA = primary and "accentLight" or "hover", primary and "goldHi" or "accentLight", primary and 0.10 or 0.14
+    end
+    b.surf:SetRole(fill); b.surf:SetEdge(edge)
+    local sc = C.accentLight
+    shine:SetColorTexture(sc[1], sc[2], sc[3], shineA)
+    local gc = C.gold
+    under:SetColorTexture(gc[1], gc[2], gc[3], line and 1 or 0)
+    if line then under:Show() else under:Hide() end
+    fs:SetTextColor(tc[1], tc[2], tc[3])
+    fs:ClearAllPoints(); fs:SetPoint("CENTER", b, "CENTER", 0, st.down and -1 or 0)
   end
   reg(apply)
   b:SetScript("OnEnter", function() b.st.hover = true; apply() end)
-  b:SetScript("OnLeave", function() b.st.hover = false; apply() end)
-  b:SetScript("OnClick", function(self, button) onclick(self, button) end)
+  b:SetScript("OnLeave", function() b.st.hover = false; b.st.down = false; apply() end)
+  b:SetScript("OnMouseDown", function() b.st.down = true; apply() end)
+  b:SetScript("OnMouseUp", function() b.st.down = false; apply() end)
+  b:SetScript("OnClick", function(self, button) if not b.st.disabled then onclick(self, button) end end)
   function b.SetActive(_, on) b.st.active = on and true or false; apply() end
+  function b.SetDisabled(_, on) b.st.disabled = on and true or false; apply() end
   return b
 end
 
--- Schalter (Pille mit Knopf). get() liefert den Zustand, set(v) speichert ihn.
+-- Kompakter Fantasy-Schalter (dunkle Mulde, Metallknopf; an = Fraktionsfarbe mit Goldrand und Goldknopf).
+-- get() liefert den Zustand, set(v) speichert ihn.
 function UI.Switch(parent, get, set)
   local b = create("Button", nil, parent)
-  b:SetSize(42, 22)
-  b.track = surface(b, "line", 11)
+  b:SetSize(40, 20)
+  b.track = surface(b, "bg", UI.R.small, "line")
   local knob = create("Frame", nil, b)
-  knob:SetSize(16, 16)
-  knob.surf = surface(knob, "muted", 8)
+  knob:SetSize(14, 14)
+  knob.surf = surface(knob, "hover", 2, "line")
   b.knob = knob
+  b.st = { hover = false }
   function b.Refresh()
     local on = get() and true or false
     b.on = on
-    b.track:SetRole(on and "accent" or "line")
+    b.track:SetRole(on and "accentDark" or "bg")
+    b.track:SetEdge(on and "gold" or (b.st.hover and "accentLight" or "line"))
     knob:ClearAllPoints()
     knob:SetPoint(on and "RIGHT" or "LEFT", b, on and "RIGHT" or "LEFT", on and -3 or 3, 0)
-    knob.surf:SetRole(on and "onAccent" or "muted")
+    knob.surf:SetRole(on and "goldHi" or "hover")
+    knob.surf:SetEdge(on and "gold" or "line")
   end
   reg(function() b.Refresh() end)
+  b:SetScript("OnEnter", function() b.st.hover = true; b.Refresh() end)
+  b:SetScript("OnLeave", function() b.st.hover = false; b.Refresh() end)
+  b:SetScript("OnClick", function() set(not get()); b.Refresh() end)
+  return b
+end
+
+-- Kontrollkaestchen: Metallrahmen, dunkle Innenflaeche, goldener Haken (Media/check.tga). Gleiche Schnittstelle wie Switch.
+function UI.Checkbox(parent, get, set)
+  local b = create("Button", nil, parent)
+  b:SetSize(18, 18)
+  b.box = surface(b, "bg", UI.R.small, "line")
+  local mark = b:CreateTexture(nil, "OVERLAY")
+  mark:SetSize(14, 14); mark:SetPoint("CENTER", b, "CENTER", 0, 0)
+  mark:SetTexture(media("check"))
+  b.mark = mark
+  b.st = { hover = false }
+  function b.Refresh()
+    local on = get() and true or false
+    b.on = on
+    local c = C.goldHi
+    mark:SetVertexColor(c[1], c[2], c[3], 1)
+    if on then mark:Show() else mark:Hide() end
+    b.box:SetEdge(on and "gold" or (b.st.hover and "accentLight" or "line"))
+  end
+  reg(function() b.Refresh() end)
+  b:SetScript("OnEnter", function() b.st.hover = true; b.Refresh() end)
+  b:SetScript("OnLeave", function() b.st.hover = false; b.Refresh() end)
   b:SetScript("OnClick", function() set(not get()); b.Refresh() end)
   return b
 end
@@ -429,7 +527,7 @@ end
 -- Ohne Gilde ruhen alle Funktionen: Seiten, die Gildendaten zeigen oder erzeugen, werden von einer Hinweiskarte verdeckt.
 UI.GUILD_PAGES = { 1, 2, 3, 5, 7 }
 function UI.BuildNoGuild(page, w)
-  local ov = card(page, 0, 0, UI.BODY_W, UI.BODY_H, "bg", 12)
+  local ov = card(page, 0, 0, UI.BODY_W, UI.BODY_H, "bg", UI.R.panel)
   ov:SetFrameLevel((page:GetFrameLevel() or 1) + 50)
   ov:EnableMouse(true)
   local t = text(ov, 20, "accentHi", "CENTER", "display"); t:SetPoint("TOP", ov, "TOP", 0, -150); t:SetWidth(UI.BODY_W - 80); t:SetText("Keine Gilde")
@@ -765,17 +863,36 @@ end
 function UI.Slider(parent, width, getv, commit, preview)
   local s = create("Frame", nil, parent)
   s:SetSize(width, 28)
-  local track = pill(s, width, 8); track:SetPoint("LEFT", s, "LEFT", 0, 0)
-  local knob = create("Frame", nil, s); knob:SetSize(22, 22)
-  local kring = nine(knob, "BACKGROUND", C.accent, 11, 0)       -- Akzentring, innen heller Knopf
-  local kfill = nine(knob, "BORDER", C.bone, 9, 2)
-  reg(function() kring:SetColor(C.accent); kfill:SetColor(C.bone) end)
+  -- Schiene: dunkle Mulde mit Metallrand, Fuellung in Fraktionsfarbe; Regler: Goldrand, dunkle Mitte, goldener Strich
+  local rail = create("Frame", nil, s); rail:SetSize(width, 8); rail:SetPoint("LEFT", s, "LEFT", 0, 0)
+  rail.surf = surface(rail, "bg", UI.R.small, "line")
+  local fillF = create("Frame", nil, rail); fillF:SetSize(4, 4); fillF:SetPoint("LEFT", rail, "LEFT", 2, 0)
+  fillF.surf = surface(fillF, "accent", 2)
+  s.rail, s.fillF = rail, fillF
+  local knob = create("Frame", nil, s); knob:SetSize(12, 22)
+  local kring = nine(knob, "BACKGROUND", C.gold, 3, 0)
+  local kfill = nine(knob, "BORDER", C.hover, 2, 1)
+  local kline = rect(knob, "ARTWORK", C.gold, 1); kline:SetSize(2, 10); kline:SetPoint("CENTER", knob, "CENTER", 0, 0)
+  s.knob = knob
+  s.st = { hover = false }
+  s.dragging = false
+  local function look()
+    local on = s.dragging or s.st.hover
+    local ring = on and C.accentLight or C.gold
+    kring:SetColor(ring); kfill:SetColor(C.hover)
+    kline:SetColorTexture(C.goldHi[1], C.goldHi[2], C.goldHi[3], 1)
+    fillF.surf:SetRole(on and "accentLight" or "accent")
+  end
+  reg(look)
+  s.Look = look
   local hit = create("Button", nil, s); hit:SetSize(width + 20, 28); hit:SetPoint("LEFT", s, "LEFT", -10, 0)
   s.hit = hit
   local function frac(v) return (v - UI.SCALE_MIN) / (UI.SCALE_MAX - UI.SCALE_MIN) end
   function s.Display(v)
-    track:SetValue(frac(v))
-    knob:ClearAllPoints(); knob:SetPoint("CENTER", s, "LEFT", frac(v) * width, 0)
+    local f = frac(v)
+    local fw = math.floor((width - 4) * math.max(0, math.min(1, f)))
+    if fw <= 0 then fillF:Hide() else fillF:Show(); fillF:SetWidth(math.max(4, fw)) end
+    knob:ClearAllPoints(); knob:SetPoint("CENTER", s, "LEFT", f * width, 0)
     if preview then preview(v) end
   end
   function s.ValueAt(x)       -- x: Pixel ab linkem Rand der Spur
@@ -784,11 +901,15 @@ function UI.Slider(parent, width, getv, commit, preview)
   local function finish()
     hit:SetScript("OnUpdate", nil)
     if s.dragging then s.dragging = false; commit(s.value) end
+    look()
   end
   s.Finish = finish
+  hit:SetScript("OnEnter", function() s.st.hover = true; look() end)
+  hit:SetScript("OnLeave", function() s.st.hover = false; look() end)
   hit:SetScript("OnMouseDown", function()
     s.dragging = true
     s.value = getv()
+    look()
     hit:SetScript("OnUpdate", function()
       local okp, cx = ns.call("GetCursorPosition")
       local scale, left = hit:GetEffectiveScale(), hit:GetLeft()
@@ -894,13 +1015,15 @@ local function navItem(parent, i, nav)
   local b = create("Button", nil, parent)
   b:SetSize(UI.NAV_W, 54)
   b:SetPoint("TOPLEFT", parent, "TOPLEFT", 16, -88 - (i - 1) * 60)
-  b.surf = surface(b, "panel", 10)   -- ohne 1-px-Rand: Auswahl zeigt eine Akzentleiste (saubere Darstellung bei jedem Maßstab)
+  b.surf = surface(b, "panel", UI.R.tab)   -- ohne 1-px-Rand: Auswahl zeigt Akzentleiste und goldenen Unterstrich (sauber bei jedem Maßstab)
   b.bar = create("Frame", nil, b); b.bar:SetSize(4, 28); b.bar:SetPoint("LEFT", b, "LEFT", 0, 0)
-  b.bar.surf = surface(b.bar, "accentHi", 2)
+  b.bar.surf = surface(b.bar, "accentLight", 2)
+  b.under = rect(b, "OVERLAY", C.gold, 1)
+  b.under:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 10, 2); b.under:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -10, 2); b.under:SetHeight(1)
   b.bar:SetFrameLevel((b:GetFrameLevel() or 1) + 2)
   b.bar:Hide()
   local ring = create("Frame", nil, b); ring:SetSize(38, 38); ring:SetPoint("TOPLEFT", b, "TOPLEFT", 9, -8)
-  ring.surf = surface(ring, "bg", 8, "line")
+  ring.surf = surface(ring, "bg", UI.R.small, "line")
   local ic = ring:CreateTexture(nil, "ARTWORK"); ic:SetSize(30, 30); ic:SetPoint("CENTER", ring, "CENTER", 0, 0)
   ic:SetTexture(iconPath(nav.icon))
   b.ring = ring
@@ -910,9 +1033,11 @@ local function navItem(parent, i, nav)
   b.st = { sel = false, hover = false }
   local function apply()
     b.surf:SetRole((b.st.sel and "panel2") or (b.st.hover and "hover") or "panel")
-    ring.surf:SetEdge(b.st.sel and "accentHi" or "line")
+    ring.surf:SetEdge(b.st.sel and "gold" or (b.st.hover and "accentLight" or "line"))
     if b.st.sel then b.bar:Show() else b.bar:Hide() end
-    local c = b.st.sel and C.bone or C.text
+    local uc = b.st.sel and C.gold or C.line   -- Trennlinie zwischen den Reitern; aktiv: Gold
+    b.under:SetColorTexture(uc[1], uc[2], uc[3], b.st.sel and 0.9 or 0.55)
+    local c = b.st.sel and C.goldHi or C.text
     b.title:SetTextColor(c[1], c[2], c[3])
   end
   reg(apply)
@@ -979,7 +1104,7 @@ local function buildOverview(p, w)
   for i = 1, 3 do
     local b = create("Button", nil, nc)
     b:SetSize(236, 56); b:SetPoint("TOPLEFT", nc, "TOPLEFT", 10 + (i - 1) * 247, -38)
-    b.surf = surface(b, "panel2", 8)
+    b.surf = surface(b, "panel2", UI.R.tab)
     b:SetScript("OnEnter", function() b.surf:SetRole("hover") end)
     b:SetScript("OnLeave", function() b.surf:SetRole("panel2") end)
     b:SetScript("OnClick", function() if b.ach then UI.sel = nil; UI.filter = "all"; UI.SelectTab(2); UI.OpenDetail(b.ach) end end)
@@ -1081,13 +1206,13 @@ local function buildFame(p, w)
     fr:SetSize(RW, UI.ROW_H - 6)
     fr:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -100 - (i - 1) * UI.ROW_H)
     local r = { frame = fr }
-    r.surf = surface(fr, "panel", 10, "line")
+    r.surf = surface(fr, "panel", UI.R.tab, "line")
     fr:SetScript("OnEnter", function() r.surf:SetRole("hover"); r.surf:SetEdge("accent") end)
     fr:SetScript("OnLeave", function() r.surf:SetRole(r.done and "doneBg" or "panel"); r.surf:SetEdge("line") end)
     fr:SetScript("OnClick", function() UI.OpenDetail(r.ach) end)
     local ringF = create("Frame", nil, fr); ringF:SetSize(48, 48); ringF:SetPoint("TOPLEFT", fr, "TOPLEFT", 14, -10)
-    r.ring = nine(ringF, "BACKGROUND", C.accent, 9, 0)
-    nine(ringF, "BORDER", C.bg, 7, 2)
+    r.ring = nine(ringF, "BACKGROUND", C.accent, 4, 0)
+    nine(ringF, "BORDER", C.bg, 3, 2)
     r.icon = ringF:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(36, 36); r.icon:SetPoint("CENTER", ringF, "CENTER", 0, 0)
     r.title = text(fr, 15, "bone", "LEFT", "medium"); r.title:SetPoint("TOPLEFT", fr, "TOPLEFT", 72, -9); r.title:SetWidth(RW - 72 - 100)
     r.desc = text(fr, 12, "muted", "LEFT"); r.desc:SetPoint("TOPLEFT", fr, "TOPLEFT", 72, -29); r.desc:SetWidth(RW - 72 - 100)
@@ -1112,15 +1237,15 @@ local function buildFame(p, w)
   w.detailPane = dt
   dt:Hide()
   local dring = create("Frame", nil, dt); dring:SetSize(72, 72); dring:SetPoint("TOPLEFT", dt, "TOPLEFT", 22, -22)
-  dt.ring = nine(dring, "BACKGROUND", C.accent, 12, 0)
-  nine(dring, "BORDER", C.bg, 10, 2)
+  dt.ring = nine(dring, "BACKGROUND", C.accent, 5, 0)
+  nine(dring, "BORDER", C.bg, 3, 2)
   dt.icon = dring:CreateTexture(nil, "ARTWORK"); dt.icon:SetSize(56, 56); dt.icon:SetPoint("CENTER", dring, "CENTER", 0, 0)
   dt.title = text(dt, 18, "bone", "LEFT", "display"); dt.title:SetPoint("TOPLEFT", dt, "TOPLEFT", 110, -26); dt.title:SetWidth(PW - 110 - 130)
   dt.tier = text(dt, 13, "muted", "LEFT", "medium"); dt.tier:SetPoint("TOPLEFT", dt, "TOPLEFT", 110, -56); dt.tier:SetWidth(PW - 130)
   dt.pts = text(dt, 26, "accentHi", "RIGHT", "display"); dt.pts:SetPoint("TOPRIGHT", dt, "TOPRIGHT", -22, -24); dt.pts:SetWidth(110)
   dt.desc = wrap(text(dt, 14, "text", "LEFT"), PW - 44, 40); dt.desc:SetPoint("TOPLEFT", dt, "TOPLEFT", 22, -110)
   dt.box = create("Frame", nil, dt); dt.box:SetSize(PW - 44, 66); dt.box:SetPoint("TOPLEFT", dt, "TOPLEFT", 22, -156)
-  dt.box.surf = surface(dt.box, "panel2", 10, "line")
+  dt.box.surf = surface(dt.box, "panel2", UI.R.tab, "line")
   dt.status = text(dt.box, 16, "text", "LEFT", "medium"); dt.status:SetPoint("TOPLEFT", dt.box, "TOPLEFT", 16, -13); dt.status:SetWidth(PW - 76)
   dt.sub = text(dt.box, 12, "muted", "LEFT"); dt.sub:SetPoint("TOPLEFT", dt.box, "TOPLEFT", 16, -38); dt.sub:SetWidth(PW - 76)
   dt.bar = pill(dt, PW - 44, 10); dt.bar:SetPoint("TOPLEFT", dt, "TOPLEFT", 22, -246)
@@ -1205,7 +1330,7 @@ local function buildRolls(p, w)
     local fr = create("Button", nil, p)
     fr:SetSize(LW, RH - 6); fr:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -100 - (i - 1) * RH)
     local r = { frame = fr }
-    r.surf = surface(fr, "panel", 10, "line")
+    r.surf = surface(fr, "panel", UI.R.tab, "line")
     r.icon = iconButton(fr, 42, 9); r.icon:SetPoint("TOPLEFT", fr, "TOPLEFT", 8, -6)
     r.title = text(fr, 14, "bone", "LEFT", "medium"); r.title:SetPoint("TOPLEFT", fr, "TOPLEFT", 58, -6); r.title:SetWidth(LW - 58 - 120)
     r.win = text(fr, 12, "text", "LEFT", "game"); r.win:SetPoint("TOPLEFT", fr, "TOPLEFT", 58, -23); r.win:SetWidth(LW - 70)
@@ -1401,43 +1526,28 @@ local function buildSettings(p, w)
   w.scaleMinus:SetPoint("TOPLEFT", c1, "TOPLEFT", 290, -250)
   w.scalePlus = UI.Button(c1, "+", 32, 30, false, function() UI.SetScaleValue(UI.CurrentScale() + UI.SCALE_STEP) end)
   w.scalePlus:SetPoint("LEFT", w.scaleMinus, "RIGHT", 6, 0)
-  local fl = text(c1, 14, "text", "LEFT", "medium"); fl:SetPoint("TOPLEFT", c1, "TOPLEFT", 18, -306); fl:SetText("Farbschema")
+  local fl = text(c1, 14, "text", "LEFT", "medium"); fl:SetPoint("TOPLEFT", c1, "TOPLEFT", 18, -306); fl:SetText("Faction Theme")
   w.themeName = text(c1, 13, "accentHi", "RIGHT"); w.themeName:SetPoint("TOPRIGHT", c1, "TOPRIGHT", -18, -308); w.themeName:SetWidth(210)
   w.swatches = {}
-  local entries = { { id = "auto", name = "Automatisch (nach Fraktion)" } }
-  for _, th in ipairs(ns.THEMES) do entries[#entries + 1] = { id = th.id, name = th.name, tokens = th.tokens } end
-  local SLOT = 56
+  local entries = { { id = "allianz", name = "Allianz" }, { id = "horde", name = "Horde" }, { id = "auto", name = "Auto (Spielerfraktion)", short = "Auto" } }
+  local BW, GAPX = 104, 9
   for i, e in ipairs(entries) do
-    local b = create("Button", nil, c1)
-    b:SetSize(46, 46)
-    b:SetPoint("TOPLEFT", c1, "TOPLEFT", 18 + (i - 1) * SLOT, -334)
-    -- Rahmen (2 Einheiten, gefuellt statt Linie: bei jeder Skalierung sauber): gewaehlt = hell, Mouseover = Akzent, sonst dezent
-    local frameN = nine(b, "BACKGROUND", C.line, 12, 0)
-    nine(b, "BORDER", C.bg, 10, 2)
-    if e.tokens then
-      local inner = create("Frame", nil, b); inner:SetSize(28, 28); inner:SetPoint("CENTER", b, "CENTER", 0, 0)
-      nine(inner, "ARTWORK", e.tokens.accent, 9, 0)
-    else   -- Automatisch: zwei ueberlappende Scheiben (Horde-Rot, Allianz-Blau)
-      local l = create("Frame", nil, b); l:SetSize(22, 22); l:SetPoint("CENTER", b, "CENTER", -6, 0)
-      nine(l, "ARTWORK", ns.THEME_BY_ID.horde.tokens.accent, 8, 0)
-      local r = create("Frame", nil, b); r:SetSize(22, 22); r:SetPoint("CENTER", b, "CENTER", 6, 0)
-      nine(r, "ARTWORK", ns.THEME_BY_ID.allianz.tokens.accent, 8, 0)
-      r:SetFrameLevel((l:GetFrameLevel() or 1) + 1)
+    local sw = { id = e.id, name = e.name, st = { sel = false, hover = false } }
+    local b = UI.Button(c1, "", BW, 40, false, function() UI.SetTheme(e.id) end)
+    b:SetPoint("TOPLEFT", c1, "TOPLEFT", 18 + (i - 1) * (BW + GAPX), -334)
+    b.label:ClearAllPoints(); b.label:SetPoint("LEFT", b, "LEFT", 34, 0); b.label:SetText(e.short or e.name)
+    -- Farbmarke: Allianz blau, Horde rot, Auto beide (immer die Fraktionsfarben, unabhaengig vom aktiven Theme)
+    local function pip(color, x, wd)
+      local pf = create("Frame", nil, b); pf:SetSize(wd, 22); pf:SetPoint("LEFT", b, "LEFT", x, 0)
+      nine(pf, "ARTWORK", color, 2, 0)
     end
-    local short = string.match(e.name, "^[^%(]+") or e.name
-    short = string.gsub(short, "%s+$", "")
-    if e.id == "auto" then short = "Auto" end
-    local lab = text(c1, 11, "muted", "CENTER"); lab:SetPoint("TOPLEFT", c1, "TOPLEFT", 18 + (i - 1) * SLOT - 5, -384); lab:SetWidth(SLOT); lab:SetText(short)
-    local sw = { id = e.id, name = e.name, btn = b, st = { sel = false, hover = false } }
-    sw.apply = function()
-      frameN:SetColor(sw.st.sel and C.bone or (sw.st.hover and C.accentHi or C.line))
-      local c = sw.st.sel and C.bone or (sw.st.hover and C.accentHi or C.muted)
-      lab:SetTextColor(c[1], c[2], c[3])
-    end
-    reg(sw.apply)
-    b:SetScript("OnClick", function() UI.SetTheme(e.id) end)
-    b:SetScript("OnEnter", function() sw.st.hover = true; sw.apply(); w.themeHover = e.name; UI.RefreshSwatches() end)
-    b:SetScript("OnLeave", function() sw.st.hover = false; sw.apply(); w.themeHover = nil; UI.RefreshSwatches() end)
+    local blue, red = ns.THEME_BY_ID.allianz.tokens.accent, ns.THEME_BY_ID.horde.tokens.accent
+    if e.id == "allianz" then pip(blue, 10, 14) elseif e.id == "horde" then pip(red, 10, 14) else pip(red, 10, 7); pip(blue, 17, 7) end
+    sw.btn = b
+    sw.apply = function() b:SetActive(sw.st.sel) end
+    local enter, leave = b:GetScript("OnEnter"), b:GetScript("OnLeave")
+    b:SetScript("OnEnter", function() if enter then enter() end; sw.st.hover = true; w.themeHover = e.name; UI.RefreshSwatches() end)
+    b:SetScript("OnLeave", function() if leave then leave() end; sw.st.hover = false; w.themeHover = nil; UI.RefreshSwatches() end)
     w.swatches[i] = sw
   end
   option(c1, -410, "Chat-Meldung bei Gegnern", "kill_chat", false, "Eine Zeile pro gezähltem Gegner (Anzahl und Erfahrung). Standard: aus.")
@@ -1643,11 +1753,16 @@ function UI.Create()
   f:RegisterForDrag("LeftButton")
   local pos = (GuildHorizonDB and GuildHorizonDB.ui) or {}
   f:SetPoint(pos.point or "CENTER", parent, pos.rel or "CENTER", pos.x or 0, pos.y or 0)
-  f.surf = surface(f, "bg", 14, "accentDim")
+  -- Rahmen: 2 px abgetoentes Gold, darin die Fensterflaeche, eine feine Innenlinie und Zierecken (je Fraktion eine Form)
+  local frameOuter = nine(f, "BACKGROUND", C.goldDim, UI.R.window, 0)
+  local frameFill = nine(f, "BORDER", C.bg, UI.R.window - 2, 2)
+  local frameInner = nine(f, "OVERLAY", C.line, 4, 5, true)
+  reg(function() frameOuter:SetColor(C.goldDim); frameFill:SetColor(C.bg); frameInner:SetColor(C.line, 0.8) end)
+  f.frameOuter, f.frameFill, f.frameInner = frameOuter, frameFill, frameInner
   -- Hintergrundbild (Media/bg.tga, Ecken bereits ausmaskiert); abschaltbar, liegt hinter allen Karten
   local bgt = f:CreateTexture(nil, "ARTWORK")
   bgt:SetTexture(media("bg"))
-  bgt:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1); bgt:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
+  bgt:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -2); bgt:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 2)
   UI.bgTex = bgt
   reg(function() UI.ApplyBackground() end)   -- Einfaerbung folgt dem Farbschema
   f:SetScript("OnDragStart", function(self) self:StartMoving() end)
@@ -1665,14 +1780,14 @@ function UI.Create()
   -- Kopf mit leuchtender Linie darunter (wie die Kopfzeile der Website)
   local hdr = create("Frame", nil, f)
   hdr:SetSize(UI.WIDTH, 76); hdr:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-  glow(hdr, "BOTTOM", 16, -3, 0.9)
+  UI.divider(hdr, 20, -72, 0.9)
   local logo = hdr:CreateTexture(nil, "ARTWORK")
-  logo:SetSize(52, 52); logo:SetPoint("TOPLEFT", hdr, "TOPLEFT", 18, -10)
+  logo:SetSize(52, 52); logo:SetPoint("TOPLEFT", hdr, "TOPLEFT", 30, -10)
   logo:SetTexture(media("logo"))
-  local title = text(hdr, 24, "bone", "LEFT", "display"); title:SetPoint("TOPLEFT", hdr, "TOPLEFT", 82, -14); title:SetText("GuildHorizon")
-  local slogan = text(hdr, 12, "muted", "LEFT", "display"); slogan:SetPoint("TOPLEFT", hdr, "TOPLEFT", 84, -44); slogan:SetText("Your Guild. Connected.")
+  local title = text(hdr, 24, "bone", "LEFT", "display"); title:SetPoint("TOPLEFT", hdr, "TOPLEFT", 94, -14); title:SetText("GuildHorizon")
+  local slogan = text(hdr, 12, "muted", "LEFT", "display"); slogan:SetPoint("TOPLEFT", hdr, "TOPLEFT", 96, -44); slogan:SetText("Your Guild. Connected.")
   local close = UI.Button(hdr, "×", 30, 30, "danger", function() UI.Hide() end)
-  close:SetPoint("TOPRIGHT", hdr, "TOPRIGHT", -16, -16)
+  close:SetPoint("TOPRIGHT", hdr, "TOPRIGHT", -30, -16)
   -- Zusatz-Addons RaidCoverage und RaidGuide laden/oeffnen (Modules.lua)
   w.btnRC = UI.Button(hdr, "RaidCoverage laden", 168, 30, false, function()
     if ns.Modules then ns.Modules.Activate("raidcoverage") end
@@ -1709,6 +1824,7 @@ function UI.Create()
   w.noGuild = {}
   for _, i in ipairs(UI.GUILD_PAGES) do UI.buildPage = i; w.noGuild[i] = UI.BuildNoGuild(w.pages[i], w) end
   UI.buildPage = nil
+  UI.Ornaments(f)   -- zuletzt erzeugt: liegt ueber allen Karten
 
   -- Aktualisierung nur solange sichtbar
   local acc = 0

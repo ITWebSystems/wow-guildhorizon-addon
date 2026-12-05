@@ -228,6 +228,16 @@ Probe 2026-11-29: alle 11 Weltkarten-Einträge vorhanden (`WorldMapFrame`=table,
 | `.toc`: `## Dependencies`, `## LoadOnDemand`, `## IconTexture` mit TGA | Pflicht-Abhängigkeit, Nachladen, Symbol | unverified |
 - Zusatz-Addon selbst: nur Anzeige, keine neuen Spiel-APIs außer `GameTooltip` (SetOwner/AddLine). Spieldaten (Buffs, Totems, Talente, Namen, Raidgrößen) = Classic-Ausgangsbasis; WoW Forever 1.60.1 weicht von Classic ab, alles unverified.
 
+## 0.24.0 – Warcraft-Oberfläche (im GuildHorizon-Addon unverified)
+Keine neuen Spiel-APIs; neu genutzt an vorhandenen Widgets:
+| Aufruf | Zweck | Status |
+| --- | --- | --- |
+| `Texture:SetTexCoord(l, r, t, b)` mit vertauschten Werten | Zierecken spiegeln (oben rechts, unten links/rechts) | unverified (Spiegelung per Koordinaten) |
+| `Frame:SetFrameLevel`, `Frame:EnableMouse(false)` | Zierecken-Rahmen über den Karten, Maus geht hindurch | unverified |
+| `Button` Skripte `OnMouseDown`/`OnMouseUp` | Gedrückt-Zustand der Metall-Schaltflächen | unverified |
+| `Texture:SetColorTexture(r, g, b, a)` | Prägekanten, Schimmer, Unterstriche | unverified (bisher an Karten genutzt) |
+| Eigene TGA: `Media/orn_allianz`, `orn_horde`, `divider`, `check` (32 Bit, mit Alpha) | Zierecken, Trennlinie, Haken | unverified (Ladbarkeit, Kanten bei Skalierung) |
+
 ## 0.23.2 – Würfelfenster bei vielen Drops (im GuildHorizon-Addon unverified)
 | Aufruf | Zweck | Status |
 | --- | --- | --- |
