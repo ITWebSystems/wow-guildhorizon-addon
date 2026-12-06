@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.29.1] – 2026-12-07 (Repo-Umbenennung)
+
+### Geändert
+- GitHub-Repo und lokaler Ordner heißen jetzt `wow-guildhorizon-addon` (zuvor `wow-stonefield-addon`); Verweise in README, Doku und Konfiguration angepasst.
+- Keine Funktionsänderung. Mock-Tests: 3421 Prüfungen, 0 Fehler.
+
 ## [0.29.0] – 2026-12-06 (Repo-Aufteilung: Zusatz-Addons in eigene Repositories)
 
 ### Geändert
