@@ -57,7 +57,7 @@ function B.Chars()
   for key, c in pairs(bank.chars) do
     if type(c) == "table" then out[#out + 1] = { key = key, name = c.name or key, at = c.at or 0 } end
   end
-  table.sort(out, function(a, b) if a.at ~= b.at then return a.at > b.at end return a.key < b.key end)
+  table.sort(out, function(a, b) local x, y = string.lower(a.name), string.lower(b.name); if x ~= y then return x < y end return a.key < b.key end)   -- alphabetisch (stabile Reihenfolge in der Aufklappliste)
   return out
 end
 
@@ -336,6 +336,21 @@ function B.Source(kind, charKey)
     end
     return { containers = list, at = g.at, money = g.money, title = B.GuildKey() }
   end
+  if charKey == "*" then   -- alle Charaktere: je Charakter ein "Behaelter" (id = Schluessel), Gegenstaende tragen "Charakter - Fach"
+    local list, at = {}, nil
+    for _, ch in ipairs(B.Chars()) do
+      local c = bank.chars[ch.key]
+      local items = {}
+      for _, cont in ipairs(c.containers or {}) do
+        for _, it in ipairs(cont.items or {}) do
+          items[#items + 1] = { l = it.l, n = it.n, i = it.i, s = it.s, wh = (c.name or ch.key) .. " – " .. (cont.name or "?") }
+        end
+      end
+      list[#list + 1] = { id = ch.key, name = c.name or ch.key, items = items }
+      if c.at and (not at or c.at > at) then at = c.at end
+    end
+    return { containers = list, at = at, title = "alle Charaktere", all = true }
+  end
   local key = charKey or B.CharKey()
   local c = key and bank.chars[key]
   if not c then return nil end
@@ -352,7 +367,7 @@ function B.Items(src, containerId, query)
       for _, it in ipairs(c.items) do
         local nm = B.LinkName(it.l)
         if not query or (nm and string.find(string.lower(nm), query, 1, true)) then
-          out[#out + 1] = { link = it.l, n = it.n or 1, icon = it.i, where = c.name, name = nm }
+          out[#out + 1] = { link = it.l, n = it.n or 1, icon = it.i, where = it.wh or c.name, name = nm }
         end
       end
     end

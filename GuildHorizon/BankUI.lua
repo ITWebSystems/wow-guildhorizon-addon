@@ -72,10 +72,13 @@ function UI.BuildBank(p, w)
   eb:SetScript("OnEditFocusGained", function() sb.surf:SetEdge("accentLight") end)
   eb:SetScript("OnEditFocusLost", function() sb.surf:SetEdge("line") end)
   K.edit = eb
-  -- Charakter wechseln (nur bei mehreren gespeicherten Banken)
+  -- Charakter waehlen: Aufklappliste ("Alle Charaktere" + je gespeicherter Charakter), nur bei mehreren gespeicherten Banken
+  K.menu = card(p, UI.BODY_W - 388, -32, 190, 8, "panel2", UI.R.small, true)
+  pcall(function() K.menu:SetFrameStrata("DIALOG") end)
+  K.menu:Hide()
+  K.menuBtns = {}
   K.charBtn = UI.Button(p, "", 190, 28, false, function()
-    local list = ns.Bank.Chars()
-    if #list > 0 then st.charIdx = (st.charIdx % #list) + 1; st.charPicked = true; st.cont, st.page = nil, 1 end
+    if K.menu:IsShown() then K.menu:Hide() else K.menu:Show() end
     UI.RefreshBank()
   end)
   K.charBtn:SetPoint("TOPRIGHT", p, "TOPRIGHT", -198, 0)
@@ -132,6 +135,7 @@ function UI.RefreshBank()
   for k, b in pairs(K.src) do b:SetActive(k == st.src) end
   local chars = ns.Bank.Chars()
   local charKey
+  local searching = st.query ~= ""
   if st.src == "personal" then
     if #chars > 0 then
       st.charIdx = math.max(1, math.min(st.charIdx, #chars))
@@ -141,9 +145,38 @@ function UI.RefreshBank()
         for i, c in ipairs(chars) do if c.key == mine then st.charIdx = i end end
       end
       charKey = chars[st.charIdx].key
+      -- Suche und "Alle Charaktere" gelten fuer alle gespeicherten Banken
+      if #chars > 1 and (st.all or searching) then charKey = "*" end
     end
-    if #chars > 1 then K.charBtn.label:SetText("Charakter: " .. chars[st.charIdx].name); K.charBtn:Show() else K.charBtn:Hide() end
-  else K.charBtn:Hide() end
+    if #chars > 1 then
+      local cur = st.all and "Alle Charaktere" or chars[st.charIdx].name
+      K.charBtn.label:SetText(ns.trunc(cur, 18) .. "  ▾"); K.charBtn:Show()
+      local entries = { { all = true, name = "Alle Charaktere" } }
+      for i, c in ipairs(chars) do entries[#entries + 1] = { idx = i, name = c.name } end
+      local n = math.min(#entries, 12)
+      K.menu:SetHeight(n * 28 + 8)
+      for i = 1, 12 do
+        local e = entries[i]
+        local mb = K.menuBtns[i]
+        if e and not mb then
+          mb = UI.Button(K.menu, "", 182, 26, false, function(self)
+            local en = self.entry
+            if en.all then st.all = true else st.all, st.charIdx, st.charPicked = false, en.idx, true end
+            st.cont, st.page = nil, 1
+            K.menu:Hide()
+            UI.RefreshBank()
+          end)
+          mb:SetPoint("TOPLEFT", K.menu, "TOPLEFT", 4, -4 - (i - 1) * 28)
+          K.menuBtns[i] = mb
+        end
+        if mb then
+          if e then
+            mb.entry = e; mb.label:SetText(ns.trunc(e.name, 22)); mb:SetActive(e.all and st.all or (not st.all and e.idx == st.charIdx)); mb:Show()
+          else mb:Hide() end
+        end
+      end
+    else K.charBtn:Hide(); K.menu:Hide() end
+  else K.charBtn:Hide(); K.menu:Hide() end
   local src = ns.Bank.Source(st.src, charKey)
   local conts = src and src.containers or {}
   -- Fachknoepfe: "Alle" + je Behaelter
@@ -182,9 +215,9 @@ function UI.RefreshBank()
   if src then
     K.title:SetText((st.src == "guild" and "Gildenbank" or "Bank") .. " – " .. tostring(src.title or ""))
     K.info:SetText("Stand: " .. (src.at and UI.ago(math.max(0, ns.now() - src.at)) or "unbekannt") .. "  ·  " .. #items .. " Gegenstände"
-      .. (st.query ~= "" and (" für „" .. st.query .. "“") or "") .. (prog and ("  ·  liest " .. prog) or ""))
+      .. (searching and (" für „" .. st.query .. "“" .. (src.all and " in allen Charakteren" or "")) or "") .. (prog and ("  ·  liest " .. prog) or ""))
     K.money:SetText(st.src == "guild" and src.money and ("Gildenbank-Gold: " .. money(src.money)) or "")
-    K.empty:SetText((#items == 0) and (st.query ~= "" and "Nichts gefunden." or "Dieses Fach ist leer.") or "")
+    K.empty:SetText((#items == 0) and (st.query ~= "" and "Nichts gefunden." or (src and src.all and "Keine Gegenstände gespeichert." or "Dieses Fach ist leer.")) or "")
   else
     K.title:SetText(st.src == "guild" and "Gildenbank" or "Meine Bank")
     K.info:SetText(prog and ("liest " .. prog) or "")

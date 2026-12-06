@@ -2320,6 +2320,21 @@ do
   K.edit:SetText("mana"); K.edit.scripts.OnTextChanged(K.edit, true)
   check(K.cells[1]:IsShown() and not K.cells[2]:IsShown(), "Suche filtert")
   env.SlashCmdList.GUILDHORIZON("bank gilde"); eq(UI.bank.src, "guild", "/gh bank gilde")
+  -- 0.27.0: zweiter Charakter, Aufklappliste, charakterweite Suche
+  env.GuildHorizonDB.bank.chars["Zweit-Realm"] = { name = "Zweit", at = ns.now(), containers = { { id = -1, name = "Bank", items = { { s = 1, l = lnk(300, "Mana-Kristall"), n = 3, i = "Z1" } } } } }
+  K.edit:SetText(""); K.edit.scripts.OnTextChanged(K.edit, true)
+  UI.BankSelect("personal"); UI.RefreshBank()
+  check(K.charBtn:IsShown(), "Charakter-Aufklappliste bei zwei Banken")
+  K.charBtn:Click(); check(K.menu:IsShown() and K.menuBtns[3]:IsShown() and K.menuBtns[4] == nil, "Liste: Alle + 2 Charaktere")
+  K.menuBtns[1]:Click(); check(UI.bank.all == true and not K.menu:IsShown(), "Alle Charaktere gewaehlt")
+  check(K.cells[5]:IsShown() and not K.cells[6]:IsShown(), "Alle Charaktere: 5 Gegenstaende")
+  local zb; for _, mb in ipairs(K.menuBtns) do if mb.entry.name == "Zweit" then zb = mb end end
+  K.charBtn:Click(); zb:Click(); check(UI.bank.all == false and K.title:GetText():find("Zweit", 1, true), "einzelner Charakter ueber die Liste")
+  K.edit:SetText("mana"); K.edit.scripts.OnTextChanged(K.edit, true)
+  check(K.info:GetText():find("allen Charakteren", 1, true) and K.cells[1]:IsShown() and not K.cells[2]:IsShown(), "Suche gilt fuer alle Charaktere (Treffer beim zweiten): " .. tostring(K.info:GetText()))
+  K.edit:SetText("eisen"); K.edit.scripts.OnTextChanged(K.edit, true)
+  check(K.cells[1]:IsShown() and not K.cells[2]:IsShown(), "Suche findet auch beim ersten Charakter, obwohl der zweite gewaehlt ist")
+  K.edit:SetText(""); K.edit.scripts.OnTextChanged(K.edit, true)
   check(ns.state.lastError == nil, "ohne Addon-Fehler")
   -- ohne Gilde: nichts wird gelesen
   local env2, ns2 = fresh({ not_in_guild = true })

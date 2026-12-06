@@ -2,6 +2,15 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.27.0] – 2026-12-06 (Bank: Charakter-Aufklappliste, charakterweite Suche)
+
+### Geändert
+- **Bank-Reiter:** Der Charakterwechsel ist jetzt eine **Aufklappliste** (alphabetisch) mit dem Eintrag **„Alle Charaktere“** und je einem gespeicherten Charakter, statt eines Durchschalt-Knopfs. „Alle Charaktere“ zeigt die Gegenstände aller gespeicherten Banken; die Fachknöpfe sind dann die Charaktere, der Tooltip nennt „Charakter – Fach“.
+- **Suche gilt charakterweit:** Mit Suchtext werden immer **alle gespeicherten Charaktere** durchsucht (Infozeile: „… in allen Charakteren“), unabhängig vom gewählten Eintrag. Ohne Suchtext gilt wieder die Auswahl. Die Gildenbank-Suche bleibt auf die Gildenbank beschränkt.
+- Charakterliste ist nach Namen sortiert (zuvor nach Stand).
+
+Im echten Client NOT VERIFIED (nur Mock-Tests: 4092 Prüfungen); Aussehen der Aufklappliste nicht im Spiel gesehen.
+
 ## [0.26.1] – 2026-12-06 (Gildenbank-Erkennung robuster, Diagnose `/gh bankdebug`)
 
 ### Behoben
