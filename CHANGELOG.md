@@ -2,6 +2,16 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.29.0] – 2026-12-06 (Repo-Aufteilung: Zusatz-Addons in eigene Repositories)
+
+### Geändert
+- **Repo umbenannt/aufgeteilt:** Das Repository heißt auf GitHub jetzt `ITWebSystems/wow-guildhorizon-addon` und enthält nur noch das Hauptaddon `GuildHorizon`. Die Zusatz-Addons liegen in eigenen Repos mit erhaltener Historie: [`wow-guildhorizon-raidcoverage`](https://github.com/ITWebSystems/wow-guildhorizon-raidcoverage) (RaidCoverage 0.2.0) und [`wow-guildhorizon-raidguide`](https://github.com/ITWebSystems/wow-guildhorizon-raidguide) (RaidGuide 0.2.2). Ordner, Werkzeuge (`tools/make_raidcoverage_logo.py`, `make_raidguide_*`, `make_dungeon_data.py`) und Dump-Skripte wurden entfernt.
+- Start-Knöpfe, `/gh raid`, `/gh guide`, `Api.lua` und `Modules.lua` bleiben unverändert; ohne installiertes Zusatz-Addon zeigt der Knopf „… fehlt“.
+- Tests: Die Integrationstests der Zusatz-Addons (RaidCoverage Planer/Scan, RaidGuide) sind in deren Repos umgezogen und laden das Hauptaddon aus einem Checkout (`GH_MAIN`). Hier prüft ein Test weiter `GuildHorizonAPI`, Modul-Status und Knöpfe (3421 Prüfungen, 0 Fehler).
+
+### Hinzugefügt
+- **Release-Workflow** `.github/workflows/release.yml`: bei einem Tag `vX.Y.Z` laufen die Tests, dann wird `GuildHorizon-vX.Y.Z.zip` (Ordner `GuildHorizon/` an der Wurzel) gebaut und als **Entwurf/Vorabversion** an ein GitHub-Release gehängt (Veröffentlichung erst nach echten In-Game-Tests). Noch nicht ausgeführt, daher NOT VERIFIED.
+
 ## [0.28.0] – 2026-12-06 (Bank auch für Zweitcharaktere ohne Gilde, Dropdown im Vordergrund)
 
 ### Geändert
