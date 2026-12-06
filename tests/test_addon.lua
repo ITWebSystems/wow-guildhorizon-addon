@@ -2212,6 +2212,15 @@ do
   eq(RC.UI.result.roles.heal, 1, "Rollen: 1 Heiler"); eq(RC.UI.result.roles.tank, 2, "Rollen: 2 Tanks")
   -- Mitglied per Auswahl einsetzen
   RC.UI.OpenPicker(8)
+  check(RC.UI.scanBtn ~= nil and RC.UI.scanBtn.label:GetText() == "Gruppe einlesen", "Knopf „Gruppe einlesen“ vorhanden")
+  env.UnitName = function(u) if u == "player" then return "Ich" end end
+  check(RC.UI.ScanGroup() == false and plan.slots[1] ~= nil, "ohne Gruppe: Plan bleibt (erst Bestaetigung, dann Hinweis)")
+  check(RC.UI.ScanGroup() == false and plan.slots[1] ~= nil, "Bestaetigt, aber keine Gruppe: Plan bleibt erhalten")
+  local pty = { player = { "Ich", "MAGE" }, party1 = { "Pit", "PRIEST" } }
+  env.UnitName = function(u) return pty[u] and pty[u][1] end
+  env.UnitClass = function(u) local q = pty[u]; if not q then return nil end return q[2], q[2] end
+  RC.UI.ScanGroup(); check(RC.UI.ScanGroup() == true, "Gruppe eingelesen nach Bestaetigung")
+  eq(plan.slots[1].name, "Ich", "Plan ersetzt: Platz 1"); check(plan.slots[3] == nil, "alter Plan entfernt"); eq(plan.size, 5, "5er-Plan")
   local list = RC.UI.RosterFor("DRUID"); eq(#list, 2, "Auswahl: 2 Druiden"); eq(list[1].name, "Dora Druid", "nach Stufe sortiert")
   RC.UI.frame.scripts.OnUpdate(RC.UI.frame, 3)
   check(ns.state.lastError == nil, "ohne Addon-Fehler im Gildenaddon")
@@ -2231,6 +2240,35 @@ do
   eq(ns.Modules.Status("raidcoverage"), "blocked", "Abhaengigkeit deaktiviert")
   env.GetAddOnInfo, env.LoadAddOn = nil, nil
   eq(ns.Modules.Status("raidcoverage"), "unknown", "ohne API: unbekannt"); check(ns.Modules.Activate("raidcoverage") == false, "ohne API kein Absturz")
+end
+
+-- RaidCoverage 0.2.0: aktuelle Gruppe/Raid einlesen
+do
+  local env, ns = fresh()
+  local RC = H.load_module(env, ".", "GuildHorizon_RaidCoverage", "GuildHorizonRaidCoverageDB", nil)
+  local S = RC.Scan
+  check(S ~= nil, "Scan geladen")
+  env.UnitName = function(u) if u == "player" then return "Ich" end end   -- allein; der Standard-Mock liefert sonst fuer jede Einheit einen Namen
+  local m0, mode0 = S.Read(); eq(#m0, 0, "ohne Gruppe: nichts gelesen"); eq(mode0, nil, "ohne Gruppe: kein Modus")
+  local raid = { { "Anna-Realm", 1, 60, "DRUID" }, { "Bob", 1, 60, "PRIEST" }, { "Cid", 3, 59, "WARRIOR" }, { "Dan", 7, 60, "MAGE" }, { "Eva", 3, 60, "UNBEKANNT" } }
+  env.GetRaidRosterInfo = function(i) local r = raid[i]; if not r then return nil end return r[1], 0, r[2], r[3], r[4], r[4] end
+  local m, mode, skipped = S.Read()
+  eq(mode, "raid", "Raid erkannt"); eq(#m, 4, "4 Spieler mit bekannter Klasse"); eq(skipped, 1, "1 Spieler ohne bekannte Klasse"); eq(m[1].name, "Anna", "Realm-Zusatz entfernt")
+  eq(S.SizeFor(m), 40, "Gruppe 7 -> 40er-Plan")
+  local plan = RC.Planner.New(10)
+  RC.Planner.Set(plan, 2, "ROGUE", "Alt")
+  local n = S.Apply(plan, m, { Bob = "disc" })
+  eq(n, 4, "4 eingesetzt"); eq(plan.size, 40, "Plangroesse angepasst"); check(plan.slots[2] and plan.slots[2].name == "Bob", "Bob an Platz 2 (Gruppe 1)")
+  eq(plan.slots[2].spec, "disc", "bekannte Skillung uebernommen"); eq(plan.slots[11].name, "Cid", "Gruppe 3 beginnt bei Platz 11"); eq(plan.slots[31].name, "Dan", "Gruppe 7 beginnt bei Platz 31")
+  check(plan.slots[1].name == "Anna" and plan.slots[1].spec == nil, "Skillung sonst offen")
+  -- 5er-Gruppe ueber Einheiten
+  env.GetRaidRosterInfo = nil
+  local party = { player = { "Ich", "PALADIN" }, party1 = { "Pit", "PRIEST" }, party2 = { "Pam", "ROGUE" } }
+  env.UnitName = function(u) return party[u] and party[u][1] end
+  env.UnitClass = function(u) local p = party[u]; if not p then return nil end return p[2], p[2] end
+  local pm, pmode = S.Read(); eq(pmode, "party", "5er-Gruppe erkannt"); eq(#pm, 3, "3 Spieler"); eq(S.SizeFor(pm), 5, "5er-Plan")
+  party.party1, party.party2 = nil, nil
+  eq(#S.Read(), 0, "allein = keine Gruppe")
 end
 
 -- RaidCoverage: Planer-Logik

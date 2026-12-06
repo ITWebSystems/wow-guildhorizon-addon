@@ -344,6 +344,33 @@ function S.Refresh()
   if pop then refreshPop() end
 end
 
+-- ---------------------------------------------------------------- Gruppe einlesen
+-- Ersetzt den Plan durch die aktuelle Gruppe/den Raid. Ist der Plan nicht leer, verlangt der erste Klick eine Bestaetigung (4 s gueltig).
+local armedUntil = 0
+function S.ScanGroup(force)
+  local now = (type(GetTime) == "function" and GetTime()) or 0
+  local plan = RC.Plan()
+  local filled = next(plan.slots) ~= nil
+  if filled and not force and now >= armedUntil then
+    armedUntil = now + 4
+    if S.scanBtn then S.scanBtn.label:SetText("Plan ersetzen?") end
+    RC.say("Der Plan wird durch die aktuelle Gruppe ersetzt – zum Bestätigen noch einmal klicken.")
+    if C_Timer and C_Timer.After then C_Timer.After(4.2, function() if S.scanBtn then S.scanBtn.label:SetText("Gruppe einlesen") end end) end
+    return false
+  end
+  armedUntil = 0
+  if S.scanBtn then S.scanBtn.label:SetText("Gruppe einlesen") end
+  local ok, placed, mode, skipped = RC.Scan.Run()
+  if not ok then
+    RC.say("Keine Gruppe gefunden – du bist weder in einer Gruppe noch in einem Raid." .. ((skipped or 0) > 0 and (" (" .. skipped .. " ohne erkennbare Klasse)") or ""))
+    return false
+  end
+  if pop then pop.frame:Hide() end
+  RC.say((mode == "raid" and "Raid" or "Gruppe") .. " eingelesen: " .. placed .. " Spieler" .. ((skipped or 0) > 0 and (", " .. skipped .. " ohne erkennbare Klasse übersprungen") or "") .. ". Skillungen bitte bei Bedarf nachtragen.")
+  S.Refresh()
+  return true
+end
+
 -- ---------------------------------------------------------------- Aufbau
 local function buildSlot(parent, i, box)
   local b = pickButton(parent, 120, 26, function(self, button)
@@ -412,6 +439,14 @@ function S.Create()
     S.sizeBtns[size] = b; prevB = b
   end
   local sl = text(hdr, 12, "muted", "RIGHT"); sl:SetPoint("RIGHT", prevB, "LEFT", -8, 0); sl:SetWidth(120); sl:SetText("Spielerzahl")
+  S.scanBtn = UI.Button(hdr, "Gruppe einlesen", 150, 30, true, function() S.ScanGroup() end)
+  S.scanBtn:SetPoint("RIGHT", sl, "LEFT", -14, 0)
+  local scanEnter, scanLeave = S.scanBtn:GetScript("OnEnter"), S.scanBtn:GetScript("OnLeave")
+  S.scanBtn:SetScript("OnEnter", function(self)
+    if scanEnter then scanEnter(self) end
+    tip(self, { "Gruppe einlesen", "Übernimmt alle Spieler deiner aktuellen Gruppe oder deines Raids", "(Name, Klasse, Gruppennummer) in den Plan.", "Skillungen bleiben offen, außer sie sind dir von früher bekannt.", "Ersetzt den bisherigen Plan." })
+  end)
+  S.scanBtn:SetScript("OnLeave", function(self) if scanLeave then scanLeave(self) end; untip() end)
 
   -- Gruppen
   local gc = UI.card(f, 16, -88, 568, 392)

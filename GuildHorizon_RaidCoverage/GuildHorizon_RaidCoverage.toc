@@ -4,7 +4,7 @@
 ## Notes: Raid-Planer fuer GuildHorizon: Gruppen aus der Gilde zusammenstellen und sehen, welche Buffs, Debuffs und Hilfen fehlen. Benoetigt GuildHorizon.
 ## Notes-deDE: Raid-Planer für GuildHorizon: Gruppen aus der Gilde zusammenstellen und sehen, welche Buffs, Debuffs und Hilfen fehlen. Benötigt GuildHorizon.
 ## Author: ITWebSystems
-## Version: 0.1.2
+## Version: 0.2.0
 ## Dependencies: GuildHorizon
 ## LoadOnDemand: 1
 ## SavedVariables: GuildHorizonRaidCoverageDB
@@ -12,6 +12,7 @@
 
 Data.lua
 Planner.lua
+Scan.lua
 Core.lua
 UI.lua
 Slash.lua

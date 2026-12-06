@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.25.0] – 2026-12-06 (RaidCoverage 0.2.0: aktuelle Gruppe/Raid einlesen)
+
+### Hinzugefügt
+- **RaidCoverage: Knopf „Gruppe einlesen“** (Kopfzeile) und `/ghrc scan`: übernimmt alle Spieler der aktuellen 5er-Gruppe oder des Raids (Name, Klasse, Gruppennummer) in den Plan. Gruppe *g* des Raids wird zu Gruppe *g* im Plan; die Plangröße (5/10/20/40) passt sich an. Skillungen sind nicht auslesbar und bleiben offen, außer sie sind dem Planer von früher bekannt. Ist der Plan nicht leer, fragt der erste Klick nach („Plan ersetzen?“, 4 s gültig). Neue Datei `Scan.lua` (Logik ohne Oberfläche); nur lokales Lesen, nichts wird gesendet.
+
+### Tests
+- 4042 Prüfungen, 0 Fehler (Lua 5.1; LuaJIT wie zuvor). Neu: Raid mit Realm-Zusatz, unbekannte Klasse, Gruppenplätze, Plangröße, 5er-Gruppe über Einheiten, „allein = keine Gruppe“, Bestätigung und Ersetzen im Fenster. luacheck nicht ausgeführt (nicht installiert).
+
+### Nicht verifiziert
+- Im Forever-Client sind `GetRaidRosterInfo` (Rückgabe: Name, Rang, Untergruppe, Stufe, Klasse, Klassen-Token) und `UnitName/UnitClass` für `raidN`/`partyN` **nicht geprüft**; fehlt etwas, meldet das Addon „Keine Gruppe gefunden“, ohne abzustürzen.
+
 ## [0.24.0] – 2026-12-05 (Warcraft-Oberfläche: zwei Fraktions-Themes, Metall-Komponenten, Zierecken; RaidCoverage 0.1.2, RaidGuide 0.2.2)
 
 ### Geändert

@@ -1,4 +1,4 @@
--- /ghrc | /raidcoverage: Fenster ein-/ausblenden; "/ghrc reset" leert den Plan.
+-- /ghrc | /raidcoverage: Fenster ein-/ausblenden; "/ghrc reset" leert den Plan, "/ghrc scan" liest die aktuelle Gruppe/den Raid ein.
 local _, RC = ...
 if RC.blocked then return end
 
@@ -8,6 +8,8 @@ local function dispatch(msg)
     RC.Planner.ClearAll(RC.Plan())
     if RC.UI and RC.UI.Refresh then RC.UI.Refresh() end
     RC.say("Plan geleert.")
+  elseif cmd == "scan" or cmd == "gruppe" then
+    if RC.UI and RC.UI.ScanGroup then RC.UI.ScanGroup(true) end
   else
     RC.Toggle()
   end

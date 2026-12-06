@@ -279,3 +279,10 @@ Keine neuen Spiel-APIs; neu genutzt an vorhandenen Widgets:
 
 ## 0.19.0 – Tetris: Taste halten (im GuildHorizon-Addon unverified)
 - Neu: Skript `OnKeyUp` am Tastaturrahmen und optional die globale Funktion `IsKeyDown(key)` (nur mit Existenzprüfung/`pcall`). UNVERIFIED: ob `OnKeyUp` im Forever-Client für den Rahmen ankommt, ob `IsKeyDown` existiert und ob `OnKeyDown` bei gehaltener Taste wiederholt feuert.
+
+## 0.25.0 – RaidCoverage: Gruppe einlesen (unverified)
+| API | Verwendung | Status |
+| --- | --- | --- |
+| `GetRaidRosterInfo(i)` | Name, Untergruppe, Stufe, Klassen-Token je Raid-Mitglied (i = 1..40) | unverified, Classic-Signatur angenommen |
+| `UnitName/UnitClass/UnitLevel("raidN"/"partyN"/"player")` | Fallback ohne `GetRaidRosterInfo` und für 5er-Gruppen | unverified für Forever; `UnitClass` auf `raidN` wird schon im Würfel-Feed genutzt |
+Fehlende Funktionen → „Keine Gruppe gefunden“, kein Fehler. Skillungen sind nicht auslesbar (kein Inspect).
