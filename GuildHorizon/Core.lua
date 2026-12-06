@@ -18,7 +18,7 @@ local COMBAT_EVENT = "COMBAT_LOG_EVENT_UNFILTERED"   -- hochfrequent: nur regist
 local REWARD_EVENTS = { "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_COMBAT_HONOR_GAIN" }   -- Ruf-/Ehre-Meldungen (Kills zaehlen nur damit)
 local ACTIVE_EVENTS = { COMBAT_EVENT, REWARD_EVENTS[1], REWARD_EVENTS[2], "START_LOOT_ROLL",
                         "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "MAIN_SPEC_NEED_ROLL", "CHAT_MSG_ADDON" }
-for _, ev in ipairs(ns.Bank and ns.Bank.EVENT_LIST or {}) do ACTIVE_EVENTS[#ACTIVE_EVENTS + 1] = ev end
+for _, ev in ipairs(ns.Bank and ns.Bank.EVENT_LIST or {}) do EVENTS[#EVENTS + 1] = ev end   -- Bank-Speicher laeuft auch ohne Gilde (nur lokal)
 S.diag = S.diag or { combat = 0, kills = 0, rewards = 0, counted = 0, killMsg = 0, chat = {} }
 -- Kandidaten fuer die Chat-Zeile "Euer Charakter besiegt ..." (welches Ereignis sie liefert, ist unverified)
 local CHAT_EVENTS = {
@@ -164,10 +164,10 @@ function ns.Tick()
     S.lastActiveCheck = now
     ns.RefreshActive()
   end
+  if ns.Bank then ns.Bank.Tick(now) end   -- auch ohne Gilde (eigene Bank von Zweitcharakteren)
   if not S.active then return end
   if ns.Games then ns.Games.Tick(now) end
   if ns.Members then ns.Members.Tick(now) end
-  if ns.Bank then ns.Bank.Tick(now) end
   if ns.MapPins then ns.MapPins.Tick(now) end
   if jobs.startup and now >= jobs.startup then
     jobs.startup = nil
@@ -248,7 +248,7 @@ local function handleEvent(event, arg1, ...)
     if ns.Games and S.active then ns.Games.OnAddon(arg1, ...) end
     if ns.Members and S.active then ns.Members.OnAddon(arg1, ...) end
   elseif ns.Bank and (ns.Bank.ISEVENT[event]) then
-    if S.active then ns.Bank.OnEvent(event, arg1) else ns.Bank.seen[event] = (ns.Bank.seen[event] or 0) + 1 end
+    ns.Bank.OnEvent(event, arg1)
   elseif event == "PLAYER_ENTERING_WORLD" then
     if ns.Rolls and S.active then ns.Rolls.SyncActive() end
   elseif event == "LOOT_HISTORY_UPDATE_DROP" or event == "LOOT_HISTORY_UPDATE_ENCOUNTER" then

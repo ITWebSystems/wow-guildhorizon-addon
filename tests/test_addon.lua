@@ -1701,8 +1701,8 @@ do
   env.SlashCmdList.GUILDHORIZON("show")
   local UI, w = ns.UI, ns.UI.w
   check(not ns.Active(), "Testcharakter ohne Gilde")
-  for _, i in ipairs({ 1, 2, 3, 5, 7, 8 }) do UI.SelectTab(i); check(w.noGuild[i]:IsShown(), "Seite " .. i .. ": Hinweiskarte 'Keine Gilde' sichtbar") end
-  for _, i in ipairs({ 4, 6, 9 }) do check(w.noGuild[i] == nil, "Seite " .. i .. " (Einstellungen/Makros/Info) bleibt nutzbar") end
+  for _, i in ipairs({ 1, 2, 3, 5, 7 }) do UI.SelectTab(i); check(w.noGuild[i]:IsShown(), "Seite " .. i .. ": Hinweiskarte 'Keine Gilde' sichtbar") end
+  for _, i in ipairs({ 4, 6, 8, 9 }) do check(w.noGuild[i] == nil, "Seite " .. i .. " (Einstellungen/Makros/Bank/Info) bleibt nutzbar") end
   UI.Refresh()
   check(not (w.guildSub:GetText() or ""):find("Mitglieder"), "keine Mitgliederzahl ohne Gilde")
   check((w.nav[5].sub:GetText() or ""):find("ruht"), "Spiele-Eintrag: ruht")
@@ -2339,12 +2339,18 @@ do
   check(K.cells[1]:IsShown() and not K.cells[2]:IsShown(), "Suche findet auch beim ersten Charakter, obwohl der zweite gewaehlt ist")
   K.edit:SetText(""); K.edit.scripts.OnTextChanged(K.edit, true)
   check(ns.state.lastError == nil, "ohne Addon-Fehler")
-  -- ohne Gilde: nichts wird gelesen
+  -- ohne Gilde (Zweitcharakter): eigene Bank wird trotzdem gespeichert, Gildenbank nicht
   local env2, ns2 = fresh({ not_in_guild = true })
   H.login(env2, ns2)
-  env2.GetContainerNumSlots = function() return 28 end
-  H.fire(env2, "BANKFRAME_OPENED"); H.advance(env2, 3)
-  check(ns2.Bank.Source("personal") == nil, "ohne Gilde ruht auch die Bank")
+  local open2 = false
+  env2.GetContainerNumSlots = function(b) if not open2 then return 0 end return b == -1 and 28 or 0 end
+  env2.GetContainerItemInfo = function(b, s) if b == -1 and s == 1 then return "ZI", 4, false, 1, false, false, lnk(400, "Zwirn") end end
+  H.fire(env2, "BANKFRAME_OPENED"); open2 = true; H.advance(env2, 3)
+  local s2 = ns2.Bank.Source("personal")
+  check(s2 ~= nil and #ns2.Bank.Items(s2) == 1, "ohne Gilde wird die eigene Bank trotzdem gespeichert")
+  check(s2 and s2.class == "PALADIN", "Klasse wird mitgespeichert")
+  H.fire(env2, "GUILDBANKFRAME_OPENED"); H.advance(env2, 3)
+  check(ns2.Bank.Source("guild") == nil, "ohne Gilde keine Gildenbank")
 end
 
 -- RaidCoverage 0.2.0: aktuelle Gruppe/Raid einlesen

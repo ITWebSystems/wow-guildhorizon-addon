@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.28.0] – 2026-12-06 (Bank auch für Zweitcharaktere ohne Gilde, Dropdown im Vordergrund)
+
+### Geändert
+- **Eigene Bank wird auch ohne Gilde gespeichert** (Zweitcharaktere/Twinks, die in keiner Gilde sind). **Ausdrückliche Ausnahme** von der Regel „Addon ruht ohne Gilde“, auf Wunsch des Nutzers: Nur das Öffnen der eigenen Bank wird gelesen und lokal in `GuildHorizonDB.bank` gespeichert (nicht im Snapshot, nie hochgeladen). Alles andere (Ruhm, Würfel, Spiele, Gildenbank, Scans, Snapshot) ruht weiter ohne Gilde. Der Reiter „Bank“ hat dafür keine Hinweiskarte „Keine Gilde“ mehr; die Gildenbank bleibt leer, solange der Charakter in keiner Gilde ist.
+
+### Behoben
+- **Aufklappliste lag hinter den Taschenknöpfen:** Liste und Einträge liegen jetzt in der Ebene „DIALOG“ mit hoher Rahmenstufe (im Spiel NOT VERIFIED).
+- **Klassenfarbe fehlte** bei Charakteren, deren Bank vor 0.27.1 gespeichert wurde: Die Klasse des eingeloggten Charakters wird nachgetragen (andere Charaktere erhalten sie beim nächsten Öffnen ihrer Bank).
+
+Mock-Tests: 4099 Prüfungen, 0 Fehler.
+
 ## [0.27.1] – 2026-12-06 (Bank: Taschengrößen, Klassenfarben, Quadrat-Fehler)
 
 ### Hinzugefügt

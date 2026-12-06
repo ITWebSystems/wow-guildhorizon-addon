@@ -44,6 +44,16 @@ function B.CharKey()
   return name .. "-" .. (ns.CollectRealm() or "?")
 end
 
+-- Klasse des aktuellen Charakters nachtragen, falls eine aeltere Speicherung sie noch nicht kennt
+function B.FillClass()
+  local bank, key = B.DB(), B.CharKey()
+  local c = bank and key and bank.chars[key]
+  if type(c) == "table" and not c.class then
+    local ok, _, cls = ns.call("UnitClass", "player")
+    if ok and type(cls) == "string" and cls ~= "" then c.class = cls end
+  end
+end
+
 function B.GuildKey()
   local name = ns.CollectGuildName()
   return name
@@ -54,6 +64,7 @@ function B.Chars()
   local bank = B.DB()
   local out = {}
   if not bank then return out end
+  B.FillClass()
   for key, c in pairs(bank.chars) do
     if type(c) == "table" then out[#out + 1] = { key = key, name = c.name or key, at = c.at or 0, class = c.class } end
   end
@@ -201,7 +212,9 @@ end
 
 function B.OnEvent(event, arg1)
   B.seen[event] = (B.seen[event] or 0) + 1
-  if not ns.Active() then return end
+  -- Eigene Bank: auch ohne Gilde (Zweitcharaktere); alles zur Gildenbank nur, solange der Charakter in einer Gilde ist
+  local personalEv = event == "BANKFRAME_OPENED" or event == "BANKFRAME_CLOSED" or event == "BAG_UPDATE" or event == "PLAYERBANKSLOTS_CHANGED" or event == "PLAYERBANKBAGSLOTS_CHANGED"
+  if not personalEv and not ns.Active() then return end
   local now = ns.now()
   if event == "BANKFRAME_OPENED" then
     state.personalOpen = true
@@ -269,7 +282,7 @@ function B.Tick(now)
     B.BuildGuildQueue(now)
   end
   -- Fallback: kommt kein Oeffnen-Ereignis, aber das Gildenbank-Fenster ist sichtbar, gilt sie als geoeffnet
-  if not state.guildOpen and (not state.poll or now >= state.poll) then
+  if ns.Active() and not state.guildOpen and (not state.poll or now >= state.poll) then
     state.poll = now + 1
     local fr = _G and _G.GuildBankFrame
     if type(fr) == "table" and type(fr.IsShown) == "function" then
@@ -353,6 +366,7 @@ function B.Source(kind, charKey)
     end
     return { containers = list, at = at, title = "alle Charaktere", all = true }
   end
+  B.FillClass()
   local key = charKey or B.CharKey()
   local c = key and bank.chars[key]
   if not c then return nil end

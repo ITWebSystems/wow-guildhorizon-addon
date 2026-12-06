@@ -82,7 +82,7 @@ function UI.BuildBank(p, w)
   K.edit = eb
   -- Charakter waehlen: Aufklappliste ("Alle Charaktere" + je gespeicherter Charakter), nur bei mehreren gespeicherten Banken
   K.menu = card(p, UI.BODY_W - 388, -32, 190, 8, "panel2", UI.R.small, true)
-  pcall(function() K.menu:SetFrameStrata("DIALOG") end)
+  pcall(function() K.menu:SetFrameStrata("DIALOG"); K.menu:SetFrameLevel(300) end)
   K.menu:Hide()
   K.menuBtns = {}
   K.charBtn = UI.Button(p, "", 190, 28, false, function()
@@ -176,6 +176,7 @@ function UI.RefreshBank()
             UI.RefreshBank()
           end)
           mb:SetPoint("TOPLEFT", K.menu, "TOPLEFT", 4, -4 - (i - 1) * 28)
+          pcall(function() mb:SetFrameStrata("DIALOG"); mb:SetFrameLevel(310) end)
           K.menuBtns[i] = mb
         end
         if mb then

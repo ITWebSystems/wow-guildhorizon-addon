@@ -526,7 +526,7 @@ local function treeNodes()
 end
 
 -- Ohne Gilde ruhen alle Funktionen: Seiten, die Gildendaten zeigen oder erzeugen, werden von einer Hinweiskarte verdeckt.
-UI.GUILD_PAGES = { 1, 2, 3, 5, 7, 8 }
+UI.GUILD_PAGES = { 1, 2, 3, 5, 7 }   -- Bank (8) laeuft auch ohne Gilde: eigene Bank von Zweitcharakteren
 function UI.BuildNoGuild(page, w)
   local ov = card(page, 0, 0, UI.BODY_W, UI.BODY_H, "bg", UI.R.panel)
   ov:SetFrameLevel((page:GetFrameLevel() or 1) + 50)
