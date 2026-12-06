@@ -2,6 +2,23 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.26.0] – 2026-12-06 (Bank-Reiter: Inhalt von Bank und Gildenbank unterwegs nachsehen)
+
+### Hinzugefügt
+- **Neuer Reiter „Bank“** (Seitenleiste, vor „Info“) und Befehl **`/gh bank`** (öffnet zuerst „Meine Bank“) bzw. **`/gh bank gilde`**. Zwei Knöpfe wechseln zwischen **Meine Bank** und **Gildenbank**; darunter Fachknöpfe („Alle“, je Bankfach/Tasche bzw. Gildenbank-Fach), eine **Suche** nach Namen, Symbole mit Anzahl und Qualitätsrand, Gegenstands-Tooltip, **Shift-Klick** fügt den Link in den Chat ein, Seitenwechsel (98 Symbole je Seite). Titel zeigt den **Stand** („vor 3 Std.“), bei der Gildenbank auch das Gildengold. Bei mehreren Charakteren schaltet ein Knopf zwischen deren gespeicherten Banken um.
+- **Scan beim Öffnen** (neue Datei `Bank.lua`): Beim Öffnen der **eigenen Bank** werden Bankfach und alle Banktaschen gelesen (sofort und nach 1,5 s noch einmal, danach bei Änderungen entprellt, solange die Bank offen ist); beim Öffnen der **Gildenbank** werden alle für dich sichtbaren Fächer nacheinander abgefragt (je ca. 2 s) und gelesen, zusätzlich das jeweils angezeigte Fach sofort. Der Stand bleibt bis zum nächsten Öffnen gespeichert (`GuildHorizonDB.bank`) und ist auch ohne Bankbesuch einsehbar. Ist die Bank nicht lesbar (z. B. beim Schließen), wird der gespeicherte Stand **nie mit Leere überschrieben**.
+- **Datenschutz:** Die Bankdaten stehen **außerhalb des Snapshots** (`GuildHorizonDB.bank`) und werden vom Companion nicht hochgeladen; nur lokal. Es werden keine Gegenstände bewegt. Wie alles im Addon nur aktiv, solange der Charakter in einer Gilde ist.
+
+### Geändert
+- Seitenleiste: neun statt acht Einträge, daher etwas engeres Raster (Höhe 48, Abstand 52). „Info“ ist jetzt Reiter 9 (`UI.TAB_INFO`), neu `UI.TAB_BANK = 8`.
+
+### Tests
+- 4081 Prüfungen, 0 Fehler (Lua 5.1 und LuaJIT); neu: Scan von Bankfach und Tasche, Änderung bei offener Bank, Stand bleibt nach dem Schließen, nur sichtbare Gildenbank-Fächer, Gildengold, Qualitätsfarbe, Suche, nichts im Snapshot, Reiter/Quellenwechsel/Fachwahl/Suche, `/gh bank [gilde]`, ohne Gilde ruht die Bank. luacheck nicht ausgeführt (nicht installiert).
+
+### Nicht verifiziert
+- **Alles im Forever-Client:** Ereignisse `BANKFRAME_OPENED/CLOSED`, `BAG_UPDATE`, `PLAYERBANKSLOTS_CHANGED`, `GUILDBANKFRAME_OPENED/CLOSED`, `GUILDBANKBAGSLOTS_CHANGED`; Funktionen `GetContainerNumSlots`/`GetContainerItemInfo`/`-Link` (auch `C_Container.*`), `GetBagName`, `GetNumGuildBankTabs`, `GetGuildBankTabInfo`, `QueryGuildBankTab`, `GetGuildBankItemInfo/-Link`, `GetCurrentGuildBankTab`, `GetGuildBankMoney`. Fehlt etwas, bleibt der Reiter einfach leer, ohne Absturz. Ob die Gildenbank-Fächer nach `QueryGuildBankTab` wirklich nacheinander geliefert werden (Wartezeit 2 s), ist offen.
+- Darstellung im Client (Raster, Symbolränder, Seitenleiste mit neun Einträgen).
+
 ## [0.25.0] – 2026-12-06 (RaidCoverage 0.2.0: aktuelle Gruppe/Raid einlesen)
 
 ### Hinzugefügt

@@ -772,7 +772,7 @@ do
   eq(env.GuildHorizonDB.settings.kills_need_reward, nil, "Schalter 'nur mit Belohnung' gibt es nicht mehr"); eq(w.byKey.kills_need_reward, nil, "kein Schalter in den Einstellungen")
   w.btnReset:Click(); eq(env.GuildHorizonDB.ui, nil, "Fensterposition zurueckgesetzt")
   -- Info
-  UI.SelectTab(8)
+  UI.SelectTab(9)
   eq(w.apiRows[1].label:GetText(), "Kill-Meldungen im Chat", "Info: Kill-Zeile")
   eq(w.apiRows[1].value:GetText(), "noch keine gesehen", "Info: noch keine Kill-Zeile gesehen")
   eq(w.apiRows[3].value:GetText(), "keine (normal im Forever-Client)", "Info: Kampflog liefert nichts")
@@ -885,7 +885,7 @@ do
   eq(UI.themeId, "horde", "Standardschema: Horde (Rot)")
   local c = UI.COLORS
   check(c.accent[1] > 0.6 and c.accent[2] < 0.3 and c.accent[3] < 0.3, "Akzent ist Horde-Rot")
-  eq(#w.nav, 8, "Seitenleiste mit 8 Eintraegen")
+  eq(#w.nav, 9, "Seitenleiste mit 9 Eintraegen")
   eq(w.nav[2].title:GetText(), "GILDENRUHM", "Eintrag in Grossbuchstaben")
   check(w.nav[2].sub:GetText():find("Punkte"), "Untertitel zeigt Punkte")
   check(w.nav[1].sub:GetText():find("Bereit") or w.nav[1].sub:GetText():find("Snapshot"), "Untertitel zeigt Status")
@@ -1600,7 +1600,7 @@ do
   H.login(env, ns)
   env.SlashCmdList.GUILDHORIZON("show")
   local UI, w = ns.UI, ns.UI.w
-  eq(UI.NAV[5].title, "Spiele", "Rubrik Spiele an Stelle 5"); eq(UI.NAV[6].title, "Makros", "Makros an Stelle 6"); eq(UI.NAV[7].title, "Mitglieder", "Mitglieder an Stelle 7"); eq(UI.NAV[8].title, "Info", "Info bleibt letzte Rubrik")
+  eq(UI.NAV[5].title, "Spiele", "Rubrik Spiele an Stelle 5"); eq(UI.NAV[6].title, "Makros", "Makros an Stelle 6"); eq(UI.NAV[7].title, "Mitglieder", "Mitglieder an Stelle 7"); eq(UI.NAV[8].title, "Bank", "Bank an Stelle 8"); eq(UI.NAV[9].title, "Info", "Info bleibt letzte Rubrik")
   eq(w.nav[5].title:GetText(), "SPIELE", "Seitenleiste zeigt Spiele")
   env.SlashCmdList.GUILDHORIZON("tetris")
   check(w.pages[5]:IsShown() and UI.tab == 5, "/gh tetris oeffnet den Spiele-Reiter")
@@ -1701,8 +1701,8 @@ do
   env.SlashCmdList.GUILDHORIZON("show")
   local UI, w = ns.UI, ns.UI.w
   check(not ns.Active(), "Testcharakter ohne Gilde")
-  for _, i in ipairs({ 1, 2, 3, 5, 7 }) do UI.SelectTab(i); check(w.noGuild[i]:IsShown(), "Seite " .. i .. ": Hinweiskarte 'Keine Gilde' sichtbar") end
-  for _, i in ipairs({ 4, 6, 8 }) do check(w.noGuild[i] == nil, "Seite " .. i .. " (Einstellungen/Makros/Info) bleibt nutzbar") end
+  for _, i in ipairs({ 1, 2, 3, 5, 7, 8 }) do UI.SelectTab(i); check(w.noGuild[i]:IsShown(), "Seite " .. i .. ": Hinweiskarte 'Keine Gilde' sichtbar") end
+  for _, i in ipairs({ 4, 6, 9 }) do check(w.noGuild[i] == nil, "Seite " .. i .. " (Einstellungen/Makros/Info) bleibt nutzbar") end
   UI.Refresh()
   check(not (w.guildSub:GetText() or ""):find("Mitglieder"), "keine Mitgliederzahl ohne Gilde")
   check((w.nav[5].sub:GetText() or ""):find("ruht"), "Spiele-Eintrag: ruht")
@@ -1715,7 +1715,7 @@ do
   check(w.pages[6]:IsShown() and not w.noGuild[6], "Makros ohne Gilde nutzbar")
   check(M.cards[1].card:IsShown() and M.cards[1].orig:find("#showtooltip", 1, true), "Jaeger-Makro sichtbar")
   -- Credits
-  UI.SelectTab(8)
+  UI.SelectTab(9)
   check(w.infoView:IsShown() and not w.creditsView:IsShown(), "Info zeigt zuerst die bisherige Ansicht")
   w.infoBtns.C:Click(); check(w.creditsView:IsShown() and not w.infoView:IsShown(), "Credits-Tab")
   local ct = w.creditsText:GetText() or ""
@@ -2240,6 +2240,81 @@ do
   eq(ns.Modules.Status("raidcoverage"), "blocked", "Abhaengigkeit deaktiviert")
   env.GetAddOnInfo, env.LoadAddOn = nil, nil
   eq(ns.Modules.Status("raidcoverage"), "unknown", "ohne API: unbekannt"); check(ns.Modules.Activate("raidcoverage") == false, "ohne API kein Absturz")
+end
+
+-- 0.25.0/Bank: Inhalt der eigenen Bank und der Gildenbank beim Oeffnen speichern und im Reiter "Bank" zeigen
+do
+  local env, ns = fresh()
+  H.login(env, ns)
+  local B = ns.Bank
+  check(B ~= nil, "Bank-Modul geladen")
+  local lnk = function(id, name, col) return "|cff" .. (col or "ffffff") .. "|Hitem:" .. id .. ":0:0:0|h[" .. name .. "]|h|r" end
+  -- eigene Bank: Bankfach (28 Plaetze) und eine Tasche (Id 5, 10 Plaetze)
+  local personal = { [-1] = { [1] = { lnk(100, "Eisenbarren"), 20, "ICON1" }, [5] = { lnk(101, "Netherschal", "a335ee"), 1, "ICON2" } }, [5] = { [2] = { lnk(102, "Heiltrank"), 5, "ICON3" } } }
+  local open = false
+  env.GetContainerNumSlots = function(b) if not open then return 0 end return b == -1 and 28 or (b == 5 and 10 or 0) end
+  env.GetContainerItemInfo = function(b, s) local it = personal[b] and personal[b][s]; if not it then return nil end return it[3], it[2], false, 1, false, false, it[1] end
+  env.GetBagName = function(b) return b == 5 and "Tuchtasche" or nil end
+  H.fire(env, "BANKFRAME_OPENED"); open = true
+  H.advance(env, 3)
+  local src = B.Source("personal")
+  check(src ~= nil, "Bank nach dem Oeffnen gespeichert"); eq(#src.containers, 2, "Bankfach und Tasche")
+  eq(src.containers[1].name, "Bankfach", "Bankfach benannt"); eq(src.containers[2].name, "Tuchtasche", "Tasche benannt")
+  local items = B.Items(src); eq(#items, 3, "3 Gegenstaende"); eq(items[1].n, 20, "Anzahl uebernommen")
+  eq(#B.Items(src, 5), 1, "ein Fach filtern"); eq(#B.Items(src, nil, "netherschal"), 1, "Suche nach Namen (Gross/Klein egal)"); eq(#B.Items(src, nil, "zzz"), 0, "Suche ohne Treffer")
+  check(B.LinkColor(items[2].link)[3] > 0.9 and B.LinkColor(items[2].link)[2] < 0.3, "Qualitaetsfarbe aus dem Link (episch = lila)")
+  -- Aenderung bei offener Bank wird nachgezogen
+  personal[-1][2] = { lnk(103, "Silbererz"), 7, "ICON4" }
+  H.fire(env, "BAG_UPDATE"); H.advance(env, 3)
+  eq(#B.Items(B.Source("personal")), 4, "Aenderung bei offener Bank uebernommen")
+  -- Schliessen: Bank nicht mehr lesbar -> gespeicherter Stand bleibt
+  open = false; H.fire(env, "BANKFRAME_CLOSED"); H.advance(env, 3)
+  eq(#B.Items(B.Source("personal")), 4, "nach dem Schliessen bleibt der Stand erhalten")
+  H.fire(env, "BAG_UPDATE"); H.advance(env, 3)
+  eq(#B.Items(B.Source("personal")), 4, "ohne offene Bank wird nichts gelesen/ueberschrieben")
+  -- Gildenbank: 3 Faecher (Fach 3 nicht sichtbar), Daten je Fach nach Abfrage
+  local gtabs = { { "Allgemein", "GI1", true }, { "Verbrauch", "GI2", true }, { "Geheim", "GI3", false } }
+  local gitems = { [1] = { [1] = { lnk(200, "Leinenverband"), 30, "G1" } }, [2] = { [4] = { lnk(201, "Mana-Trank"), 12, "G2" }, [9] = { lnk(202, "Elixier"), 2, "G3" } } }
+  local queried = {}
+  env.GetNumGuildBankTabs = function() return 3 end
+  env.GetGuildBankTabInfo = function(t) local x = gtabs[t]; return x[1], x[2], x[3] end
+  env.QueryGuildBankTab = function(t) queried[#queried + 1] = t end
+  env.GetGuildBankItemLink = function(t, s) local it = gitems[t] and gitems[t][s]; return it and it[1] or nil end
+  env.GetGuildBankItemInfo = function(t, s) local it = gitems[t] and gitems[t][s]; if not it then return nil end return it[3], it[2], false end
+  env.GetCurrentGuildBankTab = function() return 1 end
+  env.GetGuildBankMoney = function() return 12345678 end
+  H.fire(env, "GUILDBANKFRAME_OPENED"); H.advance(env, 8)
+  eq(table.concat(queried, ","), "1,2", "nur sichtbare Faecher werden abgefragt")
+  local g = B.Source("guild")
+  check(g ~= nil, "Gildenbank gespeichert"); eq(#g.containers, 2, "2 Faecher"); eq(g.containers[2].name, "Verbrauch", "Fachname"); eq(g.money, 12345678, "Gildengold")
+  eq(#B.Items(g), 3, "3 Gegenstaende in der Gildenbank"); eq(#B.Items(g, 2), 2, "Fach 2: 2 Gegenstaende")
+  check(B.Progress() == nil, "Abfrage beendet: kein Fortschritt mehr")
+  -- nichts davon im Snapshot
+  H.fire(env, "PLAYER_LOGOUT")
+  local snap = env.GuildHorizonDB.snapshot
+  check(snap ~= nil and snap.bank == nil and env.GuildHorizonDB.bank ~= nil, "Bankdaten stehen ausserhalb des Snapshots")
+  -- Anzeige
+  env.SlashCmdList.GUILDHORIZON("bank")
+  local UI, w = ns.UI, ns.UI.w
+  check(UI.tab == 8 and w.pages[8]:IsShown() and w.bank ~= nil, "/gh bank oeffnet den Reiter Bank")
+  eq(UI.bank.src, "personal", "/gh bank zeigt zuerst die eigene Bank")
+  local K = w.bank
+  check(K.cells[1]:IsShown() and K.cells[4]:IsShown() and not K.cells[5]:IsShown(), "4 Symbole in der eigenen Bank"); eq(K.cells[1].cnt:GetText(), "20", "Anzahl am Symbol")
+  check(K.title:GetText():find("Glorius", 1, true), "Titel nennt den Charakter")
+  K.src.guild:Click()
+  eq(UI.bank.src, "guild", "Klick wechselt zur Gildenbank"); check(K.cells[3]:IsShown() and not K.cells[4]:IsShown(), "3 Symbole in der Gildenbank")
+  check(K.money:GetText():find("1234 G", 1, true), "Gildengold angezeigt: " .. tostring(K.money:GetText()))
+  K.conts[3]:Click(); eq(UI.bank.cont, 2, "Fach waehlen"); check(K.cells[2]:IsShown() and not K.cells[3]:IsShown(), "nur Fach 2")
+  K.edit:SetText("mana"); K.edit.scripts.OnTextChanged(K.edit, true)
+  check(K.cells[1]:IsShown() and not K.cells[2]:IsShown(), "Suche filtert")
+  env.SlashCmdList.GUILDHORIZON("bank gilde"); eq(UI.bank.src, "guild", "/gh bank gilde")
+  check(ns.state.lastError == nil, "ohne Addon-Fehler")
+  -- ohne Gilde: nichts wird gelesen
+  local env2, ns2 = fresh({ not_in_guild = true })
+  H.login(env2, ns2)
+  env2.GetContainerNumSlots = function() return 28 end
+  H.fire(env2, "BANKFRAME_OPENED"); H.advance(env2, 3)
+  check(ns2.Bank.Source("personal") == nil, "ohne Gilde ruht auch die Bank")
 end
 
 -- RaidCoverage 0.2.0: aktuelle Gruppe/Raid einlesen

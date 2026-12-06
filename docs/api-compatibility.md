@@ -286,3 +286,12 @@ Keine neuen Spiel-APIs; neu genutzt an vorhandenen Widgets:
 | `GetRaidRosterInfo(i)` | Name, Untergruppe, Stufe, Klassen-Token je Raid-Mitglied (i = 1..40) | unverified, Classic-Signatur angenommen |
 | `UnitName/UnitClass/UnitLevel("raidN"/"partyN"/"player")` | Fallback ohne `GetRaidRosterInfo` und für 5er-Gruppen | unverified für Forever; `UnitClass` auf `raidN` wird schon im Würfel-Feed genutzt |
 Fehlende Funktionen → „Keine Gruppe gefunden“, kein Fehler. Skillungen sind nicht auslesbar (kein Inspect).
+
+## 0.26.0 – Bank-Reiter (alles unverified)
+| API | Verwendung |
+| --- | --- |
+| Ereignisse `BANKFRAME_OPENED`, `BANKFRAME_CLOSED`, `BAG_UPDATE`, `PLAYERBANKSLOTS_CHANGED`, `PLAYERBANKBAGSLOTS_CHANGED` | eigene Bank lesen (BAG_UPDATE nur registriert, solange die Bank offen ist) |
+| `GetContainerNumSlots`, `GetContainerItemInfo`, `GetContainerItemLink` (alternativ `C_Container.*`), `GetBagName`, `NUM_BAG_SLOTS`, `NUM_BANKBAGSLOTS` | Behälter -1 (Bankfach) und 5..11 (Banktaschen) |
+| Ereignisse `GUILDBANKFRAME_OPENED`, `GUILDBANKFRAME_CLOSED`, `GUILDBANKBAGSLOTS_CHANGED` | Gildenbank lesen |
+| `GetNumGuildBankTabs`, `GetGuildBankTabInfo`, `QueryGuildBankTab`, `GetGuildBankItemInfo`, `GetGuildBankItemLink`, `GetCurrentGuildBankTab`, `GetGuildBankMoney` | Fächer abfragen/lesen (98 Plätze je Fach) |
+Alle Aufrufe über `ns.call` (pcall); fehlende Funktionen → leerer Reiter, kein Fehler.

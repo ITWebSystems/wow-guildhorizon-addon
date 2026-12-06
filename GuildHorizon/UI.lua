@@ -424,12 +424,13 @@ local NAV = {
   { title = "Spiele",        icon = "INV_Misc_Dice_01" },
   { title = "Makros",        icon = "INV_Scroll_06" },
   { title = "Mitglieder",    icon = "INV_Misc_GroupNeedMore" },
+  { title = "Bank",          icon = "INV_Misc_Bag_10" },
   { title = "Info",          icon = "INV_Misc_Book_09" },
 }
 UI.NAV = NAV
 UI.TABS = {}
 for i, n in ipairs(NAV) do UI.TABS[i] = n.title end
-UI.TAB_GAMES, UI.TAB_MACROS, UI.TAB_MEMBERS, UI.TAB_INFO = 5, 6, 7, 8
+UI.TAB_GAMES, UI.TAB_MACROS, UI.TAB_MEMBERS, UI.TAB_BANK, UI.TAB_INFO = 5, 6, 7, 8, 9
 UI.ROWS_PER_PAGE = 5
 UI.ROLL_ROWS, UI.ROLL_ROW_H = 6, 60
 UI.ROW_H = 74
@@ -525,7 +526,7 @@ local function treeNodes()
 end
 
 -- Ohne Gilde ruhen alle Funktionen: Seiten, die Gildendaten zeigen oder erzeugen, werden von einer Hinweiskarte verdeckt.
-UI.GUILD_PAGES = { 1, 2, 3, 5, 7 }
+UI.GUILD_PAGES = { 1, 2, 3, 5, 7, 8 }
 function UI.BuildNoGuild(page, w)
   local ov = card(page, 0, 0, UI.BODY_W, UI.BODY_H, "bg", UI.R.panel)
   ov:SetFrameLevel((page:GetFrameLevel() or 1) + 50)
@@ -572,7 +573,8 @@ function UI.Refresh()
   elseif tab == 5 then if UI.RefreshGames then UI.RefreshGames() end
   elseif tab == 6 then if UI.RefreshMacros then UI.RefreshMacros() end
   elseif tab == 7 then if UI.RefreshMembers then UI.RefreshMembers() end
-  elseif tab == 8 then
+  elseif tab == 8 then if UI.RefreshBank then UI.RefreshBank() end
+  elseif tab == 9 then
     UI.RefreshInfo()
     if UI.infoSub == "C" then w.creditsText:SetText(UI.CreditsText()) end
   end
@@ -586,9 +588,9 @@ function UI.RefreshNav()
   local th = ns.THEME_BY_ID[UI.themeId]
   local nr = #ns.Rolls.History()
   local idle = not ns.Active()
-  local subs = { head, pts .. " Punkte  ·  " .. got .. "/" .. total, nr == 1 and "1 Wurf gespeichert" or (nr .. " Würfe gespeichert"), th and th.name or "", UI.GamesSub and UI.GamesSub() or "", UI.MacrosSub and UI.MacrosSub() or "", UI.MembersSub and UI.MembersSub() or "", "v" .. ns.VERSION }
+  local subs = { head, pts .. " Punkte  ·  " .. got .. "/" .. total, nr == 1 and "1 Wurf gespeichert" or (nr .. " Würfe gespeichert"), th and th.name or "", UI.GamesSub and UI.GamesSub() or "", UI.MacrosSub and UI.MacrosSub() or "", UI.MembersSub and UI.MembersSub() or "", UI.BankSub and UI.BankSub() or "", "v" .. ns.VERSION }
   if idle then   -- ohne Gilde ruhen Gildenruhm, Wuerfel und Spiele
-    for _, i in ipairs({ 2, 3, 5, 7 }) do subs[i] = "ruht – keine Gilde" end
+    for _, i in ipairs({ 2, 3, 5, 7, 8 }) do subs[i] = "ruht – keine Gilde" end
   end
   for i, n in ipairs(w.nav) do n.sub:SetText(subs[i]) end
   local c = C[lvl] or C.idle
@@ -1013,8 +1015,8 @@ end
 -- ---------------------------------------------------------------- Aufbau
 local function navItem(parent, i, nav)
   local b = create("Button", nil, parent)
-  b:SetSize(UI.NAV_W, 54)
-  b:SetPoint("TOPLEFT", parent, "TOPLEFT", 16, -88 - (i - 1) * 60)
+  b:SetSize(UI.NAV_W, 48)
+  b:SetPoint("TOPLEFT", parent, "TOPLEFT", 16, -88 - (i - 1) * 52)
   b.surf = surface(b, "panel", UI.R.tab)   -- ohne 1-px-Rand: Auswahl zeigt Akzentleiste und goldenen Unterstrich (sauber bei jedem Maßstab)
   b.bar = create("Frame", nil, b); b.bar:SetSize(4, 28); b.bar:SetPoint("LEFT", b, "LEFT", 0, 0)
   b.bar.surf = surface(b.bar, "accentLight", 2)
@@ -1022,14 +1024,14 @@ local function navItem(parent, i, nav)
   b.under:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 10, 2); b.under:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -10, 2); b.under:SetHeight(1)
   b.bar:SetFrameLevel((b:GetFrameLevel() or 1) + 2)
   b.bar:Hide()
-  local ring = create("Frame", nil, b); ring:SetSize(38, 38); ring:SetPoint("TOPLEFT", b, "TOPLEFT", 9, -8)
+  local ring = create("Frame", nil, b); ring:SetSize(36, 36); ring:SetPoint("TOPLEFT", b, "TOPLEFT", 9, -6)
   ring.surf = surface(ring, "bg", UI.R.small, "line")
   local ic = ring:CreateTexture(nil, "ARTWORK"); ic:SetSize(30, 30); ic:SetPoint("CENTER", ring, "CENTER", 0, 0)
   ic:SetTexture(iconPath(nav.icon))
   b.ring = ring
-  b.title = text(b, 13, "text", "LEFT", "display"); b.title:SetPoint("TOPLEFT", b, "TOPLEFT", 56, -12); b.title:SetWidth(UI.NAV_W - 66)
+  b.title = text(b, 13, "text", "LEFT", "display"); b.title:SetPoint("TOPLEFT", b, "TOPLEFT", 56, -8); b.title:SetWidth(UI.NAV_W - 66)
   b.title:SetText(nav.title)
-  b.sub = text(b, 12, "muted", "LEFT"); b.sub:SetPoint("TOPLEFT", b, "TOPLEFT", 56, -30); b.sub:SetWidth(UI.NAV_W - 66)
+  b.sub = text(b, 12, "muted", "LEFT"); b.sub:SetPoint("TOPLEFT", b, "TOPLEFT", 56, -26); b.sub:SetWidth(UI.NAV_W - 66)
   b.st = { sel = false, hover = false }
   local function apply()
     b.surf:SetRole((b.st.sel and "panel2") or (b.st.hover and "hover") or "panel")
@@ -1820,7 +1822,8 @@ function UI.Create()
   UI.buildPage = 5; if UI.BuildGames then UI.BuildGames(w.pages[5], w) end
   UI.buildPage = 6; if UI.BuildMacros then UI.BuildMacros(w.pages[6], w) end
   UI.buildPage = 7; if UI.BuildMembers then UI.BuildMembers(w.pages[7], w) end
-  UI.buildPage = 8; buildInfo(w.pages[8], w); UI.SetInfoSub(UI.infoSub or "I")
+  UI.buildPage = 8; if UI.BuildBank then UI.BuildBank(w.pages[8], w) end
+  UI.buildPage = 9; buildInfo(w.pages[9], w); UI.SetInfoSub(UI.infoSub or "I")
   w.noGuild = {}
   for _, i in ipairs(UI.GUILD_PAGES) do UI.buildPage = i; w.noGuild[i] = UI.BuildNoGuild(w.pages[i], w) end
   UI.buildPage = nil

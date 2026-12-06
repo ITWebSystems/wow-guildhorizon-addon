@@ -48,7 +48,7 @@ end
 
 local function help()
   ns.say("Befehle: /gh - Fenster oeffnen/schliessen | /gh status - Zustand im Chat | /gh scan - jetzt erfassen | "
-         .. "/gh ruhm - Gildenruhm | /gh log - Kill-Protokoll | /gh spiele - Tetris und Gilden-Bestenliste | /gh makros - Makro-Sammlung | /gh wuerfel - letzte Bedarf/Gier-Wuerfe | /gh raid - RaidCoverage laden/öffnen | /gh guide - RaidGuide (Boss-Taktik) laden/öffnen | /gh hud - Banner/Feed/Beute-Hinweis verschieben | /gh beutetest - Beute-Hinweis testen | /gh beutestatus - Diagnose | /gh wurftest [Item-Nr. ...] - Test-Wuerfelfeed (ohne Nr.: 3 Gegenstaende parallel) | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
+         .. "/gh ruhm - Gildenruhm | /gh log - Kill-Protokoll | /gh spiele - Tetris und Gilden-Bestenliste | /gh makros - Makro-Sammlung | /gh bank [gilde] - gespeicherter Inhalt von Bank/Gildenbank | /gh wuerfel - letzte Bedarf/Gier-Wuerfe | /gh raid - RaidCoverage laden/öffnen | /gh guide - RaidGuide (Boss-Taktik) laden/öffnen | /gh hud - Banner/Feed/Beute-Hinweis verschieben | /gh beutetest - Beute-Hinweis testen | /gh beutestatus - Diagnose | /gh wurftest [Item-Nr. ...] - Test-Wuerfelfeed (ohne Nr.: 3 Gegenstaende parallel) | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
   ns.say("Daten landen in GuildHorizonDB; der Companion laedt sie nach /reload oder Abmelden hoch. Dieses Addon nutzt kein Netzwerk; nur die Spiel-Bestwerte gehen per Addon-Nachricht an den Gildenkanal (abschaltbar: Einstellungen > Gilden-Sync).")
 end
 
@@ -88,6 +88,10 @@ local function dispatch(msg)
     if not (ns.UI and ns.UI.Show(2)) then help() end
   elseif cmd == "makros" or cmd == "macros" then
     if not (ns.UI and ns.UI.Show(ns.UI.TAB_MACROS or 6)) then help() end
+  elseif cmd == "bank" then
+    if ns.UI and ns.UI.BankSelect then ns.UI.BankSelect((words[2] == "gilde" or words[2] == "guild") and "guild" or "personal") end
+    if not (ns.UI and ns.UI.Show(ns.UI.TAB_BANK or 8)) then help() end
+    if ns.UI and ns.UI.RefreshBank then pcall(ns.UI.RefreshBank) end
   elseif cmd == "spiele" or cmd == "tetris" or cmd == "games" then
     if not (ns.UI and ns.UI.Show(ns.UI.TAB_GAMES or 5)) then help() end
   elseif cmd == "status" then status()
