@@ -11,7 +11,10 @@ local _, ns = ...
 local B = {}
 ns.Bank = B
 
-B.EVENT_LIST = { "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED", "GUILDBANKBAGSLOTS_CHANGED" }
+B.EVENT_LIST = { "BANKFRAME_OPENED", "BANKFRAME_CLOSED", "GUILDBANKFRAME_OPENED", "GUILDBANKFRAME_CLOSED", "GUILDBANKBAGSLOTS_CHANGED",
+  "PLAYER_INTERACTION_MANAGER_FRAME_SHOW", "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" }   -- die beiden letzten: neuere Clients (Typ 10 = Gildenbank), UNVERIFIED
+B.GUILD_BANKER_TYPE = 10
+B.seen = {}                 -- Diagnose: wie oft kam welches Ereignis seit dem Login (/gh bankdebug)
 B.BAG_EVENTS = { "BAG_UPDATE", "PLAYERBANKSLOTS_CHANGED", "PLAYERBANKBAGSLOTS_CHANGED" }   -- nur solange die Bank offen ist (BAG_UPDATE feuert sonst dauernd)
 B.ISEVENT = {}
 for _, ev in ipairs(B.EVENT_LIST) do B.ISEVENT[ev] = true end
@@ -194,7 +197,8 @@ local function guildStep(now)
   state.guildWait = now + B.QUERY_WAIT
 end
 
-function B.OnEvent(event)
+function B.OnEvent(event, arg1)
+  B.seen[event] = (B.seen[event] or 0) + 1
   if not ns.Active() then return end
   local now = ns.now()
   if event == "BANKFRAME_OPENED" then
@@ -209,26 +213,44 @@ function B.OnEvent(event)
   elseif event == "BAG_UPDATE" or event == "PLAYERBANKSLOTS_CHANGED" or event == "PLAYERBANKBAGSLOTS_CHANGED" then
     if state.personalOpen then state.personalDirty = true; state.due = state.due or (now + B.DEBOUNCE) end
   elseif event == "GUILDBANKFRAME_OPENED" then
-    state.guildOpen = true
-    local q = {}
-    for t = 1, guildTabCount() do
-      local info = tabInfo(t)
-      if info and info.viewable then q[#q + 1] = t end
-    end
-    state.guildQueue, state.guildTotal = q, #q
-    B.ReadMoney()
-    guildStep(now)
-  elseif event == "GUILDBANKFRAME_CLOSED" then
-    state.guildOpen, state.guildQueue, state.guildWait, state.guildTab = false, nil, nil, nil
+    B.OpenGuild(now)
+  elseif event == "PLAYER_INTERACTION_MANAGER_FRAME_SHOW" then
+    if arg1 == B.GUILD_BANKER_TYPE then B.OpenGuild(now) end
+  elseif event == "GUILDBANKFRAME_CLOSED" or (event == "PLAYER_INTERACTION_MANAGER_FRAME_HIDE" and arg1 == B.GUILD_BANKER_TYPE) then
+    state.guildOpen, state.guildQueue, state.guildWait, state.guildTab, state.guildRetry = false, nil, nil, nil, nil
   elseif event == "GUILDBANKBAGSLOTS_CHANGED" then
-    if state.guildOpen then
-      -- das angezeigte Fach (vom Spieler gewaehlt oder nach Ein-/Auszahlung) sofort uebernehmen
-      local ok, cur = ns.call("GetCurrentGuildBankTab")
-      cur = ok and num(cur) or nil
-      if cur and cur ~= state.guildTab then pcall(B.ReadGuildTab, cur) end
-      B.ReadMoney()
-    end
+    if not state.guildOpen then B.OpenGuild(now) end   -- Oeffnen-Ereignis fehlt in diesem Client: die Daten kommen trotzdem
+    -- das angezeigte Fach (vom Spieler gewaehlt oder nach Ein-/Auszahlung) sofort uebernehmen
+    local ok, cur = ns.call("GetCurrentGuildBankTab")
+    cur = ok and num(cur) or nil
+    if cur and cur ~= state.guildTab then pcall(B.ReadGuildTab, cur) end
+    B.ReadMoney()
+    if state.guildRetry then B.BuildGuildQueue(now) end
   end
+end
+
+-- Gildenbank wurde geoeffnet: lesbare Faecher nacheinander abfragen. Ist die Fachzahl noch 0 (Client liefert sie spaeter), wird bis zu 6 s nachgefasst.
+function B.BuildGuildQueue(now)
+  local q = {}
+  for t = 1, guildTabCount() do
+    local info = tabInfo(t)
+    if info and info.viewable then q[#q + 1] = t end
+  end
+  if #q == 0 then
+    state.guildRetry = (state.guildRetry or 0) + 1
+    if state.guildRetry > 6 then state.guildRetry = nil else state.guildRetryAt = now + 1 end
+    return
+  end
+  state.guildRetry, state.guildRetryAt = nil, nil
+  state.guildQueue, state.guildTotal = q, #q
+  guildStep(now)
+end
+
+function B.OpenGuild(now)
+  state.guildOpen = true
+  state.guildRetry = 0
+  B.ReadMoney()
+  B.BuildGuildQueue(now)
 end
 
 function B.Tick(now)
@@ -239,6 +261,19 @@ function B.Tick(now)
   if state.second and now >= state.second then
     state.second = nil
     if state.personalOpen then pcall(B.ScanPersonal) end
+  end
+  if state.guildOpen and state.guildRetry and state.guildRetryAt and now >= state.guildRetryAt then
+    state.guildRetryAt = nil
+    B.BuildGuildQueue(now)
+  end
+  -- Fallback: kommt kein Oeffnen-Ereignis, aber das Gildenbank-Fenster ist sichtbar, gilt sie als geoeffnet
+  if not state.guildOpen and (not state.poll or now >= state.poll) then
+    state.poll = now + 1
+    local fr = _G and _G.GuildBankFrame
+    if type(fr) == "table" and type(fr.IsShown) == "function" then
+      local ok, shown = pcall(fr.IsShown, fr)
+      if ok and shown then B.seen.poll = (B.seen.poll or 0) + 1; B.OpenGuild(now) end
+    end
   end
   if state.guildWait and now >= state.guildWait then
     local t = state.guildTab
@@ -257,6 +292,20 @@ function B.Progress()
     return "Fach " .. math.min(done, state.guildTotal) .. " von " .. state.guildTotal
   end
   return nil
+end
+
+-- Diagnose fuer /gh bankdebug: welche Funktionen/Ereignisse gibt es im Client?
+function B.Debug()
+  local lines = {}
+  for _, fn in ipairs({ "GetNumGuildBankTabs", "GetGuildBankTabInfo", "QueryGuildBankTab", "GetGuildBankItemLink", "GetGuildBankItemInfo", "GetCurrentGuildBankTab", "GetGuildBankMoney" }) do
+    local ok, a, b, c = ns.call(fn, 1, 1)
+    lines[#lines + 1] = fn .. ": " .. (ns.api(fn) and "vorhanden" or "FEHLT") .. (ok and (" -> " .. tostring(a) .. ", " .. tostring(b) .. ", " .. tostring(c)) or "")
+  end
+  local ev = {}
+  for _, e in ipairs(B.EVENT_LIST) do ev[#ev + 1] = e .. "=" .. (B.seen[e] or 0) end
+  lines[#lines + 1] = "Ereignisse: " .. table.concat(ev, ", ") .. ", Fenster-Erkennung=" .. (B.seen.poll or 0)
+  lines[#lines + 1] = "GuildBankFrame: " .. type(_G and _G.GuildBankFrame) .. ", Gildenbank offen: " .. tostring(state.guildOpen == true) .. ", Gilde: " .. tostring(B.GuildKey())
+  return lines
 end
 
 function B.IsOpen() return state.personalOpen == true, state.guildOpen == true end

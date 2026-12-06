@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.26.1] – 2026-12-06 (Gildenbank-Erkennung robuster, Diagnose `/gh bankdebug`)
+
+### Behoben
+- **Gildenbank wurde im Client nicht gespeichert** (eigene Bank funktionierte). Mögliche Ursachen sind abgefangen, **im echten Client NOT VERIFIED**: (1) Der Client meldet die Fachzahl beim Öffnen noch als 0 → es wird bis zu 6 s nachgefasst; (2) `GUILDBANKFRAME_OPENED` kommt nicht → `GUILDBANKBAGSLOTS_CHANGED` und das Sichtbarwerden von `GuildBankFrame` gelten ebenfalls als „geöffnet“; (3) neuere Clients → zusätzlich `PLAYER_INTERACTION_MANAGER_FRAME_SHOW/HIDE` (Typ 10).
+
+### Hinzugefügt
+- **`/gh bankdebug`**: zeigt, welche Gildenbank-Funktionen es im Client gibt (mit Rückgabewerten) und wie oft welches Bank-Ereignis seit dem Login kam.
+
 ## [0.26.0] – 2026-12-06 (Bank-Reiter: Inhalt von Bank und Gildenbank unterwegs nachsehen)
 
 ### Hinzugefügt

@@ -92,6 +92,8 @@ local function dispatch(msg)
     if ns.UI and ns.UI.BankSelect then ns.UI.BankSelect((words[2] == "gilde" or words[2] == "guild") and "guild" or "personal") end
     if not (ns.UI and ns.UI.Show(ns.UI.TAB_BANK or 8)) then help() end
     if ns.UI and ns.UI.RefreshBank then pcall(ns.UI.RefreshBank) end
+  elseif cmd == "bankdebug" then
+    if ns.Bank then for _, l in ipairs(ns.Bank.Debug()) do ns.say(l) end end
   elseif cmd == "spiele" or cmd == "tetris" or cmd == "games" then
     if not (ns.UI and ns.UI.Show(ns.UI.TAB_GAMES or 5)) then help() end
   elseif cmd == "status" then status()

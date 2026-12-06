@@ -248,7 +248,7 @@ local function handleEvent(event, arg1, ...)
     if ns.Games and S.active then ns.Games.OnAddon(arg1, ...) end
     if ns.Members and S.active then ns.Members.OnAddon(arg1, ...) end
   elseif ns.Bank and (ns.Bank.ISEVENT[event]) then
-    if S.active then ns.Bank.OnEvent(event) end
+    if S.active then ns.Bank.OnEvent(event, arg1) else ns.Bank.seen[event] = (ns.Bank.seen[event] or 0) + 1 end
   elseif event == "PLAYER_ENTERING_WORLD" then
     if ns.Rolls and S.active then ns.Rolls.SyncActive() end
   elseif event == "LOOT_HISTORY_UPDATE_DROP" or event == "LOOT_HISTORY_UPDATE_ENCOUNTER" then

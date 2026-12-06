@@ -2289,6 +2289,18 @@ do
   check(g ~= nil, "Gildenbank gespeichert"); eq(#g.containers, 2, "2 Faecher"); eq(g.containers[2].name, "Verbrauch", "Fachname"); eq(g.money, 12345678, "Gildengold")
   eq(#B.Items(g), 3, "3 Gegenstaende in der Gildenbank"); eq(#B.Items(g, 2), 2, "Fach 2: 2 Gegenstaende")
   check(B.Progress() == nil, "Abfrage beendet: kein Fortschritt mehr")
+  -- 0.26.1: Fachzahl kommt erst spaeter / kein Oeffnen-Ereignis, nur GUILDBANKBAGSLOTS_CHANGED
+  H.fire(env, "GUILDBANKFRAME_CLOSED"); queried = {}
+  local late = 0
+  env.GetNumGuildBankTabs = function() return late end
+  H.fire(env, "GUILDBANKFRAME_OPENED"); H.advance(env, 2)
+  eq(#queried, 0, "Fachzahl 0: noch keine Abfrage")
+  late = 3; H.advance(env, 4)
+  eq(table.concat(queried, ","), "1,2", "Fachzahl spaeter da: es wird nachgefasst")
+  H.fire(env, "GUILDBANKFRAME_CLOSED"); queried = {}
+  H.fire(env, "GUILDBANKBAGSLOTS_CHANGED"); H.advance(env, 6)
+  check(#queried >= 1, "ohne Oeffnen-Ereignis reicht GUILDBANKBAGSLOTS_CHANGED")
+  check(#B.Debug() >= 8 and (B.seen.GUILDBANKBAGSLOTS_CHANGED or 0) >= 1, "Diagnose /gh bankdebug")
   -- nichts davon im Snapshot
   H.fire(env, "PLAYER_LOGOUT")
   local snap = env.GuildHorizonDB.snapshot
