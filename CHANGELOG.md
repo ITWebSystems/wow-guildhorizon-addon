@@ -2,6 +2,17 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.27.1] – 2026-12-06 (Bank: Taschengrößen, Klassenfarben, Quadrat-Fehler)
+
+### Hinzugefügt
+- **Taschengrößen:** Beim Bank-Scan wird die Größe jeder Bank-Tasche gespeichert. Der Taschenknopf zeigt sie („10er Tuchta…“), die Infozeile nennt „Plätze belegt/gesamt“ und „Taschen 18er 16er …“. Gilt für bereits gespeicherte Banken erst nach dem nächsten Öffnen der Bank.
+- **Klassenfarben:** Charaktername in der Aufklappliste, im Auswahlknopf, im Titel und in der Ansicht „Alle Charaktere“ (Knöpfe) erscheint in Klassenfarbe; die Klasse wird beim Scan mitgespeichert (bis zum nächsten Öffnen der Bank bleibt die Farbe weiß/neutral).
+
+### Behoben
+- Der Pfeil „▾“ im Auswahlknopf erschien im Spiel als Quadrat (Zeichen nicht in der Schrift) → ersetzt durch ein „v“.
+
+Im echten Client NOT VERIFIED (Mock-Tests: 4097 Prüfungen).
+
 ## [0.27.0] – 2026-12-06 (Bank: Charakter-Aufklappliste, charakterweite Suche)
 
 ### Geändert

@@ -55,7 +55,7 @@ function B.Chars()
   local out = {}
   if not bank then return out end
   for key, c in pairs(bank.chars) do
-    if type(c) == "table" then out[#out + 1] = { key = key, name = c.name or key, at = c.at or 0 } end
+    if type(c) == "table" then out[#out + 1] = { key = key, name = c.name or key, at = c.at or 0, class = c.class } end
   end
   table.sort(out, function(a, b) local x, y = string.lower(a.name), string.lower(b.name); if x ~= y then return x < y end return a.key < b.key end)   -- alphabetisch (stabile Reihenfolge in der Aufklappliste)
   return out
@@ -125,10 +125,12 @@ function B.ScanPersonal()
         if link then items[#items + 1] = { s = s, l = ns.trunc(link, 200), n = count, i = icon } end
       end
       total = total + #items
-      containers[#containers + 1] = { id = id, name = bagName(id), items = items }
+      containers[#containers + 1] = { id = id, name = bagName(id), size = n, items = items }
     end
   end
-  bank.chars[key] = { name = ns.MyName(), at = ns.now(), containers = containers }
+  local okc, _, cls = ns.call("UnitClass", "player")
+  local old = bank.chars[key]
+  bank.chars[key] = { name = ns.MyName(), at = ns.now(), containers = containers, class = (okc and type(cls) == "string" and cls ~= "") and cls or (old and old.class) or nil }
   state.personalDirty = false
   return total
 end
@@ -346,7 +348,7 @@ function B.Source(kind, charKey)
           items[#items + 1] = { l = it.l, n = it.n, i = it.i, s = it.s, wh = (c.name or ch.key) .. " – " .. (cont.name or "?") }
         end
       end
-      list[#list + 1] = { id = ch.key, name = c.name or ch.key, items = items }
+      list[#list + 1] = { id = ch.key, name = c.name or ch.key, items = items, class = c.class }
       if c.at and (not at or c.at > at) then at = c.at end
     end
     return { containers = list, at = at, title = "alle Charaktere", all = true }
@@ -354,7 +356,7 @@ function B.Source(kind, charKey)
   local key = charKey or B.CharKey()
   local c = key and bank.chars[key]
   if not c then return nil end
-  return { containers = c.containers or {}, at = c.at, title = c.name or key, key = key }
+  return { containers = c.containers or {}, at = c.at, title = c.name or key, key = key, class = c.class }
 end
 
 -- Flache Liste { link, n, icon, where, name } (optional ein Behaelter, Suchtext)

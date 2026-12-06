@@ -25,6 +25,14 @@ function UI.BankSub()
   return "Stand " .. UI.ago(math.max(0, ns.now() - at))
 end
 
+local function classRGB(cls)
+  local cc = cls and UI.CLASS_COLORS and UI.CLASS_COLORS[cls]
+  if cc then return cc end
+  local t = UI.COLORS.text
+  return { t[1], t[2], t[3] }
+end
+local function tint(fs, cls) local c = classRGB(cls); pcall(fs.SetTextColor, fs, c[1], c[2], c[3]) end
+
 local function tip(owner, cell)
   local t = ns.api("GameTooltip")
   if type(t) ~= "table" then return end
@@ -85,7 +93,7 @@ function UI.BuildBank(p, w)
 
   local lc = card(p, 0, -40, UI.BODY_W, 516)
   K.title = text(lc, 15, "bone", "LEFT", "medium"); K.title:SetPoint("TOPLEFT", lc, "TOPLEFT", 18, -14); K.title:SetWidth(430)
-  K.info = text(lc, 12, "muted", "LEFT"); K.info:SetPoint("TOPLEFT", lc, "TOPLEFT", 18, -34); K.info:SetWidth(430)
+  K.info = text(lc, 12, "muted", "LEFT"); K.info:SetPoint("TOPLEFT", lc, "TOPLEFT", 18, -34); K.info:SetWidth(UI.BODY_W - 36)
   K.money = text(lc, 13, "accentHi", "RIGHT", "medium"); K.money:SetPoint("TOPRIGHT", lc, "TOPRIGHT", -18, -16); K.money:SetWidth(260)
   K.conts = {}
   for i = 1, 9 do
@@ -150,7 +158,8 @@ function UI.RefreshBank()
     end
     if #chars > 1 then
       local cur = st.all and "Alle Charaktere" or chars[st.charIdx].name
-      K.charBtn.label:SetText(ns.trunc(cur, 18) .. "  ▾"); K.charBtn:Show()
+      K.charBtn.label:SetText(ns.trunc(cur, 18) .. "  v"); K.charBtn:Show()
+      tint(K.charBtn.label, (not st.all) and chars[st.charIdx].class or nil)
       local entries = { { all = true, name = "Alle Charaktere" } }
       for i, c in ipairs(chars) do entries[#entries + 1] = { idx = i, name = c.name } end
       local n = math.min(#entries, 12)
@@ -172,6 +181,7 @@ function UI.RefreshBank()
         if mb then
           if e then
             mb.entry = e; mb.label:SetText(ns.trunc(e.name, 22)); mb:SetActive(e.all and st.all or (not st.all and e.idx == st.charIdx)); mb:Show()
+            tint(mb.label, e.idx and chars[e.idx].class or nil)
           else mb:Hide() end
         end
       end
@@ -191,8 +201,11 @@ function UI.RefreshBank()
     local l = labels[i]
     if l then
       b.cid = l.id
-      b.label:SetText(ns.trunc(l.name, 11))
+      local lbl = l.name
+      if l.size and l.id ~= -1 then lbl = l.size .. "er " .. lbl end   -- Taschengroesse (6er, 8er, ...)
+      b.label:SetText(ns.trunc(lbl, 11))
       b:SetActive(l.id == st.cont)
+      tint(b.label, l.class)
       b:Show()
     else b:Hide() end
   end
@@ -214,11 +227,22 @@ function UI.RefreshBank()
   local pOpen, gOpen = ns.Bank.IsOpen()
   if src then
     K.title:SetText((st.src == "guild" and "Gildenbank" or "Bank") .. " – " .. tostring(src.title or ""))
+    local bagTxt = ""
+    if st.src == "personal" and not src.all then
+      local sizes, tot, used = {}, 0, 0
+      for _, c in ipairs(conts) do
+        tot = tot + (c.size or 0); used = used + #c.items
+        if c.id ~= -1 and c.size then sizes[#sizes + 1] = c.size .. "er" end
+      end
+      bagTxt = "  ·  Plätze " .. used .. "/" .. tot .. (#sizes > 0 and ("  ·  Taschen " .. table.concat(sizes, " ")) or "  ·  keine Bank-Taschen")
+    end
     K.info:SetText("Stand: " .. (src.at and UI.ago(math.max(0, ns.now() - src.at)) or "unbekannt") .. "  ·  " .. #items .. " Gegenstände"
-      .. (searching and (" für „" .. st.query .. "“" .. (src.all and " in allen Charakteren" or "")) or "") .. (prog and ("  ·  liest " .. prog) or ""))
+      .. (searching and (" für „" .. st.query .. "“" .. (src.all and " in allen Charakteren" or "")) or "") .. (prog and ("  ·  liest " .. prog) or "") .. bagTxt)
+    tint(K.title, st.src == "personal" and src.class or nil)
     K.money:SetText(st.src == "guild" and src.money and ("Gildenbank-Gold: " .. money(src.money)) or "")
     K.empty:SetText((#items == 0) and (st.query ~= "" and "Nichts gefunden." or (src and src.all and "Keine Gegenstände gespeichert." or "Dieses Fach ist leer.")) or "")
   else
+    tint(K.title, nil)
     K.title:SetText(st.src == "guild" and "Gildenbank" or "Meine Bank")
     K.info:SetText(prog and ("liest " .. prog) or "")
     K.money:SetText("")

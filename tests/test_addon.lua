@@ -2260,6 +2260,7 @@ do
   local src = B.Source("personal")
   check(src ~= nil, "Bank nach dem Oeffnen gespeichert"); eq(#src.containers, 2, "Bankfach und Tasche")
   eq(src.containers[1].name, "Bankfach", "Bankfach benannt"); eq(src.containers[2].name, "Tuchtasche", "Tasche benannt")
+  eq(src.containers[2].size, 10, "Taschengroesse gespeichert"); eq(src.class, "PALADIN", "Klasse des Charakters gespeichert")
   local items = B.Items(src); eq(#items, 3, "3 Gegenstaende"); eq(items[1].n, 20, "Anzahl uebernommen")
   eq(#B.Items(src, 5), 1, "ein Fach filtern"); eq(#B.Items(src, nil, "netherschal"), 1, "Suche nach Namen (Gross/Klein egal)"); eq(#B.Items(src, nil, "zzz"), 0, "Suche ohne Treffer")
   check(B.LinkColor(items[2].link)[3] > 0.9 and B.LinkColor(items[2].link)[2] < 0.3, "Qualitaetsfarbe aus dem Link (episch = lila)")
@@ -2313,6 +2314,8 @@ do
   local K = w.bank
   check(K.cells[1]:IsShown() and K.cells[4]:IsShown() and not K.cells[5]:IsShown(), "4 Symbole in der eigenen Bank"); eq(K.cells[1].cnt:GetText(), "20", "Anzahl am Symbol")
   check(K.title:GetText():find("Glorius", 1, true), "Titel nennt den Charakter")
+  check(K.info:GetText():find("Taschen 10er", 1, true), "Info nennt Taschengroessen: " .. tostring(K.info:GetText())); check(K.conts[3].label:GetText():find("10er", 1, true), "Taschenknopf mit Groesse")
+  check(not K.charBtn.label:GetText():find("▾", 1, true), "kein Sonderzeichen im Auswahlknopf")
   K.src.guild:Click()
   eq(UI.bank.src, "guild", "Klick wechselt zur Gildenbank"); check(K.cells[3]:IsShown() and not K.cells[4]:IsShown(), "3 Symbole in der Gildenbank")
   check(K.money:GetText():find("1234 G", 1, true), "Gildengold angezeigt: " .. tostring(K.money:GetText()))
