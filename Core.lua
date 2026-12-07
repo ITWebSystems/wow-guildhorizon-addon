@@ -15,9 +15,9 @@ ns.SCAN_FALLBACK = 8          -- s: nach /gh scan notfalls ohne Event auslesen
 local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "GUILD_ROSTER_UPDATE",
                  "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_GUILD_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_MONEY", "SKILL_LINES_CHANGED", "CHAT_MSG_SKILL",
                  "ADDON_ACTION_FORBIDDEN", "ADDON_ACTION_BLOCKED" }   -- Diagnose: Taint-Meldungen mit den zuletzt behandelten Ereignissen festhalten
-local COMBAT_EVENT = "COMBAT_LOG_EVENT_UNFILTERED"   -- hochfrequent: nur registriert, solange das Addon aktiv ist
+local COMBAT_EVENT = "COMBAT_LOG_EVENT_UNFILTERED"   -- wird NICHT registriert: im Forever-Client fuer Addons gesperrt (ADDON_ACTION_FORBIDDEN, Taint-Log 7.12.2026); Kills kommen aus den Chat-Zeilen
 local REWARD_EVENTS = { "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_COMBAT_HONOR_GAIN" }   -- Ruf-/Ehre-Meldungen (Kills zaehlen nur damit)
-local ACTIVE_EVENTS = { COMBAT_EVENT, REWARD_EVENTS[1], REWARD_EVENTS[2], "START_LOOT_ROLL",
+local ACTIVE_EVENTS = { REWARD_EVENTS[1], REWARD_EVENTS[2], "START_LOOT_ROLL",
                         "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "MAIN_SPEC_NEED_ROLL", "CHAT_MSG_ADDON" }
 for _, ev in ipairs(ns.Bank and ns.Bank.EVENT_LIST or {}) do EVENTS[#EVENTS + 1] = ev end   -- Bank-Speicher laeuft auch ohne Gilde (nur lokal)
 S.diag = S.diag or { combat = 0, kills = 0, rewards = 0, counted = 0, killMsg = 0, chat = {} }
@@ -45,7 +45,9 @@ local function setCombatEvent(on)
   for _, ev in ipairs(ACTIVE_EVENTS) do
     if type(fn) ~= "function" then S.events[ev] = false
     else
+      S.curEvent = "Registrierung " .. ev   -- falls der Client hier blockiert, steht es in der Taint-Diagnose
       local ok = pcall(fn, f, ev)
+      S.curEvent = nil
       if on then S.events[ev] = ok and true or false end
     end
   end

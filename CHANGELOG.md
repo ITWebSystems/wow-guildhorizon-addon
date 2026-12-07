@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.29.5] – 2026-12-07 (Fix: „GuildHorizon wurde geblockt“)
+
+### Behoben
+- **Ursache der Blockier-Meldung gefunden** (`Logs/taint.log` + Stacktrace): Beim Aktivieren (Gilde erkannt) hat das Addon `COMBAT_LOG_EVENT_UNFILTERED` per `RegisterEvent` angemeldet. Der Forever-Client sperrt das für Addons (`ADDON_ACTION_FORBIDDEN … 'UNKNOWN()'`, Stack endet in `setCombatEvent()`). Das Ereignis wird jetzt **nicht mehr registriert**. Kills zählen wie bisher über die Chat-Zeilen („Euer Charakter besiegt …“; das Kampflog-Ereignis kam im Client ohnehin nie an). Der Handler bleibt im Code für Clients, die es liefern.
+- Taint-Diagnose benennt bei einer Blockierung beim Anmelden jetzt das betroffene Ereignis („Registrierung <EVENT>“). Bleibt danach noch eine Meldung, zeigt sie, welche Registrierung es ist.
+- **Nicht im Client geprüft** (Mock-Tests: 3425 Prüfungen, 0 Fehler; der Test „Kampflog registriert“ erwartet jetzt „nicht registriert“). Ob die Meldung damit verschwindet, muss im Spiel bestätigt werden.
+
 ## [0.29.4] – 2026-12-07 (.toc an der Repo-Wurzel)
 
 ### Geändert
