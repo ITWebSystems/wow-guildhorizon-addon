@@ -158,7 +158,7 @@ end
 
 -- Zeilen fuer die Anzeige. filter "addon" (nur Nutzer) oder "all" (auch Mitglieder ohne Addon).
 -- Zeile: { name, class, level, addon, ver, map, x, y, at, shared, me, zone, stale }
-function M.Rows(filter)
+function M.Rows(filter, sortKey)
   local out = {}
   if not ns.Active() then return out, { addon = 0, total = nil } end
   local me = ns.MyName()
@@ -172,7 +172,7 @@ function M.Rows(filter)
     local e = M.seen[name]
     local p = persisted[name]
     local o = { name = name, class = r and r.class_token, level = (r and r.level) or (e and e.level) or (p and p.level),
-                zone = r and r.zone }
+                zone = r and r.zone, online = r and r.observed_online or nil }
     if e or p then
       local src = e or p
       o.addon, o.ver, o.at = true, src.ver, src.at
@@ -181,6 +181,7 @@ function M.Rows(filter)
       o.map, o.x, o.y, o.shared = e.map, e.x, e.y, true
       o.stale = (now - (e.at or 0)) > M.STALE
     end
+    if not r and e and not o.stale then o.online = true end   -- nicht im Roster, aber gerade gehoert
     return o
   end
   local addonCount = 0
@@ -211,10 +212,25 @@ function M.Rows(filter)
       local o = row(name, nil); addonCount = addonCount + 1; others[#others + 1] = o
     end
   end
+  local function byName(a, b) return a.name < b.name end
+  local function onl(o) return o.online and 1 or 0 end
+  local function lvl(o) return o.level or 0 end
   table.sort(others, function(a, b)
+    if sortKey == "name" then return byName(a, b) end
+    if sortKey == "level" then
+      if lvl(a) ~= lvl(b) then return lvl(a) > lvl(b) end
+      if onl(a) ~= onl(b) then return onl(a) > onl(b) end
+      return byName(a, b)
+    end
+    if sortKey == "online" then   -- online zuerst, dann Stufe
+      if onl(a) ~= onl(b) then return onl(a) > onl(b) end
+      if lvl(a) ~= lvl(b) then return lvl(a) > lvl(b) end
+      return byName(a, b)
+    end
+    -- Standard: Addon-Nutzer zuerst, zuletzt gehoert zuerst
     if (a.addon and 1 or 0) ~= (b.addon and 1 or 0) then return a.addon end
     if a.addon and (a.at or 0) ~= (b.at or 0) then return (a.at or 0) > (b.at or 0) end
-    return a.name < b.name
+    return byName(a, b)
   end)
   for _, o in ipairs(others) do out[#out + 1] = o end
   return out, { addon = addonCount, total = #roster > 0 and #roster or nil }

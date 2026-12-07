@@ -5,7 +5,8 @@ local UI = ns.UI
 if not UI then return end
 
 local ROWS, RH = 10, 38
-local st = { filter = "addon", page = 1 }
+local SORTS = { { "online", "Online zuerst" }, { "level", "Nach Stufe" }, { "name", "Nach Name" }, { "recent", "Zuletzt gehört" } }
+local st = { filter = "addon", page = 1, sort = "online" }
 UI.members = st
 
 function UI.MembersSub()
@@ -26,6 +27,13 @@ function UI.BuildMembers(p, w)
     b:SetPoint("TOPLEFT", p, "TOPLEFT", (i - 1) * 158, 0)
     M.btns[e[1]] = b
   end
+  M.sortBtn = UI.Button(p, "", 220, 28, false, function()
+    for i, e in ipairs(SORTS) do
+      if e[1] == st.sort then st.sort = SORTS[i % #SORTS + 1][1]; break end
+    end
+    st.page = 1; UI.RefreshMembers()
+  end)
+  M.sortBtn:SetPoint("TOPLEFT", p, "TOPLEFT", 330, 0)
   M.ask = UI.Button(p, "Liste aktualisieren", 170, 28, false, function() UI.MembersAsk(true) end)
   M.ask:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, 0)
 
@@ -75,7 +83,8 @@ function UI.RefreshMembers()
   local M = w and w.members
   if not (M and ns.Members) then return end
   local mod = ns.Members
-  local list, c = mod.Rows(st.filter)
+  local list, c = mod.Rows(st.filter, st.sort)
+  for _, e in ipairs(SORTS) do if e[1] == st.sort then M.sortBtn.label:SetText("Sortierung: " .. e[2]) end end
   for k, b in pairs(M.btns) do b:SetActive(k == st.filter) end
   local pages = math.max(1, math.ceil(#list / ROWS))
   st.page = math.max(1, math.min(st.page, pages))
@@ -98,8 +107,12 @@ function UI.RefreshMembers()
       else place = e.zone or "" end
       if e.me and e.shareOff and e.shared then place = place .. "  (nur für dich)" end
       r.f[4]:SetText(place)
-      r.f[5]:SetText(e.me and "jetzt" or ((e.addon and e.at and e.at > 0) and UI.ago(math.max(0, now - e.at)) or "–"))
-      local dim = (not e.addon) or e.stale
+      local last = "–"
+      if e.me then last = "jetzt"
+      elseif e.online then last = "online"
+      elseif e.addon and e.at and e.at > 0 then last = UI.ago(math.max(0, now - e.at)) end
+      r.f[5]:SetText(last)
+      local dim = ((not e.addon) or e.stale) and not e.online
       local col = e.me and UI.COLORS.accentHi or (dim and UI.COLORS.muted or UI.COLORS.text)
       for k = 2, 5 do r.f[k]:SetTextColor(col[1], col[2], col[3]) end
       if e.me then r.bg:Show() else r.bg:Hide() end

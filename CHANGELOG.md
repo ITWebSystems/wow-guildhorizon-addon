@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.32.0] – 2026-12-07 (Mitglieder sortierbar)
+
+### Hinzugefügt
+- Reiter „Mitglieder“: Knopf **Sortierung** wechselt zwischen *Online zuerst* (Standard; danach Stufe absteigend), *Nach Stufe*, *Nach Name* und *Zuletzt gehört*. Du selbst stehst immer oben.
+- Online-Mitglieder zeigen in der Spalte „Zuletzt“ **online** und sind nicht mehr abgedunkelt. Der Online-Status stammt aus dem Gilden-Roster (`observed_online`, im Client NICHT verifiziert) bzw. aus kürzlich empfangenen Addon-Nachrichten.
+
 ## [Unveröffentlicht]
 ### Geändert
 - `.pkgmeta`: `manual-changelog` auf `CHANGELOG.md`; das Changelog (neueste Version oben) liegt jetzt im Release-Paket. Der Release-Workflow packt es ebenfalls mit.
