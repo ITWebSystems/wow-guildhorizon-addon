@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.29.4] – 2026-12-07 (.toc an der Repo-Wurzel)
+
+### Geändert
+- **Die `.toc` und alle Addon-Dateien liegen jetzt direkt an der Repo-Wurzel** (kein Unterordner `GuildHorizon/` mehr): Repo = Addon, wie es Packer erwarten. Verschoben mit `git mv`, Historie bleibt.
+- Release-Workflow packt die Wurzel in einen Ordner `GuildHorizon/` in der ZIP und lässt README, CHANGELOG, VERSION, `docs/` und `.github` weg; `.pkgmeta` (`package-as: GuildHorizon`) für andere Packer ergänzt.
+- Keine Änderung am Addon-Code; Version angehoben. Mock-Tests (jetzt über das Tools-Repo, Staging-Ordner): 3425 Prüfungen, 0 Fehler. ZIP-Aufbau lokal geprüft (Ordner `GuildHorizon/`, 77 Dateien); der Workflow selbst lief auf GitHub noch nicht.
+
 ## [0.29.3] – 2026-12-07 (Repo nur noch Addon)
 
 ### Geändert
