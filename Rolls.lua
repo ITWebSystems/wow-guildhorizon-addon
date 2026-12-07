@@ -104,7 +104,8 @@ local EXTRA = {
   { "^Ihr habt \"(.-)\" ausgewählt für: (.+)$", function(a, b) return { self = true, item = stripDot(b), kind = kindOf(a) } end },
   { "^Wurf für (.-): (%d+) für (.+) von (.+)$", function(a, b, c, d) return { kind = kindOf(a), roll = tonumber(b), item = c, player = d } end },
   { "^Gewonnen von (.-): (.+)$", function(a, b) return { won = true, player = a, item = stripDot(b) } end },
-  { "^(.-) bekommt Beute: (.+)$", function(a, b) return { won = true, player = a, item = stripDot(b) } end },
+  -- "X bekommt Beute" ist die Meldung fuer JEDES Looten (auch ohne Wurf, z. B. ein gruener Gegenstand): nur ein bereits laufender Wurf wird damit beendet
+  { "^(.-) bekommt Beute: (.+)$", function(a, b) return { won = true, loot = true, player = a, item = stripDot(b) } end },
   { "^(.-) hat für (.+) gepasst%.?$", function(a, b) return { player = a, item = b, kind = "pass" } end },
   { "^(.-) hat bei (.+) gepasst%.?$", function(a, b) return { player = a, item = b, kind = "pass" } end },
   { "^Alle haben auf (.+) gepasst%.?$", function(a) return { item = a, allpassed = true } end },
@@ -271,6 +272,15 @@ function R.Feed(text, event)
       while #d.unmatched > 5 do table.remove(d.unmatched, 1) end
     end
     return false
+  end
+  if r.loot then   -- reine Beute-Meldung: nur einen offenen Wurf dieses Gegenstands beenden, nie eine Karte neu anlegen
+    local key = itemKey(r.item)
+    local open
+    for i = #store().items, 1, -1 do
+      local x = store().items[i]
+      if x.key == key and not x.done and (x.rollID or #x.order > 0) then open = x; break end
+    end
+    if not open then return false end
   end
   d.lines = d.lines + 1
   d.event = event or d.event
@@ -551,7 +561,18 @@ function R.FromHistory(encID, listKey, allowNew)
         if x.key == key and not x.histKey and not x.archived and (ns.now() - (x.at or 0)) < 180 then it = x; it.done = nil; it.winner = nil; break end
       end
     end
-    if not it and allowNew then it = entry(d.itemHyperlink) end
+    if not it and allowNew then
+      -- Ein schon entschiedener Drop ohne jede Wurf-Wahl (Bedarf/Gier/Passen) ist kein Wurf, sondern direkt gelooteter Gegenstand: ignorieren
+      if finished then
+        local real = false
+        for _, ri in ipairs(type(d.rollInfos) == "table" and d.rollInfos or {}) do
+          local k = STATE_KIND[ri.state]
+          if k == "need" or k == "greed" or k == "pass" then real = true; break end
+        end
+        if not real and not d.allPassed then return false end
+      end
+      it = entry(d.itemHyperlink)
+    end
     if not it then return false end
     it.histKey = hk
   end

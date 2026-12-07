@@ -6,6 +6,13 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung na
 ### Geändert
 - `.pkgmeta`: `manual-changelog` auf `CHANGELOG.md`; das Changelog (neueste Version oben) liegt jetzt im Release-Paket. Der Release-Workflow packt es ebenfalls mit.
 
+## [0.31.1] – 2026-12-07 (Fix: Würfel-Ablauf ohne Wurf)
+
+### Behoben
+- Looten ein Gruppenmitglied etwas (z. B. einen grünen Gegenstand) **ohne Wurf**, blitzte kurz eine Würfel-Karte auf und landete im Verlauf. Ursache: Die Chat-Zeile „X bekommt Beute: [Gegenstand]“ gilt für **jedes** Looten, wurde aber als Wurf-Gewinn gewertet. Sie beendet jetzt nur noch einen bereits laufenden Wurf desselben Gegenstands und legt nie eine Karte an.
+- Ebenso: Ein bereits entschiedener Drop im Beuteverlauf des Clients, in dem niemand Bedarf, Gier oder Passen gewählt hat, wird ignoriert.
+- Mock-Tests: 3444 Prüfungen, 0 Fehler. Im Client nicht geprüft (Wortlaut der Meldung und Inhalt des Beuteverlaufs sind `unverified`).
+
 ## [0.31.0] – 2026-12-07 (Weltkarte entfernt)
 
 ### Entfernt
