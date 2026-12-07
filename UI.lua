@@ -1373,7 +1373,22 @@ local function buildRolls(p, w)
   dc.hint = wrap(text(dc, 11, "muted", "LEFT"), DW - 28, 30); dc.hint:SetPoint("BOTTOMLEFT", dc, "BOTTOMLEFT", 14, 10)
   dc.hint:SetText("Symbol: Mouseover zeigt den Gegenstand · Shift+Klick Link in den Chat · Strg+Klick anprobieren")
   w.rollEmpty = card(p, 0, -100, PW, 120)
-  w.rollEmpty.text = text(w.rollEmpty, 14, "muted", "CENTER"); w.rollEmpty.text:SetPoint("CENTER", w.rollEmpty, "CENTER", 0, 0); w.rollEmpty.text:SetWidth(PW - 60)
+  w.rollEmpty.text = text(w.rollEmpty, 14, "muted", "CENTER"); w.rollEmpty.text:SetPoint("CENTER", w.rollEmpty, "CENTER", 0, 14); w.rollEmpty.text:SetWidth(PW - 60)
+  -- Veralteter Verlauf: nur auf Klick (oder ueber die Aufklappliste der Sitzungen)
+  w.rollOld = UI.Button(w.rollEmpty, "Veralteten Verlauf anzeigen", 240, 28, false, function()
+    UI.rsess = ns.Rolls.LatestSessionId(); UI.rpage = 1; UI.RefreshRolls()
+  end)
+  w.rollOld:SetPoint("BOTTOM", w.rollEmpty, "BOTTOM", 0, 14)
+  -- Sitzung waehlen: Aufklappliste (aktive Sitzung, letzte Sitzungen, aelterer Verlauf)
+  w.rollMenu = card(p, PW - 428, -44, 260, 8, "panel2", UI.R.small, true)
+  pcall(function() w.rollMenu:SetFrameStrata("DIALOG"); w.rollMenu:SetFrameLevel(300) end)
+  w.rollMenu:Hide()
+  w.rollMenuBtns = {}
+  w.rollSess = UI.Button(hd, "", 260, 26, false, function()
+    if w.rollMenu:IsShown() then w.rollMenu:Hide() else w.rollMenu:Show() end
+    UI.RefreshRolls()
+  end)
+  w.rollSess:SetPoint("TOPRIGHT", hd, "TOPRIGHT", -168, -14)
   local py = -100 - UI.ROLL_ROWS * RH + 2
   w.rollPrev = UI.Button(p, "‹  Zurück", 100, 28, false, function() UI.rpage = (UI.rpage or 1) - 1; UI.RefreshRolls() end)
   w.rollPrev:SetPoint("TOPLEFT", p, "TOPLEFT", 0, py)
@@ -1414,12 +1429,61 @@ function UI.FillRollEntry(r, e)
   r.date:SetText((mine and "|cffffd24dVon dir gewonnen|r\n" or "") .. (UI.FormatDate(e.done) or ""))
 end
 
+-- Welcher Verlauf wird gezeigt? Gewaehlte Sitzung, sonst die aktive (Instanz/Gruppe); ohne beides: nichts (hidden = true)
+function UI.RollView()
+  local R = ns.Rolls
+  local sel = UI.rsess
+  if sel ~= nil and not R.SessionExists(sel) then sel = nil; UI.rsess = nil end
+  if sel == nil then
+    local cur = R.CurrentSession()
+    if cur then return R.SessionEntries(cur.id), cur, false end
+    return {}, nil, true
+  end
+  return R.SessionEntries(sel), R.SessionById(sel), false
+end
+
+function UI.SessionLabel(x)
+  if not x then return "Älterer Verlauf" end
+  return (x.label or "Gruppe") .. (x.at and ("  " .. (UI.FormatDate(x.at) or "")) or "")
+end
+
 function UI.RefreshRolls()
   local w = UI.w
   local R = ns.Rolls
-  local h = R.History()
+  local h, sess, hidden = UI.RollView()
   local n = #h
-  local st = R.Stats()
+  local st = R.Stats(h)
+  -- Aufklappliste der Sitzungen
+  do
+    local cur = R.CurrentSession()
+    local entries = { { id = nil, name = cur and "Aktive Sitzung" or "Kein Verlauf anzeigen" } }
+    local list = R.Sessions()
+    for i = #list, 1, -1 do entries[#entries + 1] = { id = list[i].id, name = UI.SessionLabel(list[i]) .. (cur and cur.id == list[i].id and " (aktiv)" or "") } end
+    if R.LegacyCount() > 0 then entries[#entries + 1] = { id = 0, name = "Älterer Verlauf" } end
+    local cap = hidden and "Kein aktiver Verlauf" or (sess and UI.SessionLabel(sess) or UI.SessionLabel(nil))
+    w.rollSess.label:SetText(ns.trunc(cap, 30) .. "  v")
+    local cnt = math.min(#entries, 8)
+    w.rollMenu:SetHeight(cnt * 28 + 8)
+    for i = 1, 8 do
+      local e = entries[i]
+      local mb = w.rollMenuBtns[i]
+      if e and not mb then
+        mb = UI.Button(w.rollMenu, "", 252, 26, false, function(self)
+          UI.rsess = self.entry.id; UI.rpage = 1; UI.rsel = nil
+          w.rollMenu:Hide()
+          UI.RefreshRolls()
+        end)
+        mb:SetPoint("TOPLEFT", w.rollMenu, "TOPLEFT", 4, -4 - (i - 1) * 28)
+        pcall(function() mb:SetFrameStrata("DIALOG"); mb:SetFrameLevel(310) end)
+        w.rollMenuBtns[i] = mb
+      end
+      if mb then
+        if e then
+          mb.entry = e; mb.label:SetText(ns.trunc(e.name, 34)); mb:SetActive(e.id == UI.rsess); mb:Show()
+        else mb:Hide() end
+      end
+    end
+  end
   local pages = math.max(1, math.ceil(n / UI.ROLL_ROWS))
   UI.rpage = math.max(1, math.min(UI.rpage or 1, pages))
   w.rollStats[1]:SetText(tostring(st.total))
@@ -1468,9 +1532,13 @@ function UI.RefreshRolls()
     dc:Hide()
   end
   if n == 0 then
-    w.rollEmpty.text:SetText(R.HistoryOn() and "Noch keine Würfe gespeichert. Sobald in deiner Gruppe um Beute gewürfelt wird, erscheint der Verlauf hier."
-      or "Der Verlauf ist ausgeschaltet (Einstellungen › Banner & Würfel).")
+    local txt
+    if not R.HistoryOn() then txt = "Der Verlauf ist ausgeschaltet (Einstellungen › Banner & Würfel)."
+    elseif hidden then txt = "Kein aktiver Verlauf. Ein neuer Verlauf beginnt, sobald du eine Instanz betrittst oder einer Gruppe beitrittst."
+    else txt = "In dieser Sitzung wurde noch nicht gewürfelt. Sobald um Beute gewürfelt wird, erscheint der Verlauf hier." end
+    w.rollEmpty.text:SetText(txt)
     w.rollEmpty:Show()
+    if R.HistoryOn() and R.LatestSessionId() ~= nil and UI.rsess == nil then w.rollOld:Show() else w.rollOld:Hide() end
   else
     w.rollEmpty:Hide()
   end

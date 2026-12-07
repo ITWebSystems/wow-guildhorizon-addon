@@ -6,6 +6,16 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung na
 ### Geändert
 - `.pkgmeta`: `manual-changelog` auf `CHANGELOG.md`; das Changelog (neueste Version oben) liegt jetzt im Release-Paket. Der Release-Workflow packt es ebenfalls mit.
 
+## [0.30.0] – 2026-12-07 (Würfel-Verlauf in Sitzungen)
+
+### Hinzugefügt
+- **Würfel-Verlauf je Sitzung:** Beim **Betreten einer Instanz** und beim **Beitritt zu einer Gruppe** beginnt ein neuer Verlauf („Sitzung“, Name der Instanz bzw. „Gruppe“ mit Datum). Der Reiter „Würfel“ zeigt nur den Verlauf der **aktiven** Sitzung. Wechsel in eine andere Instanz = neue Sitzung; Instanz verlassen bei bleibender Gruppe = gleiche Sitzung; Gruppe verlassen (ohne Instanz) = Sitzung beendet.
+- **Ohne aktive Sitzung** (nicht in Gruppe/Instanz) ist der Verlauf ausgeblendet („Kein aktiver Verlauf …“); der Knopf **„Veralteten Verlauf anzeigen“** zeigt die neueste Sitzung mit Würfen.
+- **Aufklappliste im Kopf des Reiters:** aktive Sitzung, die **letzten 5 Sitzungen** und „Älterer Verlauf“ (Einträge von vor 0.30.0). Kennzahlen (Würfe, Gewinne …) gelten für die gewählte Sitzung. Es werden höchstens 5 Sitzungen gespeichert; ältere fallen samt ihren Würfen weg (weiterhin max. 300 Einträge). „Verlauf löschen“ leert alles, die aktive Sitzung bleibt.
+- Würfe ohne erkannte Gruppe/Instanz landen in einer Sitzung „Unterwegs“, damit nichts verloren geht. Ist der Gruppenstatus per API nicht ermittelbar, wird keine Sitzung beendet.
+- Neu gespeichert in `GuildHorizonDB` (nicht im Snapshot): `roll_sessions`, `roll_session_cur`, je Eintrag `session`. Neu beobachtete Ereignisse: `GROUP_ROSTER_UPDATE`, `GROUP_JOINED`, `GROUP_LEFT`, zusätzlich Prüfung bei `PLAYER_ENTERING_WORLD`/`ZONE_CHANGED_NEW_AREA`.
+- **Nicht im Client geprüft:** `IsInGroup`, `IsInInstance`, `GetInstanceInfo` und die `GROUP_*`-Ereignisse sind `unverified` (Fallbacks `GetNumGroupMembers`/`GetNumRaidMembers`/`GetNumPartyMembers`). Mock-Tests: 3458 Prüfungen, 0 Fehler.
+
 ## [0.29.5] – 2026-12-07 (Fix: „GuildHorizon wurde geblockt“)
 
 ### Behoben

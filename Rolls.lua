@@ -296,14 +296,15 @@ function R.Archive(it)
   if it.archived or not R.HistoryOn() or type(GuildHorizonDB) ~= "table" or not R.Tracked(it) then return end
   it.archived = true
   if type(GuildHorizonDB.roll_history) ~= "table" then GuildHorizonDB.roll_history = {} end
-  local h = GuildHorizonDB.roll_history
+  local cur = R.CurrentSession() or R.NewSession("other", "Unterwegs")   -- ohne erkannte Gruppe/Instanz: eigene Sitzung, damit nichts verloren geht
+  local h = GuildHorizonDB.roll_history   -- erst nach NewSession lesen (kann aeltere Sitzungen samt Wuerfen entfernen)
   local players, order = {}, {}
   for i, n in ipairs(it.order) do
     local p = it.players[n]
     players[n] = { choice = p.choice, roll = p.roll }
     order[i] = n
   end
-  h[#h + 1] = { at = it.at or ns.now(), done = ns.now(), key = it.key, link = it.link, id = it.id, icon = it.icon, quality = R.Quality(it), winner = it.winner, allpassed = it.allpassed,
+  h[#h + 1] = { session = cur and cur.id or nil, at = it.at or ns.now(), done = ns.now(), key = it.key, link = it.link, id = it.id, icon = it.icon, quality = R.Quality(it), winner = it.winner, allpassed = it.allpassed,
                 players = players, order = order, me = myName() }
   while #h > R.MAX_HISTORY do table.remove(h, 1) end
 end
@@ -312,13 +313,140 @@ function R.History()
   return (GuildHorizonDB and type(GuildHorizonDB.roll_history) == "table") and GuildHorizonDB.roll_history or {}
 end
 
+-- ---------------------------------------------------------------- Sitzungen
+-- Ein neuer Verlauf ("Sitzung") beginnt beim Betreten einer Instanz und beim Beitritt zu einer Gruppe. Gespeichert werden die
+-- letzten R.MAX_SESSIONS Sitzungen (GuildHorizonDB.roll_sessions, aelteste zuerst); aeltere fallen samt ihren Wuerfen weg.
+-- Eintraege ohne Sitzung (vor 0.30.0) gehoeren zur Pseudo-Sitzung 0 "Aelterer Verlauf". Alle Gruppen-/Instanz-APIs sind UNVERIFIED.
+R.MAX_SESSIONS = 5
+
+local function sessList()
+  if type(GuildHorizonDB) ~= "table" then return {} end
+  if type(GuildHorizonDB.roll_sessions) ~= "table" then GuildHorizonDB.roll_sessions = {} end
+  return GuildHorizonDB.roll_sessions
+end
+
+function R.Sessions() return sessList() end
+
+function R.SessionById(id)
+  for _, x in ipairs(sessList()) do if x.id == id then return x end end
+  return nil
+end
+
+function R.CurrentSession()
+  local id = type(GuildHorizonDB) == "table" and GuildHorizonDB.roll_session_cur or nil
+  local x = id and R.SessionById(id) or nil
+  if x and not x.ended then return x end
+  return nil
+end
+
+function R.NewSession(kind, label, instKey)
+  if type(GuildHorizonDB) ~= "table" or not R.HistoryOn() then return nil end
+  local list = sessList()
+  local cur = R.CurrentSession()
+  if cur then cur.ended = ns.now() end
+  local maxid = 0
+  for _, x in ipairs(list) do if x.id > maxid then maxid = x.id end end
+  local x = { id = maxid + 1, at = ns.now(), kind = kind, label = ns.trunc(label or "Gruppe", 40), instKey = instKey }
+  list[#list + 1] = x
+  GuildHorizonDB.roll_session_cur = x.id
+  while #list > R.MAX_SESSIONS do
+    local old = table.remove(list, 1)
+    local h, keep = R.History(), {}
+    for _, e in ipairs(h) do if e.session ~= old.id then keep[#keep + 1] = e end end
+    GuildHorizonDB.roll_history = keep
+  end
+  return x
+end
+
+function R.EndSession()
+  local cur = R.CurrentSession()
+  if cur then cur.ended = ns.now() end
+  if type(GuildHorizonDB) == "table" then GuildHorizonDB.roll_session_cur = nil end
+end
+
+-- Wuerfe einer Sitzung (aelteste zuerst); id 0 = Eintraege ohne Sitzung
+function R.SessionEntries(id)
+  local out = {}
+  for _, e in ipairs(R.History()) do
+    if (e.session or 0) == id then out[#out + 1] = e end
+  end
+  return out
+end
+
+-- Neueste Sitzung (ausser der aktiven), die Wuerfe enthaelt; sonst aelterer Verlauf (0); sonst nil
+function R.LatestSessionId()
+  local list = sessList()
+  local cur = R.CurrentSession()
+  for i = #list, 1, -1 do
+    if not (cur and cur.id == list[i].id) and #R.SessionEntries(list[i].id) > 0 then return list[i].id end
+  end
+  if R.LegacyCount() > 0 then return 0 end
+  return nil
+end
+
+function R.LegacyCount()
+  local n = 0
+  for _, e in ipairs(R.History()) do if not e.session then n = n + 1 end end
+  return n
+end
+
+function R.SessionExists(id)
+  if id == 0 then return R.LegacyCount() > 0 end
+  return R.SessionById(id) ~= nil
+end
+
+-- Zustand der Gruppe/Instanz: inGroup (true/false/nil = nicht ermittelbar), instKey, instName
+function R.GroupState()
+  local inGroup
+  local ok, v = ns.call("IsInGroup")
+  if ok and v ~= nil then inGroup = v and true or false
+  else
+    for _, fn in ipairs({ "GetNumGroupMembers", "GetNumRaidMembers", "GetNumPartyMembers" }) do
+      local ok2, n = ns.call(fn)
+      if ok2 and type(n) == "number" then
+        inGroup = (fn == "GetNumPartyMembers") and n > 0 or n > 1
+        if fn == "GetNumRaidMembers" and n > 0 then inGroup = true end
+        break
+      end
+    end
+  end
+  local instKey, instName
+  local ok3, inst, typ = ns.call("IsInInstance")
+  if ok3 and inst and (typ == nil or typ == "party" or typ == "raid" or typ == "scenario") then
+    local ok4, name, _, _, _, _, _, _, id = ns.call("GetInstanceInfo")
+    instName = ok4 and type(name) == "string" and name ~= "" and name or "Instanz"
+    instKey = (ok4 and id) and tostring(id) or instName
+  end
+  return inGroup, instKey, instName
+end
+
+-- Bei Gruppen-/Zonenwechsel: neue Sitzung anlegen bzw. beenden
+function R.CheckSession(reason)
+  if type(GuildHorizonDB) ~= "table" or not R.HistoryOn() then return end
+  local inGroup, instKey, instName = R.GroupState()
+  local cur = R.CurrentSession()
+  local was = R.wasGroup
+  if instKey and (not cur or cur.instKey ~= instKey) then
+    R.NewSession("instance", instName, instKey)
+  elseif inGroup and (not cur or was == false) then
+    R.NewSession("group", "Gruppe", nil)
+  elseif cur and inGroup == false and not instKey then
+    R.EndSession()
+  end
+  if inGroup ~= nil then R.wasGroup = inGroup end
+end
+
 function R.ClearHistory()
-  if type(GuildHorizonDB) == "table" then GuildHorizonDB.roll_history = {} end
+  if type(GuildHorizonDB) ~= "table" then return end
+  GuildHorizonDB.roll_history = {}
+  local cur = R.CurrentSession()
+  GuildHorizonDB.roll_sessions = cur and { cur } or {}
+  if not cur then GuildHorizonDB.roll_session_cur = nil end
 end
 
 -- Kennzahlen: Anzahl, von dir gewonnen, Gewinner-Rangliste
-function R.Stats()
-  local h = R.History()
+function R.Stats(list)
+  local h = list or R.History()
   local me = myName()
   local st = { total = #h, mine = 0, passed = 0, wins = {}, last = h[#h] and h[#h].done or nil }
   for _, e in ipairs(h) do

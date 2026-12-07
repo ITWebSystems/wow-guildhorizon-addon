@@ -18,7 +18,8 @@ local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYE
 local COMBAT_EVENT = "COMBAT_LOG_EVENT_UNFILTERED"   -- wird NICHT registriert: im Forever-Client fuer Addons gesperrt (ADDON_ACTION_FORBIDDEN, Taint-Log 7.12.2026); Kills kommen aus den Chat-Zeilen
 local REWARD_EVENTS = { "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_COMBAT_HONOR_GAIN" }   -- Ruf-/Ehre-Meldungen (Kills zaehlen nur damit)
 local ACTIVE_EVENTS = { REWARD_EVENTS[1], REWARD_EVENTS[2], "START_LOOT_ROLL",
-                        "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "MAIN_SPEC_NEED_ROLL", "CHAT_MSG_ADDON" }
+                        "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "MAIN_SPEC_NEED_ROLL", "CHAT_MSG_ADDON",
+                        "GROUP_ROSTER_UPDATE", "GROUP_JOINED", "GROUP_LEFT" }   -- Gruppenwechsel: neue Wuerfel-Sitzung
 for _, ev in ipairs(ns.Bank and ns.Bank.EVENT_LIST or {}) do EVENTS[#EVENTS + 1] = ev end   -- Bank-Speicher laeuft auch ohne Gilde (nur lokal)
 S.diag = S.diag or { combat = 0, kills = 0, rewards = 0, counted = 0, killMsg = 0, chat = {} }
 -- Kandidaten fuer die Chat-Zeile "Euer Charakter besiegt ..." (welches Ereignis sie liefert, ist unverified)
@@ -268,11 +269,14 @@ local function handleEvent(event, arg1, ...)
   elseif ns.Bank and (ns.Bank.ISEVENT[event]) then
     ns.Bank.OnEvent(event, arg1)
   elseif event == "PLAYER_ENTERING_WORLD" then
-    if ns.Rolls and S.active then ns.Rolls.SyncActive() end
+    if ns.Rolls and S.active then ns.Rolls.SyncActive(); pcall(ns.Rolls.CheckSession, event) end
+  elseif event == "GROUP_ROSTER_UPDATE" or event == "GROUP_JOINED" or event == "GROUP_LEFT" then
+    if ns.Rolls and S.active then ns.Rolls.CheckSession(event) end
   elseif event == "LOOT_HISTORY_UPDATE_DROP" or event == "LOOT_HISTORY_UPDATE_ENCOUNTER" then
     if ns.Rolls and S.active then ns.Rolls.OnHistory(event, arg1, ...) end
   elseif event == "ZONE_CHANGED_NEW_AREA" or event == "ZONE_CHANGED" then
     if ns.Progress and S.active then ns.Progress.OnZone() end
+    if ns.Rolls and S.active and event == "ZONE_CHANGED_NEW_AREA" then pcall(ns.Rolls.CheckSession, event) end
   elseif event == "PLAYER_LOGOUT" then
     if GuildHorizonDB and S.active then ns.Commit("logout") end
   end
