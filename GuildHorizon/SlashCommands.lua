@@ -27,6 +27,8 @@ local function status()
   ns.say("Datenschutz: Position " .. onoff(set.position) .. ", oeffentliche Notizen " .. onoff(set.notes)
          .. " (Senden steuert der Companion; Offiziersnotizen werden nie gelesen).")
   ns.say("Die Datei wird von WoW erst bei /reload oder Abmelden geschrieben.")
+  local fb = db.meta and db.meta.forbidden
+  if fb then ns.say("Letzte Blockierung (Taint): " .. tostring(fb.func) .. " waehrend " .. tostring(fb.during) .. ", davor: " .. tostring(fb.recent) .. " (" .. tostring(fb.count) .. "x)") end
   if ns.state.lastError then ns.say("FEHLER im Addon: " .. tostring(ns.state.lastError)) end
   if ns.state.lastCommitError then ns.say("Hinweis: letzter Snapshot fehlgeschlagen (" .. tostring(ns.state.lastCommitError) .. ").") end
 end

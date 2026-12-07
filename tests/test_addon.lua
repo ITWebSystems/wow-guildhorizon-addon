@@ -2311,5 +2311,20 @@ do
   check(ns2.Bank.Source("guild") == nil, "ohne Gilde keine Gildenbank")
 end
 
+-- 0.29.2: Taint-Diagnose (ADDON_ACTION_FORBIDDEN)
+do
+  local env, ns = fresh()
+  H.login(env, ns)
+  H.fire(env, "START_LOOT_ROLL", 1, 30)
+  H.fire(env, "ADDON_ACTION_FORBIDDEN", "AndereAddon", "Foo()")
+  check(env.GuildHorizonDB.meta == nil or env.GuildHorizonDB.meta.forbidden == nil, "fremde Addons werden nicht erfasst")
+  H.fire(env, "ADDON_ACTION_FORBIDDEN", "GuildHorizon", "UNKNOWN()")
+  local fb = env.GuildHorizonDB.meta and env.GuildHorizonDB.meta.forbidden
+  check(fb ~= nil and fb.func == "UNKNOWN()" and fb.count == 1, "Blockierung wird gespeichert")
+  check(fb and fb.recent:find("START_LOOT_ROLL", 1, true), "zuletzt behandelte Ereignisse werden festgehalten: " .. tostring(fb and fb.recent))
+  env.SlashCmdList.GUILDHORIZON("status")
+  check(table.concat(env.printed, "\n"):find("Letzte Blockierung", 1, true), "/gh status nennt die Blockierung")
+end
+
 print(string.format("%d Pruefungen, %d fehlgeschlagen (%s)", total, failures, _VERSION))
 os.exit(failures == 0 and 0 or 1)

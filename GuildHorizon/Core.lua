@@ -13,7 +13,8 @@ ns.ROSTER_EVENT_MIN = 60      -- s: ungefragte GUILD_ROSTER_UPDATE-Events hoechs
 ns.SCAN_FALLBACK = 8          -- s: nach /gh scan notfalls ohne Event auslesen
 
 local EVENTS = { "ADDON_LOADED", "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "GUILD_ROSTER_UPDATE",
-                 "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_GUILD_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_MONEY", "SKILL_LINES_CHANGED", "CHAT_MSG_SKILL" }
+                 "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_GUILD_UPDATE", "PLAYER_LEVEL_UP", "PLAYER_MONEY", "SKILL_LINES_CHANGED", "CHAT_MSG_SKILL",
+                 "ADDON_ACTION_FORBIDDEN", "ADDON_ACTION_BLOCKED" }   -- Diagnose: Taint-Meldungen mit den zuletzt behandelten Ereignissen festhalten
 local COMBAT_EVENT = "COMBAT_LOG_EVENT_UNFILTERED"   -- hochfrequent: nur registriert, solange das Addon aktiv ist
 local REWARD_EVENTS = { "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_COMBAT_HONOR_GAIN" }   -- Ruf-/Ehre-Meldungen (Kills zaehlen nur damit)
 local ACTIVE_EVENTS = { COMBAT_EVENT, REWARD_EVENTS[1], REWARD_EVENTS[2], "START_LOOT_ROLL",
@@ -204,6 +205,21 @@ function ns.Fail(where, err)
 end
 
 local function handleEvent(event, arg1, ...)
+  if event == "ADDON_ACTION_FORBIDDEN" or event == "ADDON_ACTION_BLOCKED" then
+    if arg1 == ns.ADDON_NAME then
+      local fn = tostring((...) or "?")
+      local recent = table.concat(S.recent or {}, ",")
+      if type(GuildHorizonDB) == "table" then
+        GuildHorizonDB.meta = type(GuildHorizonDB.meta) == "table" and GuildHorizonDB.meta or {}
+        GuildHorizonDB.meta.forbidden = { kind = event, func = fn, at = ns.now(), during = S.curEvent, recent = recent, count = ((GuildHorizonDB.meta.forbidden and GuildHorizonDB.meta.forbidden.count) or 0) + 1 }
+      end
+      if not S.forbiddenShown then
+        S.forbiddenShown = true
+        ns.say("Blockiert: " .. fn .. " (waehrend " .. tostring(S.curEvent) .. "; zuletzt: " .. recent .. "). Details mit /gh status - bitte melden.")
+      end
+    end
+    return
+  end
   if event == "ADDON_LOADED" then
     if arg1 == ns.ADDON_NAME then ns.InitDB() end
   elseif event == "PLAYER_LOGIN" then
@@ -262,7 +278,15 @@ local function handleEvent(event, arg1, ...)
 end
 
 local function onEvent(_, event, ...)
+  if event ~= COMBAT_EVENT then   -- Ring der letzten Ereignisse (nur zur Taint-Diagnose; Kampflog-Ereignis ist zu haeufig)
+    local r = S.recent
+    if not r then r = {}; S.recent = r end
+    r[#r + 1] = event
+    if #r > 8 then table.remove(r, 1) end
+  end
+  S.curEvent = event
   local ok, err = pcall(handleEvent, event, ...)
+  S.curEvent = nil
   if not ok then ns.Fail(event, err) end
 end
 ns.OnEvent = onEvent

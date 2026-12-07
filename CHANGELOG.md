@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.29.2] – 2026-12-07 (Diagnose für „GuildHorizon wurde geblockt“)
+
+### Hinzugefügt
+- **Taint-Diagnose:** Meldet der Client `ADDON_ACTION_FORBIDDEN`/`ADDON_ACTION_BLOCKED` für GuildHorizon („Die angeforderte Funktion ist der Blizzard-UI vorbehalten“), merkt sich das Addon die Funktion, das gerade behandelte Ereignis und die letzten 8 Ereignisse (`GuildHorizonDB.meta.forbidden`), zeigt einmal eine Chat-Zeile und listet es in `/gh status` („Letzte Blockierung (Taint)“). Ursache der Meldung ist noch **nicht gefunden**: Bei einem Nutzer lief sie mit `UNKNOWN()` und Stacktrace nur bis `Core.lua:265` (Ereignis-Wrapper); Verdächtige sind das Schließen von Blizzards Würfelfenster (`Rolls.lua`) und das Umhängen der Alert-Rahmen (`Alerts.lua`). Keine Verhaltensänderung sonst. Mock-Tests: 3425 Prüfungen, 0 Fehler; im Client NOT VERIFIED.
+
 ## [0.29.1] – 2026-12-07 (Repo-Umbenennung)
 
 ### Geändert
