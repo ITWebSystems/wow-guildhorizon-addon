@@ -2,6 +2,10 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [Unveröffentlicht]
+### Geändert
+- `.pkgmeta`: `manual-changelog` auf `CHANGELOG.md`; das Changelog (neueste Version oben) liegt jetzt im Release-Paket. Der Release-Workflow packt es ebenfalls mit.
+
 ## [0.29.5] – 2026-12-07 (Fix: „GuildHorizon wurde geblockt“)
 
 ### Behoben
