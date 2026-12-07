@@ -1,4 +1,11 @@
 *.zip
+dist/
 .idea/
 .vscode/
-tests/fixtures/real-*.lua
+# Nur das Addon gehört ins Repo. Tests, Hilfsskripte und Doku liegen in wow-guildhorizon-tools
+# und sind hier ignoriert, falls sie lokal (z. B. als Kopie) auftauchen.
+/tests/
+/tools/
+/.luacheckrc
+/docs/*
+!/docs/img/

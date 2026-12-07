@@ -14,11 +14,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Tests
-        run: |
-          sudo apt-get update && sudo apt-get install -y lua5.1
-          lua5.1 tests/test_addon.lua
-
       - name: ZIP bauen (Ordner GuildHorizon liegt an der Wurzel der ZIP)
         run: |
           mkdir dist

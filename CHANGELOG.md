@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.29.3] – 2026-12-07 (Repo nur noch Addon)
+
+### Geändert
+- **Repo enthält nur noch das Addon** (`GuildHorizon/`, README, CHANGELOG, VERSION, Release-Workflow), damit der automatische Packer nichts Fremdes einsammelt. `tests/`, `tools/`, `docs/*.md` und `.luacheckrc` liegen jetzt im neuen Repo [wow-guildhorizon-tools](https://github.com/ITWebSystems/wow-guildhorizon-tools) (Ordner `addon/`); sie stehen hier in `.gitignore`. Die Historie bleibt in diesem Repo einsehbar (bis 0.29.2).
+- Release-Workflow führt keine Tests mehr aus (Tests laufen lokal über das Tools-Repo: `./run-tests.sh`).
+- Keine Änderung am Addon-Code; nur Versionsnummer angehoben. Mock-Tests: 3425 Prüfungen, 0 Fehler.
+
 ## [0.29.2] – 2026-12-07 (Diagnose für „GuildHorizon wurde geblockt“)
 
 ### Hinzugefügt
