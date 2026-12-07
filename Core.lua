@@ -110,6 +110,8 @@ function ns.InitDB()
   if db.settings.banner_sound == nil then db.settings.banner_sound = true end
   if db.settings.roll_feed == nil then db.settings.roll_feed = true end
   if db.settings.roll_history == nil then db.settings.roll_history = true end
+  db.settings.map_pins = nil   -- Weltkarten-Markierungen entfernt (0.31.0)
+  if type(db.meta) == "table" then db.meta.map_present = nil end
   if type(db.roll_history) ~= "table" then db.roll_history = {} end
   if db.settings.kill_chat == nil then db.settings.kill_chat = false end   -- Chat-Meldung je Gegner: Standard aus
   db.settings.kills_need_reward = nil   -- Schalter entfernt: es zaehlen nur Gegner mit Erfahrung, Ruf oder Ehre (keine Graue-Gegner-Farm)
@@ -172,7 +174,6 @@ function ns.Tick()
   if not S.active then return end
   if ns.Games then ns.Games.Tick(now) end
   if ns.Members then ns.Members.Tick(now) end
-  if ns.MapPins then ns.MapPins.Tick(now) end
   if jobs.startup and now >= jobs.startup then
     jobs.startup = nil
     S.wantRoster = true

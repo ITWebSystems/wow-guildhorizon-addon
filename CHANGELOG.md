@@ -6,6 +6,15 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung na
 ### Geändert
 - `.pkgmeta`: `manual-changelog` auf `CHANGELOG.md`; das Changelog (neueste Version oben) liegt jetzt im Release-Paket. Der Release-Workflow packt es ebenfalls mit.
 
+## [0.31.0] – 2026-12-07 (Weltkarte entfernt)
+
+### Entfernt
+- **Mitglieder-Punkte auf der Weltkarte** (`MapPins.lua`, Schalter „Auf der Weltkarte zeigen“, Einstellung `map_pins`) und die Weltkarten-Prüfung in `/gh probe` (`meta.map_present`). Alte Einstellungen werden beim Laden entfernt.
+
+### Unverändert
+- **Koordinaten der Gildenmitglieder** werden weiter empfangen und in der Mitgliederliste gezeigt (Opt-in „Position mit Gilden-Addons teilen“, Austausch per `GHMEM`, derzeit nur im Arbeitsspeicher). Eine spätere Bereitstellung für die Website über den Companion ist nicht Teil dieser Version und würde das Speichern in `GuildHorizonDB` und eine Vertragsänderung brauchen.
+- Mock-Tests: 3439 Prüfungen, 0 Fehler. Im Client nicht geprüft.
+
 ## [0.30.0] – 2026-12-07 (Würfel-Verlauf in Sitzungen)
 
 ### Hinzugefügt

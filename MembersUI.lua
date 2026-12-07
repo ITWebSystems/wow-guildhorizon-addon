@@ -28,10 +28,6 @@ function UI.BuildMembers(p, w)
   end
   M.ask = UI.Button(p, "Liste aktualisieren", 170, 28, false, function() UI.MembersAsk(true) end)
   M.ask:SetPoint("TOPRIGHT", p, "TOPRIGHT", 0, 0)
-  local pl = UI.text(p, 13, "text", "RIGHT", "medium"); pl:SetPoint("TOPRIGHT", p, "TOPRIGHT", -270, -6); pl:SetWidth(200); pl:SetText("Auf der Weltkarte zeigen")
-  M.mapSwitch = UI.Switch(p, function() local s = GuildHorizonDB and GuildHorizonDB.settings; return not (s and s.map_pins == false) end,
-    function(v) if GuildHorizonDB and GuildHorizonDB.settings then GuildHorizonDB.settings.map_pins = v and true or false end; if ns.MapPins then pcall(ns.MapPins.Refresh) end end)
-  M.mapSwitch:SetPoint("TOPRIGHT", p, "TOPRIGHT", -218, -3)
 
   local lc = card(p, 0, -40, UI.BODY_W, 516)
   M.count = text(lc, 14, "bone", "LEFT", "medium"); M.count:SetPoint("TOPLEFT", lc, "TOPLEFT", 18, -14); M.count:SetWidth(UI.BODY_W - 36)
@@ -69,7 +65,7 @@ function UI.MembersAsk(force)
 end
 
 local STATUS = {   -- Hinweis unter der Liste
-  ok = "Die Liste füllt sich, sobald andere GuildHorizon-Nutzer online sind oder du sie aktualisierst. Koordinaten erscheinen nur, wenn das Mitglied „Position mit Gilden-Addons teilen“ eingeschaltet hat; sie werden nicht gespeichert und, wenn gewünscht, auf der Weltkarte markiert.",
+  ok = "Die Liste füllt sich, sobald andere GuildHorizon-Nutzer online sind oder du sie aktualisierst. Koordinaten erscheinen nur, wenn das Mitglied „Position mit Gilden-Addons teilen“ eingeschaltet hat; sie werden derzeit nur im Arbeitsspeicher gehalten.",
   off = "Gilden-Sync ist ausgeschaltet (Einstellungen): Es werden nur deine eigenen Daten gezeigt und nichts gesendet.",
   noapi = "Der Client bietet keine Addon-Nachrichten an (noch nicht geprüft): Es werden nur deine eigenen Daten gezeigt.",
 }
