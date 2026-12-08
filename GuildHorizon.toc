@@ -3,7 +3,7 @@
 ## Notes: Your Guild. Connected. - Sammelt Charakter-, Positions- und oeffentliche Gildenroster-Daten fuer GuildHorizon (SavedVariables, kein Netzwerk). /gh help
 ## Notes-deDE: Your Guild. Connected. - Sammelt Charakter-, Positions- und oeffentliche Gildenroster-Daten fuer GuildHorizon (SavedVariables, kein Netzwerk). /gh help
 ## Author: ITWebSystems
-## Version: 0.32.1
+## Version: 0.32.2
 ## IconTexture: Interface\AddOns\GuildHorizon\Media\logo
 ## SavedVariables: GuildHorizonDB
 

@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.32.2] – 2026-12-08 (Fix: geheime Chat-Werte)
+
+### Behoben
+- Meldung „GuildHorizon: Blockiert: UNKNOWN()“ (auch bei anderen Spielern, meist nach `CHAT_MSG_ADDON`). Laut `taint.log` sind Chat-Texte in der neuen Engine teils **geheime Werte**; jede Zeichenkettenoperation (`gsub` u. a.) darauf aus Addon-Code wird geblockt und taintet die Ausführung. Chat-Ereignisse mit geheimen Werten (`issecretvalue`) werden jetzt vor jeder Auswertung verworfen (Zähler in `ns.state.secretSkipped`). `issecretvalue` ist im Forever-Client NICHT verifiziert.
+
+### Geändert
+- `/gh bankdebug` zeigt zusätzlich den gespeicherten Stand der Gildenbank (Fächer mit Anzahl Gegenstände) und die zuletzt bekannte Gilde, um eine leere Bank-Ansicht einzugrenzen.
+
 ## [0.32.1] – 2026-12-08 (Fix: Gildenbank leer)
 
 ### Behoben

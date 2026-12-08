@@ -284,7 +284,24 @@ local function handleEvent(event, arg1, ...)
   -- PLAYER_ENTERING_WORLD / ZONE_CHANGED*: Position wird beim naechsten Commit frisch gelesen (kein eigener Zustand noetig).
 end
 
+-- "Geheime Werte" (neuere Engine): Chat-Texte/Absender koennen im Kampf/in Instanzen gesperrt sein. Jede Zeichenkettenoperation darauf
+-- aus Addon-Code wird geblockt und taintet die Ausfuehrung. Solche Ereignisse werden daher unbesehen verworfen. UNVERIFIED: issecretvalue.
+local function anySecret(...)
+  local f = _G and _G.issecretvalue
+  if type(f) ~= "function" then return false end
+  for i = 1, select("#", ...) do
+    local ok, sec = pcall(f, (select(i, ...)))
+    if ok and sec then return true end
+  end
+  return false
+end
+ns.AnySecret = anySecret
+
 local function onEvent(_, event, ...)
+  if type(event) == "string" and event:sub(1, 9) == "CHAT_MSG_" and anySecret(...) then
+    S.secretSkipped = (S.secretSkipped or 0) + 1
+    return
+  end
   if event ~= COMBAT_EVENT then   -- Ring der letzten Ereignisse (nur zur Taint-Diagnose; Kampflog-Ereignis ist zu haeufig)
     local r = S.recent
     if not r then r = {}; S.recent = r end

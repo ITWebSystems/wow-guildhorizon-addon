@@ -336,6 +336,15 @@ function B.Debug()
   for _, e in ipairs(B.EVENT_LIST) do ev[#ev + 1] = e .. "=" .. (B.seen[e] or 0) end
   lines[#lines + 1] = "Ereignisse: " .. table.concat(ev, ", ") .. ", Fenster-Erkennung=" .. (B.seen.poll or 0)
   lines[#lines + 1] = "GuildBankFrame: " .. type(_G and _G.GuildBankFrame) .. ", Gildenbank offen: " .. tostring(state.guildOpen == true) .. ", Gilde: " .. tostring(B.GuildKey())
+  local bank = B.DB()
+  local parts = {}
+  for gname, g in pairs(bank and bank.guilds or {}) do
+    local tabs = {}
+    for t, tb in pairs(g.tabs or {}) do tabs[#tabs + 1] = t .. "=" .. #(tb.items or {}) end
+    table.sort(tabs)
+    parts[#parts + 1] = tostring(gname) .. " [" .. table.concat(tabs, ",") .. "]"
+  end
+  lines[#lines + 1] = "Gespeichert: " .. (#parts > 0 and table.concat(parts, "; ") or "nichts") .. " | zuletzt bekannte Gilde: " .. tostring(bank and bank.lastGuild)
   return lines
 end
 
