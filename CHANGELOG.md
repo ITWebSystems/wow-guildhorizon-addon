@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.32.3] – 2026-12-08 (Gildenbank: leer gespeichert)
+
+### Behoben
+- `/gh bankdebug` zeigte „Stonefield Crusade [1=0]“: das Fach war **leer gespeichert**, obwohl der Client einen Gegenstand liefert. Vermutung: Das Fach wurde gelesen, bevor die Daten da waren. Jetzt wird das angezeigte Fach bei **jedem** `GUILDBANKBAGSLOTS_CHANGED` neu gelesen (vorher nur bei Fachwechsel), und eine leere Lesung wird bis zu 3-mal im Abstand von 2 s mit erneuter Abfrage wiederholt. NICHT im Client verifiziert.
+
 ## [0.32.2] – 2026-12-08 (Fix: geheime Chat-Werte)
 
 ### Behoben

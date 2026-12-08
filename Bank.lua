@@ -254,7 +254,7 @@ function B.OnEvent(event, arg1)
     -- das angezeigte Fach (vom Spieler gewaehlt oder nach Ein-/Auszahlung) sofort uebernehmen
     local ok, cur = ns.call("GetCurrentGuildBankTab")
     cur = ok and num(cur) or nil
-    if cur and cur ~= state.guildTab then pcall(B.ReadGuildTab, cur) end
+    if cur then pcall(B.ReadGuildTab, cur) end   -- immer: die Daten treffen oft erst mit diesem Ereignis ein
     B.ReadMoney()
     if state.guildRetry then B.BuildGuildQueue(now) end
   end
@@ -306,10 +306,22 @@ function B.Tick(now)
       if ok and shown then B.seen.poll = (B.seen.poll or 0) + 1; B.OpenGuild(now) end
     end
   end
+  if state.retryTab and state.retryAt and now >= state.retryAt then
+    local t, n = state.retryTab, state.retryN or 1
+    state.retryTab, state.retryAt = nil, nil
+    if state.guildOpen then
+      ns.call("QueryGuildBankTab", t)
+      local ok, got = pcall(B.ReadGuildTab, t)
+      if ok and got == 0 and n < 3 then state.retryTab, state.retryAt, state.retryN = t, now + 2, n + 1 end
+    end
+  end
   if state.guildWait and now >= state.guildWait then
     local t = state.guildTab
     state.guildWait = nil
-    if t then pcall(B.ReadGuildTab, t) end
+    if t then
+      local ok, n = pcall(B.ReadGuildTab, t)
+      if ok and n == 0 and state.guildOpen then state.retryTab, state.retryAt, state.retryN = t, now + 2, 1 end   -- leer gelesen: Daten kommen evtl. spaeter
+    end
     guildStep(now)
   end
 end
