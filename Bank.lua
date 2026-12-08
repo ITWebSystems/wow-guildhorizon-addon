@@ -54,9 +54,18 @@ function B.FillClass()
   end
 end
 
+-- Gildenname; liefert der Client ihn kurz nach dem Login/Update noch nicht (GetGuildInfo = nil), gilt der zuletzt bekannte
+-- (sonst waere die gespeicherte Gildenbank bis dahin "leer")
 function B.GuildKey()
-  local name = ns.CollectGuildName()
-  return name
+  local name, inGuild = ns.CollectGuildName()
+  local db = GuildHorizonDB
+  local bank = type(db) == "table" and type(db.bank) == "table" and db.bank or nil
+  if name then
+    if bank and bank.lastGuild ~= name then bank.lastGuild = name end
+    return name
+  end
+  if inGuild and bank and type(bank.lastGuild) == "string" then return bank.lastGuild end
+  return nil
 end
 
 -- Charaktere mit gespeicherter Bank { key, name, at }, zuletzt gescannte zuerst
@@ -186,6 +195,13 @@ function B.ReadGuildTab(t)
   bank.guilds[gk] = g
   g.tabs = g.tabs or {}
   g.at = ns.now()
+  local old = g.tabs[t]
+  if #items == 0 and old and old.items and #old.items > 0 then
+    -- Der Client liefert ein Fach manchmal noch leer, bevor die Daten da sind: einen gespeicherten Inhalt nie sofort mit Leere
+    -- ueberschreiben, erst wenn zwei Lesungen hintereinander leer sind (Fach wurde wirklich geleert).
+    old.emptyReads = (old.emptyReads or 0) + 1
+    if old.emptyReads < 2 then return #old.items end
+  end
   g.tabs[t] = { name = info.name, icon = info.icon, at = ns.now(), items = items }
   B.ReadMoney()
   return #items

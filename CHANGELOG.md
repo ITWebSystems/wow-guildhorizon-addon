@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.32.1] – 2026-12-08 (Fix: Gildenbank leer)
+
+### Behoben
+- Die Ansicht der **Gildenbank** blieb nach Update/Login leer, obwohl der Inhalt lokal gespeichert war. Ursache: Der Gildenname ist kurz nach dem Login oft noch nicht lesbar; die gespeicherte Bank wird unter dem Gildennamen abgelegt und wurde deshalb nicht gefunden. Es gilt jetzt der zuletzt bekannte Gildenname (`bank.lastGuild`), solange der Charakter in einer Gilde ist.
+- Ein Gildenbank-Fach, das der Client beim Abfragen noch leer meldet, überschreibt den gespeicherten Inhalt nicht mehr sofort; erst zwei leere Lesungen hintereinander gelten als „Fach wirklich geleert“.
+
 ## [0.32.0] – 2026-12-07 (Mitglieder sortierbar)
 
 ### Hinzugefügt
