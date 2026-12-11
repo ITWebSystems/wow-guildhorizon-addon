@@ -320,7 +320,7 @@ end
 local function feed()
   if frames.feed then return frames.feed end
   local UI = ns.UI
-  local f = build("feed", CARD_W, PREVIEW_CARDS * (CARD_H + GAP) - GAP, true)
+  local f = build("feed", CARD_W, CARD_H, true)   -- feste Groesse = Ankerpunkt (erste Karte); weitere Karten ragen nach oben ueber den Rahmen hinaus
   if not f then return nil end
   f:SetScale(Hud.FeedScale())
   f.blocks = {}
@@ -758,7 +758,10 @@ function Hud.RenderFeed(list)
       bl.frame:Hide()
     end
   end
-  f:SetHeight(math.max(10, y - GAP))
+  -- Rahmen bleibt unveraendert (Anker unten rechts bewegt sich nie); Hinweistext ueber die oberste Karte
+  local top
+  for i = 1, CARDS do if vis[i] then top = f.blocks[i].frame end end
+  if f.hint then f.hint:ClearAllPoints(); f.hint:SetPoint("BOTTOM", top or f, "TOP", 0, 4) end
   Hud.FitFeed(math.max(10, y - GAP))
   if #vis == 0 and not Hud.unlocked and f:IsShown() then f:Hide() end
   Hud.UpdateBars()

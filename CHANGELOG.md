@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.33.1] – 2026-12-11 (Fix: Würfel-Stapel)
+
+### Behoben
+- Beim Test-Würfelfeed mit 3 Karten verschob sich der Stapel gegenüber der Verschiebe-Ansicht nach unten (die Karten wuchsen nicht nur nach oben). Ursache: Die Höhe des Feed-Rahmens änderte sich mit der Kartenzahl; je nach Ankerpunkt, den der Client nach dem Ziehen speichert, wanderte damit der Unterrand. Der Rahmen hat jetzt eine **feste Größe (= erste Karte)** und ist der Anker unten rechts; alle weiteren Karten ragen nach oben darüber hinaus. Der Hinweis „Ziehen zum Verschieben“ sitzt über der obersten Karte. Nur mit Mock-Tests geprüft, NICHT im Client verifiziert.
+
 ## [0.33.0] – 2026-12-11 (Würfel-Fenster kompakt)
 
 ### Geändert
