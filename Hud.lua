@@ -684,8 +684,14 @@ function Hud.FitFeed(height)
   local scale = base
   local okp, screen = pcall(function() return ns.api("UIParent"):GetHeight() end)
   screen = okp and tonumber(screen) or nil
-  if screen and screen > 0 and height * base > screen * Hud.FIT_SCREEN then
-    scale = math.max(Hud.MIN_FIT_SCALE, screen * Hud.FIT_SCREEN / height)
+  -- Der Stapel waechst vom Anker (unten) nach oben: der Abstand des Ankers zum Bildschirmrand unten zaehlt mit (Offset in Feed-Einheiten),
+  -- sonst ragen die obersten Karten oben aus dem Bildschirm und sind nicht bedienbar (Blizzards Fenster ist dann schon weg).
+  local yOff = 0
+  local okg, point, _, relPoint, _, y = pcall(f.GetPoint, f)
+  if okg and type(point) == "string" and string.find(relPoint or point, "BOTTOM", 1, true) and tonumber(y) then yOff = math.max(0, tonumber(y)) end
+  local need = height + yOff + 24   -- 24: Hinweiszeile ueber der obersten Karte
+  if screen and screen > 0 and need * base > screen * Hud.FIT_SCREEN then
+    scale = math.max(Hud.MIN_FIT_SCALE, screen * Hud.FIT_SCREEN / need)
   end
   scale = math.floor(scale * 100 + 0.5) / 100
   if f.fitScale ~= scale then f.fitScale = scale; f:SetScale(scale) end
@@ -762,7 +768,11 @@ function Hud.RenderFeed(list)
   local top
   for i = 1, CARDS do if vis[i] then top = f.blocks[i].frame end end
   if f.hint then f.hint:ClearAllPoints(); f.hint:SetPoint("BOTTOM", top or f, "TOP", 0, 4) end
-  Hud.FitFeed(math.max(10, y - GAP))
+  local sc = Hud.FitFeed(math.max(10, y - GAP))
+  if f.lastN ~= #vis then
+    f.lastN = #vis
+    if ns.Rolls and ns.Rolls.Log then ns.Rolls.Log("Karten " .. #vis .. ", Hoehe " .. math.floor(y) .. ", Skala " .. tostring(sc)) end
+  end
   if #vis == 0 and not Hud.unlocked and f:IsShown() then f:Hide() end
   Hud.UpdateBars()
   return #vis

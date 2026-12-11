@@ -289,7 +289,7 @@ function R.Feed(text, event)
   if r.allpassed then it.done, it.allpassed = true, true
   elseif r.won then it.winner, it.done = r.player or myName(), true
   else setPlayer(it, r.player, r.kind, r.roll) end
-  if it.done then pcall(R.Archive, it) end
+  if it.done then R.SafeArchive(it) end
   R.HudUpdate(it)
   return true
 end
@@ -300,6 +300,21 @@ R.MAX_HISTORY = 300
 function R.HistoryOn()
   local set = GuildHorizonDB and GuildHorizonDB.settings
   return not (set and set.roll_history == false)
+end
+
+-- Kleines Wuerfel-Protokoll (letzte 80 Zeilen, GuildHorizonDB.roll_log) zur Fehlersuche im SavedVariables-File; keine Namen anderer Spieler.
+R.LOG_MAX = 80
+function R.Log(msg)
+  if type(GuildHorizonDB) ~= "table" then return end
+  local l = GuildHorizonDB.roll_log
+  if type(l) ~= "table" then l = {}; GuildHorizonDB.roll_log = l end
+  l[#l + 1] = tostring(ns.now() or 0) .. " " .. tostring(msg)   -- Unix-Zeit
+  while #l > R.LOG_MAX do table.remove(l, 1) end
+end
+
+function R.SafeArchive(it)
+  local ok, err = pcall(R.Archive, it)
+  if not ok then R.Log("Archivfehler: " .. tostring(err)) end
 end
 
 function R.Archive(it)
@@ -594,7 +609,7 @@ function R.FromHistory(encID, listKey, allowNew)
     it.winner, it.allpassed = nil, nil
   elseif winner then it.winner, it.done = winner, true
   elseif d.allPassed then it.allpassed, it.done = true, true end
-  if it.done then pcall(R.Archive, it) end
+  if it.done then R.SafeArchive(it) end
   R.HudUpdate(it)
   return true
 end
@@ -763,6 +778,7 @@ function R.OnStart(rollID, duration)
         it.rollID, it.link = rollID, l
         it.duration = tonumber(duration) or it.duration
         it.rollEnded, it.dismissed = nil, nil
+        R.Log("Start Wurf " .. tostring(rollID) .. " " .. tostring(it.key))
         -- Symbol/Qualitaet/erlaubte Wuerfe aus dem Wurffenster (GetLootRollItemInfo, unverified)
         local info = R.RollItem(rollID)
         if info then
@@ -788,7 +804,7 @@ end
 -- Wurf beendet (CANCEL_LOOT_ROLL): Knoepfe inaktiv, Ergebnis kommt aus dem Beuteverlauf
 function R.OnRollEnd(rollID)
   local it = rollID and rollEntry(rollID)
-  if it then it.rollEnded, it.rollID = true, nil; R.HudUpdate(it) end
+  if it then R.Log("Ende Wurf " .. tostring(rollID)) it.rollEnded, it.rollID = true, nil; R.HudUpdate(it) end
 end
 function R.OnRollEndAll()
   for _, it in ipairs(store().items) do
@@ -828,7 +844,8 @@ function R.Roll(it, kind)
   if type(it) ~= "table" or not R.ROLLTYPE[kind] then return false end
   if it.onRoll then it.onRoll(kind); it.myChoice = kind; return true end
   if not it.rollID then return false end
-  local ok = ns.call("RollOnLoot", it.rollID, R.ROLLTYPE[kind])
+  local ok, err = ns.call("RollOnLoot", it.rollID, R.ROLLTYPE[kind])
+  R.Log("Klick " .. tostring(kind) .. " Wurf " .. tostring(it.rollID) .. (ok and " ok" or (" FEHLER " .. tostring(err))))
   if ok then it.myChoice = kind end
   return ok and true or false
 end

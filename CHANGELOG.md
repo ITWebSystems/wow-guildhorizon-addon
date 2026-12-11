@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.33.2] – 2026-12-11 (Fix: viele Drops gleichzeitig)
+
+### Behoben
+- Bei vielen gleichzeitigen Drops (ab etwa 8 Karten) ragten die obersten Karten oben aus dem Bildschirm; Blizzards Fenster war aber schon ersetzt, sodass ein Wurf nicht bedienbar war. Die Verkleinerung (`FitFeed`) rechnet jetzt den Abstand des Ankers zum unteren Rand mit ein. Vermutete Ursache des Berichts „einer konnte nicht würfeln“ (aus dem Layout abgeleitet, im Client NICHT verifiziert).
+
+### Hinzugefügt
+- Kleines **Würfel-Protokoll** `GuildHorizonDB.roll_log` (letzte 80 Zeilen, Unix-Zeit): Wurf-Start, Klick mit Ergebnis von `RollOnLoot`, Wurf-Ende, Kartenzahl/Skala, Archivfehler. Keine Spielernamen. Damit lässt sich ein solcher Fehler künftig aus der SavedVariables-Datei nachvollziehen.
+
 ## [0.33.1] – 2026-12-11 (Fix: Würfel-Stapel)
 
 ### Behoben
