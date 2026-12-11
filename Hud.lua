@@ -7,7 +7,7 @@ local Hud = {}
 ns.Hud = Hud
 
 -- { Ankerpunkt, Bezugspunkt, x, y }
-Hud.DEFAULTS = { banner = { "TOP", "TOP", 0, -150 }, feed = { "TOPRIGHT", "RIGHT", -30, 260 }, alert = { "BOTTOM", "BOTTOM", 0, 150 } }
+Hud.DEFAULTS = { banner = { "TOP", "TOP", 0, -150 }, feed = { "BOTTOMRIGHT", "BOTTOMRIGHT", -40, 260 }, alert = { "BOTTOM", "BOTTOM", 0, 150 } }
 Hud.BANNER_SECONDS = 5
 Hud.FEED_SECONDS = 25
 Hud.MAX_QUEUE = 4
@@ -47,6 +47,8 @@ end
 function Hud.Place(f, key)
   local pos = GuildHorizonDB and GuildHorizonDB.hud and GuildHorizonDB.hud[key]
   if type(pos) ~= "table" or type(pos[1]) ~= "string" then pos = Hud.DEFAULTS[key] end
+  -- Der Wuerfel-Feed waechst seit 0.33.0 von unten nach oben (Anker unten rechts); alte Positionen mit anderem Anker gelten nicht mehr
+  if key == "feed" and pos[1] ~= "BOTTOMRIGHT" then pos = Hud.DEFAULTS.feed end
   local parent = ns.api("UIParent")
   f:ClearAllPoints()
   f:SetPoint(pos[1], parent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
@@ -219,17 +221,17 @@ end
 
 -- Karten wie im Spiel-Wurffenster: Symbol, Name in Qualitaetsfarbe, Fortschrittsbalken, Zaehler fuer Bedarf/Gepasst/Gier.
 -- Texturpfade der Wuerfel-/X-/Muenz-Symbole sind die ueblichen Blizzard-Pfade (UNVERIFIED im Forever-Client).
-local CARD_W, CARD_H, GAP = 400, 112, 8
+local CARD_W, CARD_H, GAP = 272, 78, 4
 -- Kartenpool: Jeder laufende Wurf bekommt eine Karte (frueher feste 4 -> der 5. Drop war nicht bedienbar, Blizzards Fenster aber unterdrueckt).
 -- Ab COMPACT_FROM Karten entfallen die Namenslisten (stehen im Tooltip der Knoepfe); zu hohe Stapel werden verkleinert (FitFeed).
-local CARDS, PREVIEW_CARDS, COMPACT_FROM = 10, 4, 4
+local CARDS, PREVIEW_CARDS, COMPACT_FROM = 10, 3, 4
 Hud.MAX_CARDS = CARDS
 Hud.MIN_FIT_SCALE, Hud.FIT_SCREEN = 0.5, 0.92
-local SLICE_W = 46                 -- Breite der Rahmen-Enden in Einheiten, die Mitte wird gedehnt
+local SLICE_W = 36                 -- Breite der Rahmen-Enden in Einheiten, die Mitte wird gedehnt
 local SMOKE = { 0.07, 0.07, 0.085, 0.82 }   -- Kartenflaeche: dunkles Rauchgrau, leicht durchscheinend
-local CONTENT_X = 92               -- Textbeginn rechts vom Symbol (die Zierkrallen links liegen davor)
-local BAR_W = 190
-local PILL_W = 54
+local CONTENT_X = 80               -- Textbeginn rechts vom Symbol (die Zierkrallen links liegen davor)
+local BAR_W = 124
+local PILL_W = 46
 local CHOICE_TEX = {
   need = "Interface\\Buttons\\UI-GroupLoot-Dice-Up",
   pass = "Interface\\Buttons\\UI-GroupLoot-Pass-Up",
@@ -333,7 +335,7 @@ local function feed()
     local bl = {}
     local c = UI.create("Frame", nil, f)
     c:SetSize(CARD_W, CARD_H)
-    c:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -(i - 1) * (CARD_H + GAP))
+    c:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, (i - 1) * (CARD_H + GAP))
     bl.frame = c
     -- dunkle Flaeche + schmaler Rand als Texturen der Karte selbst (nicht als Kind-Frame: ein Kind-Frame wuerde ueber den
     -- Rahmen-Texturen der Karte liegen und die Ornamente verdecken)
@@ -358,17 +360,17 @@ local function feed()
     slice("roll_frame", "TOPLEFT", 0, "BOTTOMLEFT", 0, SLICE_W, { 0, 192 / 512 })
     slice("roll_frame", "TOPLEFT", SLICE_W, "BOTTOMRIGHT", -SLICE_W, nil, { 497 / 512, 511 / 512 })
     slice("roll_frame", "TOPRIGHT", 0, "BOTTOMRIGHT", 0, SLICE_W, { 256 / 512, 448 / 512 })
-    local ringF = UI.create("Button", nil, p); ringF:SetSize(46, 46); ringF:SetPoint("TOPLEFT", p, "TOPLEFT", 38, -50); bl.btn = ringF
+    local ringF = UI.create("Button", nil, p); ringF:SetSize(40, 40); ringF:SetPoint("TOPLEFT", p, "TOPLEFT", 32, -16); bl.btn = ringF
     bl.ring = UI.nine(ringF, "BACKGROUND", UI.COLORS.line, 9, 0)
     UI.nine(ringF, "BORDER", UI.COLORS.bg, 7, 2)
-    bl.icon = ringF:CreateTexture(nil, "ARTWORK"); bl.icon:SetSize(38, 38); bl.icon:SetPoint("CENTER", ringF, "CENTER", 0, 0)
-    bl.title = UI.text(p, 14, "bone", "LEFT", "medium"); bl.title:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -13); bl.title:SetWidth(214)
-    bl.time = UI.text(p, 12, "muted", "RIGHT", "game"); bl.time:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X + BAR_W + 6, -60); bl.time:SetWidth(40)
-    local track = UI.create("Frame", nil, p); track:SetSize(BAR_W, 5); track:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -64)
+    bl.icon = ringF:CreateTexture(nil, "ARTWORK"); bl.icon:SetSize(32, 32); bl.icon:SetPoint("CENTER", ringF, "CENTER", 0, 0)
+    bl.title = UI.text(p, 13, "bone", "LEFT", "medium"); bl.title:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -10); bl.title:SetWidth(CARD_W - CONTENT_X - 40)
+    bl.time = UI.text(p, 12, "muted", "RIGHT", "game"); bl.time:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X + BAR_W + 4, -28); bl.time:SetWidth(36)
+    local track = UI.create("Frame", nil, p); track:SetSize(BAR_W, 5); track:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -32)
     UI.nine(track, "BACKGROUND", UI.COLORS.line, 2, 0)
-    bl.fillF = UI.create("Frame", nil, p); bl.fillF:SetSize(BAR_W, 5); bl.fillF:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -64)
+    bl.fillF = UI.create("Frame", nil, p); bl.fillF:SetSize(BAR_W, 5); bl.fillF:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -32)
     bl.fill = UI.nine(bl.fillF, "ARTWORK", UI.COLORS.accentHi, 2, 0)
-    bl.roster = UI.text(p, 12, "text", "LEFT", "game"); bl.roster:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -76); bl.roster:SetWidth(CARD_W - CONTENT_X - 74); bl.roster:SetHeight(32)
+    bl.roster = UI.text(p, 12, "text", "LEFT", "game"); bl.roster:SetPoint("TOPLEFT", p, "TOPLEFT", CONTENT_X, -66); bl.roster:SetWidth(CARD_W - CONTENT_X - 30); bl.roster:SetHeight(14)
     if bl.roster.SetWordWrap then bl.roster:SetWordWrap(true) end
     if bl.roster.SetJustifyV then bl.roster:SetJustifyV("TOP") end
     -- nur das Symbol: Tooltip, Shift+Klick = Link in den Chat, Ziehen verschiebt den Feed (der Rest der Karte bleibt fuer die Maus frei)
@@ -410,11 +412,11 @@ local function feed()
     -- Die Zahl im Knopf zeigt, wie viele diese Wahl getroffen haben; Maus darueber listet die Namen.
     bl.pills = {}
     for _, kind in ipairs(PILLS) do
-      local b = UI.create("Button", nil, p); b:SetSize(PILL_W, 26)
+      local b = UI.create("Button", nil, p); b:SetSize(PILL_W, 22)
       local surf = UI.surface(b, "panel2", UI.R.small, "line")
-      local t = b:CreateTexture(nil, "ARTWORK"); t:SetSize(18, 18); t:SetPoint("LEFT", b, "LEFT", 6, 0)
+      local t = b:CreateTexture(nil, "ARTWORK"); t:SetSize(16, 16); t:SetPoint("LEFT", b, "LEFT", 5, 0)
       t:SetTexture(CHOICE_TEX[kind])
-      local n = UI.text(b, 13, { 1, 1, 1 }, "LEFT", "medium"); n:SetPoint("LEFT", b, "LEFT", 28, 0); n:SetWidth(22)
+      local n = UI.text(b, 13, { 1, 1, 1 }, "LEFT", "medium"); n:SetPoint("LEFT", b, "LEFT", 25, 0); n:SetWidth(18)
       local pill = { btn = b, surf = surf, icon = t, count = n, kind = kind }
       bl.pills[kind] = pill
       b:RegisterForClicks("LeftButtonUp")
@@ -429,9 +431,9 @@ local function feed()
       end)
     end
     -- X: diese Karte wegklicken (28 px, wird beim Darueberfahren hervorgehoben)
-    local x = UI.create("Button", nil, p); x:SetSize(28, 28); x:SetPoint("TOPRIGHT", p, "TOPRIGHT", -22, -10)
+    local x = UI.create("Button", nil, p); x:SetSize(22, 22); x:SetPoint("TOPRIGHT", p, "TOPRIGHT", -16, -8)
     local xs = UI.surface(x, "panel2", UI.R.small, "line")
-    local xl = UI.text(x, 20, "text", "CENTER", "game"); xl:SetPoint("CENTER", x, "CENTER", 0, 1); xl:SetText("×")
+    local xl = UI.text(x, 16, "text", "CENTER", "game"); xl:SetPoint("CENTER", x, "CENTER", 0, 1); xl:SetText("×")
     x:RegisterForClicks("LeftButtonUp")
     x:RegisterForDrag("LeftButton")
     x:SetScript("OnDragStart", function() if dragFns.feed then dragFns.feed.start() end end)
@@ -610,14 +612,14 @@ function Hud.UpdateBars()
   end
 end
 
--- Geschaetzte Zeilenzahl (Umbruch ab ca. 44 sichtbaren Zeichen)
+-- Geschaetzte Zeilenzahl (Umbruch ab ca. 27 sichtbaren Zeichen)
 local function visualLines(text)
   local n = 0
   for line in string.gmatch(text .. "\n", "(.-)\n") do
     line = string.gsub(line, "|T.-|t", "xx")
     line = string.gsub(line, "|c%x%x%x%x%x%x%x%x", "")
     line = string.gsub(line, "|r", "")
-    n = n + math.max(1, math.ceil(#line / 44))
+    n = n + math.max(1, math.ceil(#line / 27))
   end
   return n
 end
@@ -713,14 +715,16 @@ function Hud.RenderFeed(list)
     bl.it = it
     if it then
       it.shownAt = it.shownAt or Hud.clock()
-      local txt = Hud.RosterText(it, compact)
-      local lines = math.min(7, visualLines(txt))
+      -- kompakte Karte: standardmaessig nur eine Statuszeile (Gewinner/eigener Wurf); mit Option "Namen" zusaetzlich die Namenslisten
+      local txt, lines
+      if Hud.NamesOn() then txt = Hud.RosterText(it, compact) else txt = Hud.StatusText(it) or "" end
+      lines = math.min(7, visualLines(txt))
       if txt == "" then lines = 0 end
-      local h = math.max(CARD_H, 76 + 15 * lines + 22)
+      local h = CARD_H + 14 * lines
       bl.frame:SetHeight(h)
-      bl.frame:ClearAllPoints(); bl.frame:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -y)
+      bl.frame:ClearAllPoints(); bl.frame:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, y)   -- erster Eintrag unten, weitere darueber
+      bl.roster:SetHeight(14 * lines)
       y = y + h + GAP
-      bl.roster:SetHeight(15 * lines)
       bl.frame:Show()
       bl.icon:SetTexture(Hud.IconFor(it))
       local qc = ns.Rolls.QualityColor and ns.Rolls.QualityColor(ns.Rolls.Quality(it))
@@ -736,8 +740,8 @@ function Hud.RenderFeed(list)
         local show, allowed, rollKind = Hud.PillState(it, kind)
         if show then
           pill.btn:Show()
-          pill.btn:ClearAllPoints(); pill.btn:SetPoint("TOPLEFT", bl.frame, "TOPLEFT", x, -30)
-          x = x + PILL_W + 6
+          pill.btn:ClearAllPoints(); pill.btn:SetPoint("TOPLEFT", bl.frame, "TOPLEFT", x, -40)
+          x = x + PILL_W + 4
           local n = c[kind] or 0
           pill.count:SetText(tostring(n))
           local dim = active and not allowed

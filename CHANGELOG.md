@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.33.0] – 2026-12-11 (Würfel-Fenster kompakt)
+
+### Geändert
+- Würfel-Karten deutlich kleiner (272 × 78 statt 400 × 112+): Symbol links, Name und Zeitbalken daneben, darunter die drei Knöpfe Bedarf/Gier/Passen mit Zähler, rechts oben das ×. Die Karte wächst nur noch, wenn eine Statuszeile (Gewinner/eigener Wurf) bzw. mit der Option „Namen“ die Namensliste dazukommt. Wer was gewählt hat, steht weiter im Tooltip von Symbol und Knöpfen.
+- **Anker unten rechts:** Der erste Drop steht fest unten rechts, weitere Drops werden **darüber** gestapelt (vorher von oben nach unten). Neue Standardposition `BOTTOMRIGHT`; eine alte gespeicherte Position mit anderem Anker wird einmalig durch die neue Standardposition ersetzt (Verschieben speichert wieder). Nur mit Mock-Tests geprüft, das Aussehen im Client ist NICHT verifiziert.
+
 ## [0.32.3] – 2026-12-08 (Gildenbank: leer gespeichert)
 
 ### Behoben
