@@ -279,6 +279,7 @@ local function handleEvent(event, arg1, ...)
     if ns.Progress and S.active then ns.Progress.OnZone() end
     if ns.Rolls and S.active and event == "ZONE_CHANGED_NEW_AREA" then pcall(ns.Rolls.CheckSession, event) end
   elseif event == "PLAYER_LOGOUT" then
+    if ns.UI and ns.UI.SavePosition then pcall(ns.UI.SavePosition) end
     if GuildHorizonDB and S.active then ns.Commit("logout") end
   end
   -- PLAYER_ENTERING_WORLD / ZONE_CHANGED*: Position wird beim naechsten Commit frisch gelesen (kein eigener Zustand noetig).

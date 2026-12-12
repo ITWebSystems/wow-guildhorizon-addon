@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.33.3] – 2026-12-12 (Fix: Fensterposition)
+
+### Behoben
+- Die **Fensterposition** wurde nur beim Loslassen nach dem Ziehen gesichert und beim Erzeugen ohne Gültigkeitsprüfung gesetzt. Jetzt wird sie zusätzlich beim Schließen (auch per ESC) und beim Abmelden gesichert, beim Laden **nach** der Skalierung gesetzt (`ClearAllPoints` + `SetPoint`, ungültige Werte → Mitte) und nach einer Größenänderung erneut angewandt. Ursache des Berichts „Fenster springt auf die Standardposition“ nicht eindeutig geklärt; im Client NICHT verifiziert.
+
 ## [0.33.2] – 2026-12-11 (Fix: viele Drops gleichzeitig)
 
 ### Behoben

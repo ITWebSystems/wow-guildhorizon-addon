@@ -857,6 +857,7 @@ function UI.SetScaleValue(v)
   v = roundStep(v)
   if GuildHorizonDB and GuildHorizonDB.settings then GuildHorizonDB.settings.scale = v end
   UI.ApplyScale()
+  UI.RestorePosition()
   UI.RefreshSlider()
 end
 
@@ -1821,8 +1822,7 @@ function UI.Create()
   f:SetMovable(true)
   f:EnableMouse(true)
   f:RegisterForDrag("LeftButton")
-  local pos = (GuildHorizonDB and GuildHorizonDB.ui) or {}
-  f:SetPoint(pos.point or "CENTER", parent, pos.rel or "CENTER", pos.x or 0, pos.y or 0)
+  UI.RestorePosition()
   -- Rahmen: 2 px abgetoentes Gold, darin die Fensterflaeche, eine feine Innenlinie und Zierecken (je Fraktion eine Form)
   local frameOuter = nine(f, "BACKGROUND", C.goldDim, UI.R.window, 0)
   local frameFill = nine(f, "BORDER", C.bg, UI.R.window - 2, 2)
@@ -1836,11 +1836,8 @@ function UI.Create()
   UI.bgTex = bgt
   reg(function() UI.ApplyBackground() end)   -- Einfaerbung folgt dem Farbschema
   f:SetScript("OnDragStart", function(self) self:StartMoving() end)
-  f:SetScript("OnDragStop", function(self)
-    self:StopMovingOrSizing()
-    local ok, point, _, rel, x, y = pcall(self.GetPoint, self)
-    if ok and GuildHorizonDB then GuildHorizonDB.ui = { point = point, rel = rel, x = x, y = y } end
-  end)
+  f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); UI.SavePosition() end)
+  f:SetScript("OnHide", function(self) self:StopMovingOrSizing(); UI.SavePosition() end)   -- auch bei ESC/Schliessen sichern
   local specials = ns.api("UISpecialFrames")
   if type(specials) == "table" then table.insert(specials, "GuildHorizonFrame") end   -- ESC schliesst
 
@@ -1908,8 +1905,28 @@ function UI.Create()
   for k, pg in ipairs(w.pages) do if k ~= 1 then pg:Hide() end end
   for k, n in ipairs(w.nav) do n:SetSelected(k == 1) end
   UI.ApplyScale()
+  UI.RestorePosition()   -- nach der Skalierung: gespeicherte Abstaende gelten in Einheiten des skalierten Fensters
   f:Hide()
   return f
+end
+
+-- Fensterposition sichern (GuildHorizonDB.ui) bzw. wiederherstellen; bei Fehlern/ungueltigen Werten Mitte
+function UI.SavePosition()
+  local f = UI.frame
+  if not (f and GuildHorizonDB) then return end
+  local ok, point, _, rel, x, y = pcall(f.GetPoint, f)
+  if ok and type(point) == "string" and type(x) == "number" and type(y) == "number" then
+    GuildHorizonDB.ui = { point = point, rel = rel or point, x = x, y = y }
+  end
+end
+
+function UI.RestorePosition()
+  local f = UI.frame
+  if not f then return end
+  local pos = GuildHorizonDB and GuildHorizonDB.ui
+  if type(pos) ~= "table" or type(pos.point) ~= "string" or type(pos.x) ~= "number" or type(pos.y) ~= "number" then pos = {} end
+  f:ClearAllPoints()
+  f:SetPoint(pos.point or "CENTER", ns.api("UIParent"), pos.rel or pos.point or "CENTER", pos.x or 0, pos.y or 0)
 end
 
 function UI.ResetPosition()
