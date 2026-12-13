@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.33.7] – 2026-12-13 (Fix: Position des Würfelfensters)
+
+### Behoben
+- Das **Würfelfenster** (Feed) wurde nach dem Neustart immer auf die Standardposition gesetzt, Erfolgs- und Beute-Fenster dagegen nicht. Ursache: Der Feed braucht den Anker `BOTTOMRIGHT` (Stapel wächst nach oben), `Hud.Place` verwarf aber jede gespeicherte Position mit anderem Anker, und nach dem Ziehen meldet der Client meist einen anderen (z. B. `RIGHT`). Jetzt wird die Position nach dem Ziehen aus Rand rechts/unten auf `BOTTOMRIGHT` umgerechnet und gespeichert. Im Client NICHT verifiziert; einmal neu verschieben nötig (alter Eintrag wird ignoriert).
+
 ## [0.33.6] – 2026-12-13 (Diagnose: Fensterposition)
 
 ### Hinzugefügt

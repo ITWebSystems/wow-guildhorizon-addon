@@ -68,6 +68,22 @@ local function makeMovable(f, key)
   local function stop(self)
     self:StopMovingOrSizing()
     local ok, point, _, rel, x, y = pcall(self.GetPoint, self)
+    if key == "feed" then
+      -- Der Feed waechst von seinem Anker nach oben und braucht BOTTOMRIGHT. Nach dem Ziehen meldet der Client oft einen anderen Anker
+      -- (z. B. RIGHT/CENTER); der wurde frueher beim Laden verworfen = Position "nicht gespeichert". Daher auf unten rechts umrechnen.
+      local okr, r = pcall(self.GetRight, self)
+      local okb, b = pcall(self.GetBottom, self)
+      local parent = ns.api("UIParent")
+      local okp, pr = pcall(function() return parent:GetRight() end)
+      local oks, es = pcall(self.GetEffectiveScale, self)
+      local okq, pes = pcall(function() return parent:GetEffectiveScale() end)
+      if okr and okb and okp and type(r) == "number" and type(b) == "number" and type(pr) == "number" then
+        local k = (oks and okq and tonumber(es) and tonumber(pes) and es ~= 0) and (pes / es) or 1
+        point, rel, x, y = "BOTTOMRIGHT", "BOTTOMRIGHT", r - pr * k, b
+        ok = true
+        self:ClearAllPoints(); self:SetPoint(point, parent, rel, x, y)
+      end
+    end
     if ok and point and GuildHorizonDB then
       GuildHorizonDB.hud = GuildHorizonDB.hud or {}
       GuildHorizonDB.hud[key] = { point, rel or point, math.floor((x or 0) + 0.5), math.floor((y or 0) + 0.5) }
