@@ -712,6 +712,7 @@ end
 function Hud.RenderFeed(list)
   local f = frames.feed
   if not f then return end
+  if not list and Hud.unlocked and Hud.sample then list = { Hud.sample } end   -- Verschiebe-Vorschau bleibt bei jedem Neuzeichnen stehen
   local vis = pickCards(list or feedItems)
   local compact = #vis >= COMPACT_FROM
   local y = 0
@@ -732,6 +733,7 @@ function Hud.RenderFeed(list)
       bl.roster:SetHeight(14 * lines)
       y = y + h + GAP
       bl.frame:Show()
+      if Hud.unlocked then bl.frame:SetAlpha(1) end   -- Vorschau: Einblenden/Ausblenden laeuft beim Verschieben nicht (OnUpdate ruht)
       bl.icon:SetTexture(Hud.IconFor(it))
       local qc = ns.Rolls.QualityColor and ns.Rolls.QualityColor(ns.Rolls.Quality(it))
       bl.ring:SetColor(qc or ns.UI.COLORS.line)
@@ -944,6 +946,7 @@ end
 -- ---------------------------------------------------------------- Verschieben
 function Hud.SetUnlocked(on)
   Hud.unlocked = on and true or false
+  if not Hud.unlocked then Hud.sample = nil end
   local b, f, al = banner(), feed(), Hud.AlertAnchor()
   for key, fr in pairs({ banner = b, feed = f, alert = al }) do
     if fr then
@@ -963,6 +966,7 @@ function Hud.SetUnlocked(on)
     if f then
       local sample = { key = "Beispiel-Gegenstand", quality = 4, id = nil, icon = QMARK, test = true, duration = 60000, rollItem = { canNeed = true, canGreed = true }, order = { "Anna", "Bob", "Cara", "Dirk" }, at = ns.now(),
         players = { Anna = { choice = "need", roll = 87, class = "PRIEST" }, Bob = { choice = "need", roll = 45, class = "ROGUE" }, Cara = { choice = "greed", roll = 63, class = "DRUID" }, Dirk = { choice = "pass", class = "HUNTER" } } }
+      Hud.sample = sample
       Hud.RenderFeed({ sample })
     end
   end

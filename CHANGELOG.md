@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.33.5] – 2026-12-13 (Fix: `/gh hud` zeigt das Würfelfenster)
+
+### Behoben
+- `/gh hud` zeigte nur den Hinweis „Ziehen zum Verschieben“, aber keine Karte: Die Karten-Fenster behielten die Durchsichtigkeit aus dem letzten Ein-/Ausblenden (Alpha 0), und das Einblenden läuft im Verschiebe-Modus nicht. Die Vorschau-Karte wird jetzt mit voller Deckkraft gezeichnet und bleibt auch bei einem Neuzeichnen erhalten. Im Client NICHT verifiziert.
+
 ## [0.33.4] – 2026-12-13 (Fix: Fensterposition beim Öffnen)
 
 ### Behoben
