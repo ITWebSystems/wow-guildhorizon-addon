@@ -94,6 +94,12 @@ local function dispatch(msg)
     if ns.UI and ns.UI.BankSelect then ns.UI.BankSelect((words[2] == "gilde" or words[2] == "guild") and "guild" or "personal") end
     if not (ns.UI and ns.UI.Show(ns.UI.TAB_BANK or 8)) then help() end
     if ns.UI and ns.UI.RefreshBank then pcall(ns.UI.RefreshBank) end
+  elseif cmd == "posdebug" then
+    local u = GuildHorizonDB and GuildHorizonDB.ui
+    ns.say("Fensterposition gespeichert: " .. (u and (tostring(u.point) .. "/" .. tostring(u.rel) .. " " .. tostring(u.x) .. " / " .. tostring(u.y)) or "keine"))
+    if ns.UI and ns.UI.PosLog then ns.say("jetzt: " .. tostring(ns.UI.PosLog("debug"))) end
+    local lg = GuildHorizonDB and GuildHorizonDB.ui_log
+    if type(lg) == "table" then for i = math.max(1, #lg - 6), #lg do ns.say(lg[i]) end end
   elseif cmd == "bankdebug" then
     if ns.Bank then for _, l in ipairs(ns.Bank.Debug()) do ns.say(l) end end
   elseif cmd == "spiele" or cmd == "tetris" or cmd == "games" then

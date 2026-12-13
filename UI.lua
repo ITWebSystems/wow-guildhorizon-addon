@@ -1835,9 +1835,9 @@ function UI.Create()
   bgt:SetPoint("TOPLEFT", f, "TOPLEFT", 2, -2); bgt:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -2, 2)
   UI.bgTex = bgt
   reg(function() UI.ApplyBackground() end)   -- Einfaerbung folgt dem Farbschema
-  f:SetScript("OnDragStart", function(self) self:StartMoving() end)
-  f:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); UI.SavePosition() end)
-  f:SetScript("OnHide", function(self) self:StopMovingOrSizing(); UI.SavePosition() end)   -- auch bei ESC/Schliessen sichern
+  f:SetScript("OnDragStart", function(self) UI.dragging = true; self:StartMoving() end)
+  f:SetScript("OnDragStop", function(self) UI.dragging = nil; self:StopMovingOrSizing(); UI.SavePosition("drag") end)
+  f:SetScript("OnHide", function(self) self:StopMovingOrSizing(); UI.SavePosition("hide") end)   -- auch bei ESC/Schliessen sichern
   local specials = ns.api("UISpecialFrames")
   if type(specials) == "table" then table.insert(specials, "GuildHorizonFrame") end   -- ESC schliesst
 
@@ -1898,9 +1898,13 @@ function UI.Create()
   local acc = 0
   f:SetScript("OnUpdate", function(_, elapsed)
     acc = acc + (elapsed or 0)
+    if UI.reapply then   -- Position kurz nach dem Oeffnen noch einmal setzen, falls der Client sie nach dem Zeigen verschoben hat
+      UI.reapply = UI.reapply - (elapsed or 0)
+      if UI.reapply <= 0 then UI.reapply = nil; if not UI.dragging then pcall(UI.RestorePosition) end end
+    end
     if acc >= 1 then acc = 0; pcall(UI.Refresh) end
   end)
-  f:SetScript("OnShow", function() pcall(UI.RestorePosition); pcall(UI.Reflow, UI.tab or 1); pcall(UI.Refresh) end)   -- Position bei jedem Oeffnen neu setzen (wie PaladinForever)
+  f:SetScript("OnShow", function() UI.reapply = 0.4; pcall(UI.RestorePosition); pcall(UI.Reflow, UI.tab or 1); pcall(UI.Refresh) end)   -- Position bei jedem Oeffnen neu setzen (wie PaladinForever)
   UI.tab = 1
   for k, pg in ipairs(w.pages) do if k ~= 1 then pg:Hide() end end
   for k, n in ipairs(w.nav) do n:SetSelected(k == 1) end
@@ -1911,13 +1915,27 @@ function UI.Create()
 end
 
 -- Fensterposition sichern (GuildHorizonDB.ui) bzw. wiederherstellen; bei Fehlern/ungueltigen Werten Mitte
-function UI.SavePosition()
+-- Kleines Protokoll (GuildHorizonDB.ui_log, letzte 24 Zeilen) fuer die Fehlersuche; /gh posdebug zeigt es
+function UI.PosLog(what)
+  local db, f = GuildHorizonDB, UI.frame
+  if not (db and f) then return end
+  local ok, point, _, rel, x, y = pcall(f.GetPoint, f)
+  local oks, sc = pcall(f.GetEffectiveScale, f)
+  local line = string.format("%s: %s/%s %s/%s eff=%s", tostring(what), tostring(ok and point), tostring(ok and rel), tostring(ok and x and math.floor(x + 0.5)), tostring(ok and y and math.floor(y + 0.5)), tostring(oks and sc))
+  if type(db.ui_log) ~= "table" then db.ui_log = {} end
+  db.ui_log[#db.ui_log + 1] = line
+  while #db.ui_log > 24 do table.remove(db.ui_log, 1) end
+  return line
+end
+
+function UI.SavePosition(why)
   local f = UI.frame
   if not (f and GuildHorizonDB) then return end
   local ok, point, _, rel, x, y = pcall(f.GetPoint, f)
   if ok and type(point) == "string" and type(x) == "number" and type(y) == "number" then
     GuildHorizonDB.ui = { point = point, rel = rel or point, x = x, y = y }
   end
+  pcall(UI.PosLog, "save " .. tostring(why or "?"))
 end
 
 function UI.RestorePosition()
@@ -1927,6 +1945,7 @@ function UI.RestorePosition()
   if type(pos) ~= "table" or type(pos.point) ~= "string" or type(pos.x) ~= "number" or type(pos.y) ~= "number" then pos = {} end
   f:ClearAllPoints()
   f:SetPoint(pos.point or "CENTER", ns.api("UIParent"), pos.rel or pos.point or "CENTER", pos.x or 0, pos.y or 0)
+  pcall(UI.PosLog, "restore (db " .. tostring(pos.point) .. "/" .. tostring(pos.x and math.floor(pos.x + 0.5)) .. "/" .. tostring(pos.y and math.floor(pos.y + 0.5)) .. ")")
 end
 
 function UI.ResetPosition()

@@ -2,6 +2,14 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.33.6] – 2026-12-13 (Diagnose: Fensterposition)
+
+### Hinzugefügt
+- `/gh posdebug` zeigt die gespeicherte Fensterposition, die aktuelle und die letzten Protokollzeilen (`GuildHorizonDB.ui_log`, 24 Zeilen: Wiederherstellen, Sichern beim Ziehen/Schließen/Abmelden mit Anker, Abstand und Skalierung). Damit lässt sich klären, ob die Position nicht gespeichert oder beim Laden nicht angewandt wird.
+
+### Geändert
+- Die Position wird 0,4 s nach dem Öffnen noch einmal gesetzt (falls der Client das Fenster nach dem Zeigen verschiebt), nicht während des Ziehens.
+
 ## [0.33.5] – 2026-12-13 (Fix: `/gh hud` zeigt das Würfelfenster)
 
 ### Behoben
