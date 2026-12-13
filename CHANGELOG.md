@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.33.4] – 2026-12-13 (Fix: Fensterposition beim Öffnen)
+
+### Behoben
+- Die gespeicherte Fensterposition wird jetzt bei **jedem Öffnen** neu gesetzt (`OnShow`), nicht nur beim einmaligen Erzeugen – wie es das Addon PaladinForever macht, dessen Fenster nach dem Neustart an Ort und Stelle bleiben. Bisher konnte eine spätere Neuanordnung durch den Client (z. B. nach dem Laden der Oberfläche) die Position auf die Mitte zurücksetzen. Im Client NICHT verifiziert.
+
 ## [0.33.3] – 2026-12-12 (Fix: Fensterposition)
 
 ### Behoben

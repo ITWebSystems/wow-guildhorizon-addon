@@ -1900,7 +1900,7 @@ function UI.Create()
     acc = acc + (elapsed or 0)
     if acc >= 1 then acc = 0; pcall(UI.Refresh) end
   end)
-  f:SetScript("OnShow", function() pcall(UI.Reflow, UI.tab or 1); pcall(UI.Refresh) end)
+  f:SetScript("OnShow", function() pcall(UI.RestorePosition); pcall(UI.Reflow, UI.tab or 1); pcall(UI.Refresh) end)   -- Position bei jedem Oeffnen neu setzen (wie PaladinForever)
   UI.tab = 1
   for k, pg in ipairs(w.pages) do if k ~= 1 then pg:Hide() end end
   for k, n in ipairs(w.nav) do n:SetSelected(k == 1) end
