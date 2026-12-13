@@ -108,6 +108,8 @@ function ns.InitDB()
   if db.settings.bg_image == nil then db.settings.bg_image = true end
   if db.settings.banner == nil then db.settings.banner = true end
   if db.settings.banner_sound == nil then db.settings.banner_sound = true end
+  if db.settings.sound_roll1 == nil then db.settings.sound_roll1 = true end
+  if db.settings.sound_roll100 == nil then db.settings.sound_roll100 = true end
   if db.settings.roll_feed == nil then db.settings.roll_feed = true end
   if db.settings.roll_history == nil then db.settings.roll_history = true end
   db.settings.map_pins = nil   -- Weltkarten-Markierungen entfernt (0.31.0)

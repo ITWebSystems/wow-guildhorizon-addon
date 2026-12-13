@@ -166,9 +166,41 @@ local function fill(f, a)
   f.pts:SetText(a.points .. " P.")
 end
 
+-- ---------------------------------------------------------------- Sounds (FileDataIDs, Kanal "Master"; UNVERIFIED im Forever-Client)
+Hud.SOUND_ACHIEVEMENT = 558132
+Hud.SOUND_ROLL_1 = { 568873, 560229, 568302 }   -- bei einer 1 wird eine davon zufaellig gespielt
+Hud.SOUND_ROLL_100 = { 569593 }
+function Hud.Roll1SoundOn() return enabled("sound_roll1", true) end
+function Hud.Roll100SoundOn() return enabled("sound_roll100", true) end
+
+function Hud.PlayFile(id)
+  local fn = ns.api("PlaySoundFile")
+  if type(fn) ~= "function" or type(id) ~= "number" then return false end
+  local ok = pcall(fn, id, "Master")
+  if ok then Hud.lastSound = id end
+  return ok
+end
+
+-- eigener Wurf: 1 oder 100 -> passender Sound (je Spieler und Gegenstand nur einmal)
+function Hud.RollSound(it, roll)
+  if type(it) ~= "table" or roll ~= 1 and roll ~= 100 then return false end
+  it.sounded = it.sounded or {}
+  if it.sounded[roll] then return false end
+  it.sounded[roll] = true
+  if roll == 1 then
+    if not Hud.Roll1SoundOn() then return false end
+    local list = Hud.SOUND_ROLL_1
+    return Hud.PlayFile(list[math.random(#list)])
+  end
+  if not Hud.Roll100SoundOn() then return false end
+  return Hud.PlayFile(Hud.SOUND_ROLL_100[1])
+end
+
 -- ---------------------------------------------------------------- Erfolgs-Banner
 function Hud.Sound()
   if not Hud.SoundOn() then return false end
+  -- Gildenerfolg: Sounddatei 558132 (FileDataID, Kanal "Master"); UNVERIFIED im Forever-Client
+  if Hud.PlayFile(Hud.SOUND_ACHIEVEMENT) then return true end
   local fn = ns.api("PlaySound")
   if type(fn) ~= "function" then return false end
   -- Kennungen unverified (je nach Client Zahl oder Name); die erste, die ohne Fehler laeuft, gilt

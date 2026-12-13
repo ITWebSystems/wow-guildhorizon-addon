@@ -258,7 +258,18 @@ local function setPlayer(it, player, kind, roll)
     it.order[#it.order + 1] = player
   end
   p.choice = kind
-  if roll then p.roll = roll end
+  if roll then
+    p.roll = roll
+    if (roll == 1 or roll == 100) and R.IsMe(player) and ns.Hud and ns.Hud.RollSound then pcall(ns.Hud.RollSound, it, roll) end
+  end
+end
+
+-- bin ich das (Name ohne Realm)?
+function R.IsMe(name)
+  if type(name) ~= "string" then return false end
+  local me = ns.MyName()
+  if not me then return name == "Du" end
+  return (string.match(name, "^([^%-]+)") or name) == me or name == "Du"
 end
 
 function R.Feed(text, event)
@@ -604,6 +615,9 @@ function R.FromHistory(encID, listKey, allowNew)
     end
   end
   it.players, it.order = players, order
+  for n, p in pairs(players) do
+    if (p.roll == 1 or p.roll == 100) and R.IsMe(n) and ns.Hud and ns.Hud.RollSound then pcall(ns.Hud.RollSound, it, p.roll) end
+  end
   R.histSeen = true
   if it.rollID then   -- Client meldet den Wurf noch als laufend (CANCEL_LOOT_ROLL fehlt noch): nicht per Verlauf beenden
     it.winner, it.allpassed = nil, nil

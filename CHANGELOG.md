@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.34.0] – 2026-12-13 (Sounds)
+
+### Hinzugefügt
+- **Erfolgs-Sound** spielt jetzt die Sounddatei 558132 (`PlaySoundFile`, Kanal „Master“); der bisherige Ton über `PlaySound` bleibt als Rückfall. Schalter „Erfolgs-Sound“ (zuvor „Banner-Sound“) in den Einstellungen.
+- **Würfel-Sound bei einer 1** (zufällig eine von 568873, 560229, 568302) und **bei einer 100** (569593), jeweils einzeln abschaltbar (Einstellungen › Erfolgs-Banner & Fenster, Standard an). Gespielt wird nur für den **eigenen** Wurf und je Gegenstand einmal.
+- Die Datei-Kennungen stammen vom Nutzer; ob der Forever-Client sie abspielt, ist NICHT verifiziert.
+
 ## [0.33.7] – 2026-12-13 (Fix: Position des Würfelfensters)
 
 ### Behoben
