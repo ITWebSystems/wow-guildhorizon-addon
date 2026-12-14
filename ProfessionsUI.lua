@@ -6,7 +6,7 @@ local UI = ns.UI
 if not UI then return end
 
 local ROWS, RH = 9, 46
-local st = { query = "", page = 1 }
+local st = { query = "", page = 1, open = nil }
 UI.profs = st
 
 function UI.ProfsSub()
@@ -36,7 +36,7 @@ function UI.BuildProfessions(p, w)
   pcall(eb.SetTextColor, eb, 0.92, 0.92, 0.92)
   eb:SetScript("OnTextChanged", function(self)
     local t = self:GetText() or ""
-    st.query, st.page = t, 1
+    st.query, st.page, st.open = t, 1, nil
     if t == "" then K.hint:Show() else K.hint:Hide() end
     UI.RefreshProfessions()
   end)
@@ -55,8 +55,9 @@ function UI.BuildProfessions(p, w)
     b:SetSize(UI.BODY_W - 20, RH - 4); b:SetPoint("TOPLEFT", lc, "TOPLEFT", 10, y)
     local r = { btn = b }
     r.bg = UI.rect(b, "BACKGROUND", UI.COLORS.panel2, 0.9); r.bg:SetAllPoints(b)
-    r.title = text(b, 14, "text", "LEFT", "medium"); r.title:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -5); r.title:SetWidth(UI.BODY_W - 40)
-    r.sub = text(b, 12, "muted", "LEFT"); r.sub:SetPoint("TOPLEFT", b, "TOPLEFT", 10, -23); r.sub:SetWidth(UI.BODY_W - 40)
+    r.ico = b:CreateTexture(nil, "ARTWORK"); r.ico:SetSize(34, 34); r.ico:SetPoint("LEFT", b, "LEFT", 8, 0)
+    r.title = text(b, 14, "text", "LEFT", "medium"); r.title:SetPoint("TOPLEFT", b, "TOPLEFT", 50, -5); r.title:SetWidth(UI.BODY_W - 90)
+    r.sub = text(b, 12, "muted", "LEFT"); r.sub:SetPoint("TOPLEFT", b, "TOPLEFT", 50, -23); r.sub:SetWidth(UI.BODY_W - 90)
     b:SetScript("OnClick", function() if r.onclick then r.onclick() end end)
     b:Hide()
     K.rows[i] = r
@@ -113,8 +114,28 @@ function UI.ProfessionRows()
                           sub = (e.online and "online" or "nicht online") .. "  ·  " .. e.n .. " Rezepte" }
     end
   elseif res.kind == "recipe" then
+    local idx
     for _, rec in ipairs(res.rows) do
-      rows[#rows + 1] = { title = rec.name, sub = nameList(rec.who, 9) }
+      local open = (st.open == rec.id)
+      rows[#rows + 1] = { title = rec.name .. (open and "  ▲" or "  ▼"), sub = nameList(rec.who, 9), icon = P.RecipeIcon(rec.id),
+                          onclick = function() st.open = (st.open ~= rec.id) and rec.id or nil; UI.RefreshProfessions() end }
+      if open then
+        idx = idx or P.HoldingIndex()
+        local rg = P.Reagents(rec.id)
+        if #rg == 0 then
+          rows[#rows + 1] = { title = "Materialien unbekannt", sub = "Der Client nennt sie nur für Rezepte, die du selbst kennst – öffne dazu einmal dein Berufsfenster.", indent = true }
+        end
+        for _, m in ipairs(rg) do
+          local h = P.Holdings(idx, m.id)
+          local where = {}
+          for i, e in ipairs(h) do
+            if i > 5 then where[#where + 1] = "…"; break end
+            where[#where + 1] = e.who .. " " .. e.n
+          end
+          rows[#rows + 1] = { title = m.n .. "× " .. (m.name or ("Gegenstand " .. m.id)), icon = m.icon, indent = true,
+                              sub = #where > 0 and ("Liegt bei: " .. table.concat(where, ", ")) or "In keiner gespeicherten Bank/Tasche (Bank einmal öffnen, damit sie erfasst wird)" }
+        end
+      end
     end
     st.total = res.total
   end
@@ -132,13 +153,23 @@ function UI.RefreshProfessions()
     local e, r = rows[(st.page - 1) * ROWS + i], K.rows[i]
     if e then
       r.title:SetText(e.title); r.sub:SetText(e.sub or ""); r.onclick = e.onclick; r.btn:Show()
+      local dx = e.indent and 28 or 0
+      local tx = (e.icon or e.indent) and (50 + dx) or 10
+      r.ico:ClearAllPoints(); r.ico:SetPoint("LEFT", r.btn, "LEFT", 8 + dx, 0)
+      r.title:ClearAllPoints(); r.title:SetPoint("TOPLEFT", r.btn, "TOPLEFT", tx, -5)
+      r.sub:ClearAllPoints(); r.sub:SetPoint("TOPLEFT", r.btn, "TOPLEFT", tx, -23)
+      if e.icon then r.ico:SetTexture(e.icon); r.ico:Show()
+      elseif e.indent then r.ico:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark"); r.ico:Show()
+      else r.ico:Hide() end
     else
       r.onclick = nil; r.btn:Hide()
     end
   end
   local q = st.query or ""
   local searching = string.gsub(q, "%s", "") ~= ""
-  K.count:SetText(searching and (#rows .. (#rows == 1 and " Treffer" or " Treffer") .. " für „" .. q .. "“") or (#rows .. (#rows == 1 and " Beruf" or " Berufe") .. " bekannt"))
+  local hits = 0
+  for _, e in ipairs(rows) do if not e.indent then hits = hits + 1 end end
+  K.count:SetText(searching and (hits .. (hits == 1 and " Treffer" or " Treffer") .. " für „" .. q .. "“") or (#rows .. (#rows == 1 and " Beruf" or " Berufe") .. " bekannt"))
   local n = ns.count((GuildHorizonDB and GuildHorizonDB.profs) or {})
   K.empty:SetText(#rows == 0 and (searching and "Kein Treffer. Es zählen nur Rezepte, die Gildenmitglieder mit GuildHorizon geöffnet und geteilt haben."
     or "Noch keine Berufe gespeichert. Öffne deine Berufsfenster einmal; andere Mitglieder erscheinen, sobald sie ihre senden.") or "")

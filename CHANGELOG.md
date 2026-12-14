@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.36.0] – 2026-12-14
+### Hinzugefügt
+- Berufe: Rezepte zeigen ihr Symbol. Ein Klick auf ein Rezept klappt die Materialien auf (Symbol, Menge) und nennt, bei welchem Charakter sie in Bank/Taschen oder in der Gildenbank liegen (nach gespeichertem Bankstand, Bank dazu einmal öffnen).
+- Rezept-Symbole und Materialien werden beim Lesen der eigenen Berufsfenster lokal gemerkt (`recipe_info`, nicht im Snapshot, nicht gesendet); fremde Rezepte nur, wenn der Client die Materialien dazu nennt (unverified).
+
 ## [0.35.3] – 2026-12-14
 ### Behoben
 - Berufe: Meldet das Berufsfenster weder Name noch ID des Berufs (Befund aus dem Client: ID 0), wird der Name jetzt aus der Skill-Linie des ersten gelernten Rezepts, aus dessen Wurzel-Kategorie oder aus dem Fenstertitel gelesen. Ohne Namen zeigt `/gh berufdebug` die gemeldeten Felder an.

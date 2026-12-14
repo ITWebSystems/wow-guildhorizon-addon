@@ -196,6 +196,7 @@ local function readModern()
       if rid then
         set[rid] = true
         if not firstId then firstId, firstInfo = rid, ri end
+        P.Learn(rid, ri)
         if type(ri.name) == "string" and ri.name ~= "" and ns.count(nm) < 6000 then nm[rid] = ns.str(ri.name, 64) end
         cnt = cnt + 1
       end
@@ -252,6 +253,7 @@ function P.Scan()
   local me = ns.MyName()
   if not me then return nil end
   state.scans = state.scans + 1
+  state.fetched = 0
   local r = readModern()
   if not r then r = readLegacy() end
   if not r then return nil end
@@ -364,6 +366,140 @@ function P.OnAddon(prefix, msg, channel, sender)
   end
   state.received = state.received + 1
   P.Commit(name, prof, rank, max, set)
+end
+
+
+-- ---------------------------------------------------------------- Rezept-Details (Symbol, Materialien) – UNVERIFIED im Forever-Client
+-- db.recipe_info[rezeptId] = { icon = Textur, r = "itemId:anzahl,..." } ("" = abgefragt, nichts geliefert); nur lokal, wird nicht gesendet.
+local function recinfo()
+  local d = db()
+  if type(d) ~= "table" then return {} end
+  if type(d.recipe_info) ~= "table" then d.recipe_info = {} end
+  return d.recipe_info
+end
+
+local function fetchReagents(rid)
+  local parts = {}
+  local ok, sch = ns.call("C_TradeSkillUI.GetRecipeSchematic", rid, false)
+  if ok and type(sch) == "table" and type(sch.reagentSlotSchematics) == "table" then
+    for _, slot in ipairs(sch.reagentSlotSchematics) do
+      local r1 = type(slot) == "table" and type(slot.reagents) == "table" and slot.reagents[1]
+      local id = type(r1) == "table" and ns.int_in(tonumber(r1.itemID), 1, 2147483647)
+      local q = type(slot) == "table" and ns.int_in(tonumber(slot.quantityRequired), 1, 9999)
+      if id and q and #parts < 12 then parts[#parts + 1] = id .. ":" .. q end
+    end
+  end
+  if #parts == 0 then
+    local okn, n = ns.call("C_TradeSkillUI.GetRecipeNumReagents", rid)
+    if okn and type(n) == "number" then
+      for i = 1, math.min(n, 12) do
+        local okl, link = ns.call("C_TradeSkillUI.GetRecipeReagentItemLink", rid, i)
+        local id = okl and type(link) == "string" and ns.int_in(tonumber(string.match(link, "item:(%d+)")), 1, 2147483647)
+        local okr, _, _, cnt = ns.call("C_TradeSkillUI.GetRecipeReagentInfo", rid, i)
+        cnt = ns.int_in(tonumber(okr and cnt), 1, 9999)
+        if id and cnt then parts[#parts + 1] = id .. ":" .. cnt end
+      end
+    end
+  end
+  return table.concat(parts, ",")
+end
+
+-- Beim Lesen eines eigenen Rezepts: Symbol merken, Materialien (hoechstens 40 je Lesevorgang) abfragen
+function P.Learn(rid, ri)
+  local all = recinfo()
+  local e = all[rid]
+  if not e then
+    if ns.count(all) >= 3000 then return end
+    e = {}; all[rid] = e
+  end
+  if e.icon == nil and ri and (type(ri.icon) == "number" or type(ri.icon) == "string") then e.icon = ri.icon end
+  if e.r == nil and (state.fetched or 0) < 40 then
+    state.fetched = (state.fetched or 0) + 1
+    e.r = fetchReagents(rid)
+  end
+end
+
+function P.RecipeIcon(id)
+  local e = recinfo()[id]
+  if e and e.icon then return e.icon end
+  local ok, v = ns.call("C_Spell.GetSpellTexture", id)
+  if ok and v then return v end
+  ok, v = ns.call("GetSpellTexture", id)
+  if ok and v then return v end
+  return nil
+end
+
+-- Materialien eines Rezepts: { { id, n, name, icon } }; fragt den Client notfalls selbst (klappt evtl. auch fuer fremde Rezepte)
+function P.Reagents(id)
+  local all = recinfo()
+  local e = all[id]
+  if not e then e = {}; all[id] = e end
+  if (e.r == nil or e.r == "") and not (state.tried and state.tried[id]) then
+    state.tried = state.tried or {}
+    state.tried[id] = true
+    local r = fetchReagents(id)
+    if r ~= "" or e.r == nil then e.r = r end
+  end
+  local out = {}
+  for sid, sn in string.gmatch(e.r or "", "(%d+):(%d+)") do
+    local iid = tonumber(sid)
+    out[#out + 1] = { id = iid, n = tonumber(sn), name = P.ItemName(iid), icon = P.ItemIcon(iid) }
+  end
+  return out
+end
+
+function P.ItemName(id)
+  local d = db()
+  local cache = type(d) == "table" and (type(d.item_names) == "table" and d.item_names or (function() d.item_names = {}; return d.item_names end)()) or {}
+  local ok, v = ns.call("C_Item.GetItemNameByID", id)
+  if not (ok and type(v) == "string" and v ~= "") then ok, v = ns.call("GetItemInfo", id) end
+  if ok and type(v) == "string" and v ~= "" then
+    if cache[id] ~= v and ns.count(cache) < 2000 then cache[id] = ns.str(v, 64) end
+    return v
+  end
+  return cache[id]
+end
+
+function P.ItemIcon(id)
+  local ok, v = ns.call("C_Item.GetItemIconByID", id)
+  if ok and v then return v end
+  ok, v = ns.call("GetItemIcon", id)
+  if ok and v then return v end
+  return nil
+end
+
+-- Wo liegt der Gegenstand? Aus den gespeicherten Banken/Taschen aller Charaktere und der Gildenbank: { { who, n, guild } }
+function P.Holdings(index, itemId)
+  return index and index[itemId] or {}
+end
+
+function P.HoldingIndex()
+  local idx = {}
+  local B = ns.Bank
+  local bank = B and B.DB and B.DB()
+  if not bank then return idx end
+  local function add(id, who, n, guild)
+    local list = idx[id]
+    if not list then list = {}; idx[id] = list end
+    for _, h in ipairs(list) do if h.who == who then h.n = h.n + n; return end end
+    list[#list + 1] = { who = who, n = n, guild = guild }
+  end
+  local function scan(containers, who, guild)
+    for _, c in ipairs(containers or {}) do
+      for _, it in ipairs(c.items or {}) do
+        local id = type(it.l) == "string" and tonumber(string.match(it.l, "item:(%d+)"))
+        if id then add(id, who, tonumber(it.n) or 1, guild) end
+      end
+    end
+  end
+  for key, c in pairs(bank.chars or {}) do
+    if type(c) == "table" then scan(c.containers, c.name or key, false) end
+  end
+  local gk = B.GuildKey and B.GuildKey()
+  local g = gk and bank.guilds and bank.guilds[gk]
+  if g and g.tabs then for _, tb in pairs(g.tabs) do scan({ { items = tb.items } }, "Gildenbank", true) end end
+  for _, list in pairs(idx) do table.sort(list, function(a, b) return a.n > b.n end) end
+  return idx
 end
 
 -- ---------------------------------------------------------------- Suche
