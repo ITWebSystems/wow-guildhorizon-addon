@@ -20,6 +20,7 @@ local REWARD_EVENTS = { "CHAT_MSG_COMBAT_FACTION_CHANGE", "CHAT_MSG_COMBAT_HONOR
 local ACTIVE_EVENTS = { REWARD_EVENTS[1], REWARD_EVENTS[2], "START_LOOT_ROLL",
                         "LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "CANCEL_LOOT_ROLL", "CANCEL_ALL_LOOT_ROLLS", "MAIN_SPEC_NEED_ROLL", "CHAT_MSG_ADDON",
                         "GROUP_ROSTER_UPDATE", "GROUP_JOINED", "GROUP_LEFT" }   -- Gruppenwechsel: neue Wuerfel-Sitzung
+for _, ev in ipairs(ns.Professions and ns.Professions.EVENT_LIST or {}) do EVENTS[#EVENTS + 1] = ev end   -- Berufsfenster lesen
 for _, ev in ipairs(ns.Bank and ns.Bank.EVENT_LIST or {}) do EVENTS[#EVENTS + 1] = ev end   -- Bank-Speicher laeuft auch ohne Gilde (nur lokal)
 S.diag = S.diag or { combat = 0, kills = 0, rewards = 0, counted = 0, killMsg = 0, chat = {} }
 -- Kandidaten fuer die Chat-Zeile "Euer Charakter besiegt ..." (welches Ereignis sie liefert, ist unverified)
@@ -67,6 +68,7 @@ function ns.OnActivate()
   if ns.Progress then ns.Progress.Start() end
   if ns.Games then pcall(ns.Games.OnActivate) end
   if ns.Members then pcall(ns.Members.OnActivate) end
+  if ns.Professions then pcall(ns.Professions.OnActivate) end
 end
 
 function ns.OnDeactivate()
@@ -108,6 +110,7 @@ function ns.InitDB()
   if db.settings.bg_image == nil then db.settings.bg_image = true end
   if db.settings.banner == nil then db.settings.banner = true end
   if db.settings.banner_sound == nil then db.settings.banner_sound = true end
+  if db.settings.share_professions == nil then db.settings.share_professions = true end   -- Rezepte sind oeffentlich; abschaltbar
   if db.settings.sound_roll1 == nil then db.settings.sound_roll1 = true end
   if db.settings.sound_roll100 == nil then db.settings.sound_roll100 = true end
   if db.settings.roll_feed == nil then db.settings.roll_feed = true end
@@ -172,6 +175,7 @@ function ns.Tick()
     S.lastActiveCheck = now
     ns.RefreshActive()
   end
+  if ns.Professions then ns.Professions.Tick(now) end   -- Lesen auch ohne Gilde (Zweitcharaktere), Senden nur mit Gilde
   if ns.Bank then ns.Bank.Tick(now) end   -- auch ohne Gilde (eigene Bank von Zweitcharakteren)
   if not S.active then return end
   if ns.Games then ns.Games.Tick(now) end
@@ -269,6 +273,9 @@ local function handleEvent(event, arg1, ...)
   elseif event == "CHAT_MSG_ADDON" then
     if ns.Games and S.active then ns.Games.OnAddon(arg1, ...) end
     if ns.Members and S.active then ns.Members.OnAddon(arg1, ...) end
+    if ns.Professions and S.active then ns.Professions.OnAddon(arg1, ...) end
+  elseif ns.Professions and ns.Professions.ISEVENT[event] then
+    ns.Professions.OnEvent(event)
   elseif ns.Bank and (ns.Bank.ISEVENT[event]) then
     ns.Bank.OnEvent(event, arg1)
   elseif event == "PLAYER_ENTERING_WORLD" then

@@ -425,12 +425,13 @@ local NAV = {
   { title = "Makros",        icon = "INV_Scroll_06" },
   { title = "Mitglieder",    icon = "INV_Misc_GroupNeedMore" },
   { title = "Bank",          icon = "INV_Misc_Bag_10" },
+  { title = "Berufe",        icon = "Trade_BlackSmithing" },
   { title = "Info",          icon = "INV_Misc_Book_09" },
 }
 UI.NAV = NAV
 UI.TABS = {}
 for i, n in ipairs(NAV) do UI.TABS[i] = n.title end
-UI.TAB_GAMES, UI.TAB_MACROS, UI.TAB_MEMBERS, UI.TAB_BANK, UI.TAB_INFO = 5, 6, 7, 8, 9
+UI.TAB_GAMES, UI.TAB_MACROS, UI.TAB_MEMBERS, UI.TAB_BANK, UI.TAB_PROFS, UI.TAB_INFO = 5, 6, 7, 8, 9, 10
 UI.ROWS_PER_PAGE = 5
 UI.ROLL_ROWS, UI.ROLL_ROW_H = 6, 60
 UI.ROW_H = 74
@@ -526,7 +527,7 @@ local function treeNodes()
 end
 
 -- Ohne Gilde ruhen alle Funktionen: Seiten, die Gildendaten zeigen oder erzeugen, werden von einer Hinweiskarte verdeckt.
-UI.GUILD_PAGES = { 1, 2, 3, 5, 7 }   -- Bank (8) laeuft auch ohne Gilde: eigene Bank von Zweitcharakteren
+UI.GUILD_PAGES = { 1, 2, 3, 5, 7, 9 }   -- Bank (8) laeuft auch ohne Gilde: eigene Bank von Zweitcharakteren
 function UI.BuildNoGuild(page, w)
   local ov = card(page, 0, 0, UI.BODY_W, UI.BODY_H, "bg", UI.R.panel)
   ov:SetFrameLevel((page:GetFrameLevel() or 1) + 50)
@@ -574,7 +575,8 @@ function UI.Refresh()
   elseif tab == 6 then if UI.RefreshMacros then UI.RefreshMacros() end
   elseif tab == 7 then if UI.RefreshMembers then UI.RefreshMembers() end
   elseif tab == 8 then if UI.RefreshBank then UI.RefreshBank() end
-  elseif tab == 9 then
+  elseif tab == 9 then if UI.RefreshProfessions then UI.RefreshProfessions() end
+  elseif tab == 10 then
     UI.RefreshInfo()
     if UI.infoSub == "C" then w.creditsText:SetText(UI.CreditsText()) end
   end
@@ -588,9 +590,9 @@ function UI.RefreshNav()
   local th = ns.THEME_BY_ID[UI.themeId]
   local nr = #ns.Rolls.History()
   local idle = not ns.Active()
-  local subs = { head, pts .. " Punkte  ·  " .. got .. "/" .. total, nr == 1 and "1 Wurf gespeichert" or (nr .. " Würfe gespeichert"), th and th.name or "", UI.GamesSub and UI.GamesSub() or "", UI.MacrosSub and UI.MacrosSub() or "", UI.MembersSub and UI.MembersSub() or "", UI.BankSub and UI.BankSub() or "", "v" .. ns.VERSION }
+  local subs = { head, pts .. " Punkte  ·  " .. got .. "/" .. total, nr == 1 and "1 Wurf gespeichert" or (nr .. " Würfe gespeichert"), th and th.name or "", UI.GamesSub and UI.GamesSub() or "", UI.MacrosSub and UI.MacrosSub() or "", UI.MembersSub and UI.MembersSub() or "", UI.BankSub and UI.BankSub() or "", UI.ProfsSub and UI.ProfsSub() or "", "v" .. ns.VERSION }
   if idle then   -- ohne Gilde ruhen Gildenruhm, Wuerfel und Spiele
-    for _, i in ipairs({ 2, 3, 5, 7, 8 }) do subs[i] = "ruht – keine Gilde" end
+    for _, i in ipairs({ 2, 3, 5, 7, 8, 9 }) do subs[i] = "ruht – keine Gilde" end
   end
   for i, n in ipairs(w.nav) do n.sub:SetText(subs[i]) end
   local c = C[lvl] or C.idle
@@ -1016,8 +1018,8 @@ end
 -- ---------------------------------------------------------------- Aufbau
 local function navItem(parent, i, nav)
   local b = create("Button", nil, parent)
-  b:SetSize(UI.NAV_W, 48)
-  b:SetPoint("TOPLEFT", parent, "TOPLEFT", 16, -88 - (i - 1) * 52)
+  b:SetSize(UI.NAV_W, 44)
+  b:SetPoint("TOPLEFT", parent, "TOPLEFT", 16, -88 - (i - 1) * 47)
   b.surf = surface(b, "panel", UI.R.tab)   -- ohne 1-px-Rand: Auswahl zeigt Akzentleiste und goldenen Unterstrich (sauber bei jedem Maßstab)
   b.bar = create("Frame", nil, b); b.bar:SetSize(4, 28); b.bar:SetPoint("LEFT", b, "LEFT", 0, 0)
   b.bar.surf = surface(b.bar, "accentLight", 2)
@@ -1025,7 +1027,7 @@ local function navItem(parent, i, nav)
   b.under:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 10, 2); b.under:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -10, 2); b.under:SetHeight(1)
   b.bar:SetFrameLevel((b:GetFrameLevel() or 1) + 2)
   b.bar:Hide()
-  local ring = create("Frame", nil, b); ring:SetSize(36, 36); ring:SetPoint("TOPLEFT", b, "TOPLEFT", 9, -6)
+  local ring = create("Frame", nil, b); ring:SetSize(36, 36); ring:SetPoint("TOPLEFT", b, "TOPLEFT", 9, -4)
   ring.surf = surface(ring, "bg", UI.R.small, "line")
   local ic = ring:CreateTexture(nil, "ARTWORK"); ic:SetSize(30, 30); ic:SetPoint("CENTER", ring, "CENTER", 0, 0)
   ic:SetTexture(iconPath(nav.icon))
@@ -1632,6 +1634,7 @@ local function buildSettings(p, w)
   option(c2, -214, "Position mit Gilden-Addons teilen", "share_position", false,
          "Freiwillig, standardmäßig aus. Wirkt mit dem Gilden-Sync (kommende Version); auf der Website sehen es nur Administratoren.")
   option(c2, -298, "Gilden-Sync", "sync", true, "Austausch mit anderen GuildHorizon-Addons deiner Gilde: aktuell die Tetris-Bestenliste (Name, Punkte, Zeilen, Stufe).")
+  option(c2, -430, "Berufe mit der Gilde teilen", "share_professions", true, "Gelernte Rezepte an GuildHorizon-Nutzer deiner Gilde senden (nur Rezept-IDs).")
   -- Sprache der Makros (gilt nur fuer den Reiter Makros; Uebersetzung des Addons folgt spaeter)
   local ml = text(c2, 14, "text", "LEFT", "medium"); ml:SetPoint("TOPLEFT", c2, "TOPLEFT", 18, -366); ml:SetText("Sprache der Makros")
   w.langBtns = {}
@@ -1891,7 +1894,8 @@ function UI.Create()
   UI.buildPage = 6; if UI.BuildMacros then UI.BuildMacros(w.pages[6], w) end
   UI.buildPage = 7; if UI.BuildMembers then UI.BuildMembers(w.pages[7], w) end
   UI.buildPage = 8; if UI.BuildBank then UI.BuildBank(w.pages[8], w) end
-  UI.buildPage = 9; buildInfo(w.pages[9], w); UI.SetInfoSub(UI.infoSub or "I")
+  UI.buildPage = 9; if UI.BuildProfessions then UI.BuildProfessions(w.pages[9], w) end
+  UI.buildPage = 10; buildInfo(w.pages[10], w); UI.SetInfoSub(UI.infoSub or "I")
   w.noGuild = {}
   for _, i in ipairs(UI.GUILD_PAGES) do UI.buildPage = i; w.noGuild[i] = UI.BuildNoGuild(w.pages[i], w) end
   UI.buildPage = nil

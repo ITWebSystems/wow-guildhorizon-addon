@@ -2,6 +2,15 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.35.0] – 2026-12-14 (Berufe)
+
+### Hinzugefügt
+- Neues Modul **Berufe** (`Professions.lua`, `ProfessionsUI.lua`): Beim Öffnen deiner Berufsfenster werden die **gelernten Rezepte** gelesen (`C_TradeSkillUI`, ersatzweise die alte Handwerks-API) und lokal in `GuildHorizonDB.profs` gespeichert, auch für Zweitcharaktere. Es zählen nur Rezept-IDs, die der Client selbst als „gelernt“ meldet; es gibt keine mitgelieferten Rezepttabellen.
+- Austausch in der Gilde über Addon-Nachrichten (Präfix `GHPRO`, nur Rezept-IDs und Stufen, gedrosselt eine Nachricht je Sekunde). Schalter **„Berufe mit der Gilde teilen“** (Standard an; Sync-Schalter wirkt zusätzlich).
+- **`/ghs NAME`** (auch `/gh berufe NAME`): zeigt im Chat, wer das Rezept kann (z. B. `/ghs kreuzfahrer`) bzw. wer den Beruf hat (z. B. `/ghs alchemie`) – mit Berufsstufe, nicht Online-Mitglieder mit `*`. Umlaute und Groß-/Kleinschreibung egal.
+- Neuer Reiter **„Berufe“** (Suche nach Rezept oder Beruf, Übersicht je Beruf, Klick auf einen Beruf zeigt die Mitglieder). Info ist jetzt der zehnte Reiter; die Seitenleiste ist enger gesetzt.
+- Alles im Client NICHT verifiziert (siehe `docs/api-compatibility.md`, Prüfpunkte in der Checkliste); ProfessionMaster dient nur als Anregung, es wird weder Code noch Datentabelle übernommen.
+
 ## [0.34.0] – 2026-12-13 (Sounds)
 
 ### Hinzugefügt

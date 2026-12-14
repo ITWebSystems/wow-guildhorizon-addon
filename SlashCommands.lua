@@ -50,7 +50,7 @@ end
 
 local function help()
   ns.say("Befehle: /gh - Fenster oeffnen/schliessen | /gh status - Zustand im Chat | /gh scan - jetzt erfassen | "
-         .. "/gh ruhm - Gildenruhm | /gh log - Kill-Protokoll | /gh spiele - Tetris und Gilden-Bestenliste | /gh makros - Makro-Sammlung | /gh bank [gilde] - gespeicherter Inhalt von Bank/Gildenbank | /gh wuerfel - letzte Bedarf/Gier-Wuerfe | /gh raid - RaidCoverage laden/öffnen | /gh guide - RaidGuide (Boss-Taktik) laden/öffnen | /gh hud - Banner/Feed/Beute-Hinweis verschieben | /gh beutetest - Beute-Hinweis testen | /gh beutestatus - Diagnose | /gh wurftest [Item-Nr. ...] - Test-Wuerfelfeed (ohne Nr.: 3 Gegenstaende parallel) | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
+         .. "/gh ruhm - Gildenruhm | /gh log - Kill-Protokoll | /gh spiele - Tetris und Gilden-Bestenliste | /gh makros - Makro-Sammlung | /ghs NAME - wer kann dieses Rezept / hat diesen Beruf (/gh berufe öffnet den Reiter) | /gh bank [gilde] - gespeicherter Inhalt von Bank/Gildenbank | /gh wuerfel - letzte Bedarf/Gier-Wuerfe | /gh raid - RaidCoverage laden/öffnen | /gh guide - RaidGuide (Boss-Taktik) laden/öffnen | /gh hud - Banner/Feed/Beute-Hinweis verschieben | /gh beutetest - Beute-Hinweis testen | /gh beutestatus - Diagnose | /gh wurftest [Item-Nr. ...] - Test-Wuerfelfeed (ohne Nr.: 3 Gegenstaende parallel) | /gh privacy [position|notes] [on|off] | /gh minimap [on|off] | /gh probe - API-Pruefung | /gh help")
   ns.say("Daten landen in GuildHorizonDB; der Companion laedt sie nach /reload oder Abmelden hoch. Dieses Addon nutzt kein Netzwerk; nur die Spiel-Bestwerte gehen per Addon-Nachricht an den Gildenkanal (abschaltbar: Einstellungen > Gilden-Sync).")
 end
 
@@ -76,6 +76,17 @@ local function minimap(arg)
   ns.say("Minimap-Symbol: " .. onoff(set.minimap ~= false))
 end
 
+-- /ghs NAME (und /gh berufe NAME): Chat-Ausgabe der Suche; ohne Namen den Reiter "Berufe" oeffnen
+function ns.ProfessionSearch(msg)
+  local q = string.gsub(tostring(msg or ""), "^%s+", "")
+  q = string.gsub(q, "%s+$", "")
+  if q == "" then
+    if not (ns.UI and ns.UI.Show(ns.UI.TAB_PROFS or 9)) then ns.say("Benutzung: /ghs NAME – Rezept oder Beruf suchen, z. B. /ghs kreuzfahrer") end
+    return
+  end
+  if ns.Professions then ns.Professions.Say(q) end
+end
+
 local function dispatch(msg)
   local words = {}
   for w in string.gmatch(string.lower(msg or ""), "%S+") do words[#words + 1] = w end
@@ -88,6 +99,8 @@ local function dispatch(msg)
     if ns.Progress then ns.Progress.ToggleLog() end
   elseif cmd == "ruhm" or cmd == "erfolge" then
     if not (ns.UI and ns.UI.Show(2)) then help() end
+  elseif cmd == "berufe" or cmd == "professions" then
+    ns.ProfessionSearch((string.gsub(tostring(msg or ""), "^%s*%S+%s*", "")))
   elseif cmd == "makros" or cmd == "macros" then
     if not (ns.UI and ns.UI.Show(ns.UI.TAB_MACROS or 6)) then help() end
   elseif cmd == "bank" then
@@ -139,7 +152,9 @@ end
 local slash = ns.api("SlashCmdList")
 if type(slash) == "table" then
   slash["GUILDHORIZON"] = function(msg) ns.HandleSlash(msg) end
+  slash["GUILDHORIZONSEARCH"] = function(msg) ns.ProfessionSearch(msg) end   -- /ghs NAME: wer kann das Rezept / welchen Beruf?
   local g = ns.env or _G
   g.SLASH_GUILDHORIZON1 = "/gh"
   g.SLASH_GUILDHORIZON2 = "/guildhorizon"
+  g.SLASH_GUILDHORIZONSEARCH1 = "/ghs"
 end
