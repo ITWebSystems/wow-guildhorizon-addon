@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.35.2] – 2026-12-14
+### Behoben
+- Berufe: Kamen im Forever-Client keine Berufsfenster-Ereignisse an (`/gh berufdebug`: „Ereignisse: keine“), wurde nie gelesen. Jetzt prüft das Addon alle 4 s, ob ein Berufsfenster offen ist, und liest dann selbst.
+- `/gh berufdebug` zeigt zusätzlich Registrierung der Ereignisse und ob ein Fenster erkannt wurde.
+
 ## [0.35.1] – 2026-12-14
 ### Behoben
 - Berufe: Das Berufsfenster des Forever-Clients meldet oft nur die Beruf-ID, keinen Namen – dann wurde nichts gespeichert. Der Name kommt jetzt aus mehreren Quellen (Fenster, Beruf-Info zur ID, englischer Notnagel).

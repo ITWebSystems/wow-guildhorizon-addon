@@ -418,7 +418,27 @@ function P.OnEvent(event)
   state.scanAt = ns.now() + P.SCAN_DELAY
 end
 
+-- Fallback ohne Ereignisse: ist ein Berufsfenster offen, alle 4 s lesen (Aenderungen werden nur bei Bedarf gesendet)
+local function windowOpen()
+  for _, n in ipairs({ "ProfessionsFrame", "TradeSkillFrame", "CraftFrame" }) do
+    local f = ns.api(n)
+    if type(f) == "table" and type(f.IsShown) == "function" then
+      local ok, v = pcall(f.IsShown, f)
+      if ok and v then return n end
+    end
+  end
+  local ok, v = ns.call("C_TradeSkillUI.IsTradeSkillReady")
+  if ok and v then return "Ready" end
+  return nil
+end
+
 function P.Tick(now)
+  if now - (state.pollAt or 0) >= 4 then
+    state.pollAt = now
+    local w = windowOpen()
+    state.window = w
+    if w and not state.scanAt then state.scanAt = now; state.polled = (state.polled or 0) + 1 end
+  end
   if state.scanAt and now >= state.scanAt then
     state.scanAt = nil
     pcall(P.Scan)
@@ -450,6 +470,10 @@ function P.Debug()
   out[#out + 1] = "Ereignisse: " .. (#ev > 0 and table.concat(ev, ", ") or "keine – Berufsfenster einmal öffnen")
   out[#out + 1] = "Lesevorgänge: " .. state.scans .. ", letzter Befund: " .. tostring(state.trace or "-") .. ", letzter Beruf: " .. tostring(state.lastProf or "-")
   out[#out + 1] = "C_TradeSkillUI: " .. tostring(type(ns.api("C_TradeSkillUI.GetAllRecipeIDs")) == "function") .. ", GetNumTradeSkills: " .. tostring(type(ns.api("GetNumTradeSkills")) == "function")
+  local reg = {}
+  for _, e in ipairs(P.EVENT_LIST) do reg[#reg + 1] = e .. "=" .. tostring(ns.state and ns.state.events and ns.state.events[e]) end
+  out[#out + 1] = "Registrierung: " .. table.concat(reg, " ")
+  out[#out + 1] = "Fenster offen: " .. tostring(state.window or "nein") .. ", Abfragen: " .. tostring(state.polled or 0)
   out[#out + 1] = "gesendet " .. state.sent .. ", empfangen " .. state.received .. ", Charaktere gespeichert: " .. ns.count(store() or {})
   return out
 end
