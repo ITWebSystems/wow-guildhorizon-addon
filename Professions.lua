@@ -122,6 +122,47 @@ local function profName(info)
   return nil
 end
 
+-- weitere Wege zum Berufsnamen: Skill-Linie des Rezepts, Wurzel-Kategorie des Rezepts, Fenstertitel
+local function keys(t)
+  local k = {}
+  if type(t) == "table" then for key, v in pairs(t) do if type(v) ~= "table" and type(v) ~= "function" then k[#k + 1] = tostring(key) .. "=" .. tostring(v) end end end
+  table.sort(k)
+  return table.concat(k, ","), nil
+end
+
+local function nameFallback(rid, ri)
+  local ok, line = ns.call("C_TradeSkillUI.GetTradeSkillLineForRecipe", rid)
+  if ok and type(line) == "number" and line > 0 then
+    local okp, pi = ns.call("C_TradeSkillUI.GetProfessionInfoBySkillLineID", line)
+    if okp and type(pi) == "table" and type(pi.professionName) == "string" and pi.professionName ~= "" then return ns.str(pi.professionName, 24), "Skill-Linie" end
+    local okn, nm = ns.call("C_TradeSkillUI.GetTradeSkillDisplayName", line)
+    if okn and type(nm) == "string" and nm ~= "" then return ns.str(nm, 24), "Anzeigename" end
+    if EN[line] then return EN[line], "englisch" end
+  end
+  local cat = type(ri) == "table" and ri.categoryID
+  for _ = 1, 6 do
+    if not cat or cat == 0 then break end
+    local okc, ci = ns.call("C_TradeSkillUI.GetCategoryInfo", cat)
+    if not (okc and type(ci) == "table") then break end
+    if not ci.parentCategoryID or ci.parentCategoryID == 0 then
+      if type(ci.name) == "string" and ci.name ~= "" then return ns.str(ci.name, 24), "Kategorie" end
+      break
+    end
+    cat = ci.parentCategoryID
+  end
+  for _, n in ipairs({ "ProfessionsFrame", "TradeSkillFrame" }) do
+    local f = ns.api(n)
+    if type(f) == "table" then
+      local t = f.TitleContainer and f.TitleContainer.TitleText or f.TitleText
+      if type(t) == "table" and type(t.GetText) == "function" then
+        local okt, txt = pcall(t.GetText, t)
+        if okt and type(txt) == "string" and txt ~= "" then return ns.str(txt, 24), "Titel" end
+      end
+    end
+  end
+  return nil
+end
+
 local function trace(msg)
   state.trace = msg
 end
@@ -146,20 +187,24 @@ local function readModern()
   if not (ok and type(info) == "table") or (info.professionID == 0 and not info.professionName) then ok, info = ns.call("C_TradeSkillUI.GetBaseProfessionInfo") end
   if not (ok and type(info) == "table") then trace("keine Berufsinfo"); return nil end
   local prof = profName(info)
-  if not prof then trace("kein Berufsname (ID " .. tostring(info.professionID) .. "/" .. tostring(info.parentProfessionID) .. ")"); return nil end
   local set, nm = {}, names()
-  local cnt = 0
+  local cnt, firstId, firstInfo = 0, nil, nil
   for _, id in ipairs(ids) do
     local oki, ri = ns.call("C_TradeSkillUI.GetRecipeInfo", id)
     if oki and type(ri) == "table" and ri.learned then
       local rid = ns.int_in(tonumber(id), 1, 2147483647)
       if rid then
         set[rid] = true
+        if not firstId then firstId, firstInfo = rid, ri end
         if type(ri.name) == "string" and ri.name ~= "" and ns.count(nm) < 6000 then nm[rid] = ns.str(ri.name, 64) end
         cnt = cnt + 1
       end
     end
   end
+  local via = "Info"
+  if not prof and firstId then prof, via = nameFallback(firstId, firstInfo) end
+  if not prof then trace("kein Berufsname; Info{" .. keys(info) .. "} Rezept{" .. keys(firstInfo) .. "}"); return nil end
+  state.nameVia = via
   trace(prof .. ": " .. #ids .. " Rezepte, " .. cnt .. " gelernt")
   return { prof = prof, rank = ns.int_in(tonumber(info.skillLevel), 0, 1000) or 0, max = ns.int_in(tonumber(info.maxSkillLevel), 0, 1000) or 0, set = set }
 end

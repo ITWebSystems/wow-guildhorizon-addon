@@ -2,6 +2,10 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.35.3] – 2026-12-14
+### Behoben
+- Berufe: Meldet das Berufsfenster weder Name noch ID des Berufs (Befund aus dem Client: ID 0), wird der Name jetzt aus der Skill-Linie des ersten gelernten Rezepts, aus dessen Wurzel-Kategorie oder aus dem Fenstertitel gelesen. Ohne Namen zeigt `/gh berufdebug` die gemeldeten Felder an.
+
 ## [0.35.2] – 2026-12-14
 ### Behoben
 - Berufe: Kamen im Forever-Client keine Berufsfenster-Ereignisse an (`/gh berufdebug`: „Ereignisse: keine“), wurde nie gelesen. Jetzt prüft das Addon alle 4 s, ob ein Berufsfenster offen ist, und liest dann selbst.
