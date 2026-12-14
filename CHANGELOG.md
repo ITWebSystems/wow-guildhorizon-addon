@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.38.0] – 2026-12-14
+### Hinzugefügt
+- Berufe: Neue Rubrik „Sammelberufe“ (Kürschnerei, Bergbau, Kräuterkunde); Reihenfolge Hauptberufe, Sammelberufe, Nebenberufe.
+- Berufe: Oben links erscheint der Knopf „‹ Alle Berufe“, sobald man in einem Beruf stöbert oder sucht – ein Klick setzt Suche, Beruf und Seite zurück (kein Zurückblättern mehr nötig).
+
 ## [0.37.2] – 2026-12-14
 ### Hinzugefügt
 - Berufe: Beim Stöbern sind die Rezepte wie im Berufsfenster nach Kategorien gegliedert (z. B. Teile, Sprengstoff, Lager aufschlagen); ein Klick auf die Kategorie klappt sie zu oder auf. Die Kategorie wird beim Lesen der eigenen Berufsfenster gemerkt; Rezepte ohne bekannte Kategorie stehen unter „Sonstige“ (UNVERIFIED im Client).

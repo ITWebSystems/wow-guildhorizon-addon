@@ -274,7 +274,11 @@ end
 
 -- Haupt- oder Nebenberuf (Nebenberufe: Angeln, Kochkunst, Erste Hilfe; deutsch/englisch)
 local SECONDARY = { angeln = true, fishing = true, kochkunst = true, cooking = true, ["erste hilfe"] = true, ["first aid"] = true }
+local GATHER = { kuerschnerei = true, skinning = true, bergbau = true, mining = true, kraeuterkunde = true, herbalism = true }
 function P.IsSecondary(prof) return SECONDARY[P.Fold(prof)] == true end
+function P.IsGathering(prof) return GATHER[P.Fold(prof)] == true end
+-- "main" | "gather" | "secondary"
+function P.Kind(prof) return P.IsSecondary(prof) and "secondary" or (P.IsGathering(prof) and "gather" or "main") end
 
 -- Offenes Berufsfenster lesen. Rueckgabe: Beruf-Name oder nil
 function P.Scan()

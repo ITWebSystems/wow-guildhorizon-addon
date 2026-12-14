@@ -23,6 +23,13 @@ function UI.BuildProfessions(p, w)
   local hint = UI.text(p, 12, "muted", "LEFT"); hint:SetPoint("TOPLEFT", p, "TOPLEFT", 0, -6); hint:SetWidth(430)
   hint:SetText("Rezept oder Beruf suchen – oder unten einen Beruf anklicken.")
   K.hintTop = hint
+  K.back = UI.Button(p, "‹ Alle Berufe", 150, 28, false, function()
+    st.query, st.browse, st.open, st.page, st.collapsed = "", nil, nil, 1, {}
+    if K.edit then pcall(K.edit.SetText, K.edit, "") end
+    pcall(K.edit.ClearFocus, K.edit)
+    UI.RefreshProfessions()
+  end)
+  K.back:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0); K.back:Hide()
   -- Suchfeld (eingelassenes Textfeld)
   local sb = card(p, UI.BODY_W - 300, 0, 300, 28, "bg", UI.R.small, true)
   K.searchBg = sb
@@ -166,12 +173,12 @@ function UI.ProfessionRows()
       g.list[#g.list + 1] = e
     end
     table.sort(order, function(a, b) return P.Fold(a.prof) < P.Fold(b.prof) end)
-    for _, secondary in ipairs({ false, true }) do
+    for _, kind in ipairs({ "main", "gather", "secondary" }) do
       local first = true
       for _, g in ipairs(order) do
-        if P.IsSecondary(g.prof) == secondary then
+        if P.Kind(g.prof) == kind then
           if first then
-            rows[#rows + 1] = { title = secondary and "Nebenberufe" or "Hauptberufe", nocount = true, section = true }
+            rows[#rows + 1] = { title = kind == "secondary" and "Nebenberufe" or (kind == "gather" and "Sammelberufe" or "Hauptberufe"), nocount = true, section = true }
             first = false
           end
           table.sort(g.list, function(a, b)
@@ -234,6 +241,8 @@ function UI.RefreshProfessions()
   local n = ns.count((GuildHorizonDB and GuildHorizonDB.profs) or {})
   K.empty:SetText(#rows == 0 and (searching and "Kein Treffer. Es zählen nur Rezepte, die Gildenmitglieder mit GuildHorizon geöffnet und geteilt haben."
     or "Noch keine Berufe gespeichert. Öffne deine Berufsfenster einmal; andere Mitglieder erscheinen, sobald sie ihre senden.") or "")
+  local away = st.browse or searching
+  if away then K.back:Show(); K.hintTop:Hide() else K.back:Hide(); K.hintTop:Show() end
   K.pageTxt:SetText("Seite " .. st.page .. " / " .. pages)
   if st.page > 1 then K.prev:Show() else K.prev:Hide() end
   if st.page < pages then K.next:Show() else K.next:Hide() end
