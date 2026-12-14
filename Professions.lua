@@ -10,7 +10,7 @@ local P = {}
 ns.Professions = P
 
 P.PREFIX = "GHPRO"
-P.EVENT_LIST = { "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_UPDATE", "TRADE_SKILL_CLOSE", "CRAFT_SHOW", "CRAFT_UPDATE" }
+P.EVENT_LIST = { "TRADE_SKILL_SHOW", "TRADE_SKILL_LIST_UPDATE", "TRADE_SKILL_DATA_SOURCE_CHANGED", "TRADE_SKILL_UPDATE", "TRADE_SKILL_CLOSE", "CRAFT_SHOW", "CRAFT_UPDATE" }
 P.ISEVENT = {}
 for _, ev in ipairs(P.EVENT_LIST) do P.ISEVENT[ev] = true end
 
@@ -105,22 +105,48 @@ local function link2id(link)
   return ns.int_in(tonumber(id), 1, 2147483647)
 end
 
+-- Berufsname: das Berufsfenster meldet auf Forever oft nur die Beruf-ID (professionID), nicht den Namen.
+-- Englische Namen nur als letzter Notnagel (Skill-Linien-IDs sind in allen Clients gleich).
+local EN = { [129] = "First Aid", [164] = "Blacksmithing", [165] = "Leatherworking", [171] = "Alchemy", [182] = "Herbalism", [185] = "Cooking",
+             [186] = "Mining", [197] = "Tailoring", [202] = "Engineering", [333] = "Enchanting", [356] = "Fishing", [393] = "Skinning", [755] = "Jewelcrafting", [773] = "Inscription" }
+local function profName(info)
+  local n = info.professionName or info.parentProfessionName
+  if type(n) == "string" and n ~= "" then return ns.str(n, 24) end
+  for _, id in ipairs({ info.parentProfessionID or 0, info.professionID or 0 }) do
+    if id > 0 then
+      local ok, pi = ns.call("C_TradeSkillUI.GetProfessionInfoBySkillLineID", id)
+      if ok and type(pi) == "table" and type(pi.professionName) == "string" and pi.professionName ~= "" then return ns.str(pi.professionName, 24) end
+      if EN[id] then return EN[id] end
+    end
+  end
+  return nil
+end
+
+local function trace(msg)
+  state.trace = msg
+end
+
 -- moderne Oberflaeche (C_TradeSkillUI): Name, Stufe, Rezeptliste
 local function readModern()
+  if type(ns.api("C_TradeSkillUI.GetAllRecipeIDs")) ~= "function" and type(ns.api("C_TradeSkillUI.GetFilteredRecipeIDs")) ~= "function" then
+    trace("C_TradeSkillUI fehlt"); return nil
+  end
+  local okd, changing = ns.call("C_TradeSkillUI.IsDataSourceChanging")
+  if okd and changing then trace("Datenquelle wechselt"); state.scanAt = ns.now() + 1; return nil end
   local okc, ids = ns.call("C_TradeSkillUI.GetAllRecipeIDs")
   if not (okc and type(ids) == "table") then
     okc, ids = ns.call("C_TradeSkillUI.GetFilteredRecipeIDs")
   end
-  if not (okc and type(ids) == "table") or #ids == 0 then return nil end
+  if not (okc and type(ids) == "table") or #ids == 0 then trace("Rezeptliste leer"); return nil end
   for _, fn in ipairs({ "IsTradeSkillLinked", "IsTradeSkillGuild", "IsNPCCrafting", "IsTradeSkillGuildMember" }) do
     local ok, v = ns.call("C_TradeSkillUI." .. fn)
-    if ok and v then return nil, "fremd" end   -- nur der eigene Beruf
+    if ok and v then trace("fremder Beruf (" .. fn .. ")"); return nil, "fremd" end   -- nur der eigene Beruf
   end
   local ok, info = ns.call("C_TradeSkillUI.GetChildProfessionInfo")
-  if not (ok and type(info) == "table" and info.professionName) then ok, info = ns.call("C_TradeSkillUI.GetBaseProfessionInfo") end
-  if not (ok and type(info) == "table") then return nil end
-  local prof = ns.str(info.professionName or info.parentProfessionName, 24)
-  if not prof then return nil end
+  if not (ok and type(info) == "table") or (info.professionID == 0 and not info.professionName) then ok, info = ns.call("C_TradeSkillUI.GetBaseProfessionInfo") end
+  if not (ok and type(info) == "table") then trace("keine Berufsinfo"); return nil end
+  local prof = profName(info)
+  if not prof then trace("kein Berufsname (ID " .. tostring(info.professionID) .. "/" .. tostring(info.parentProfessionID) .. ")"); return nil end
   local set, nm = {}, names()
   local cnt = 0
   for _, id in ipairs(ids) do
@@ -134,6 +160,7 @@ local function readModern()
       end
     end
   end
+  trace(prof .. ": " .. #ids .. " Rezepte, " .. cnt .. " gelernt")
   return { prof = prof, rank = ns.int_in(tonumber(info.skillLevel), 0, 1000) or 0, max = ns.int_in(tonumber(info.maxSkillLevel), 0, 1000) or 0, set = set }
 end
 
@@ -385,6 +412,8 @@ end
 
 -- ---------------------------------------------------------------- Ablauf
 function P.OnEvent(event)
+  state.events = state.events or {}
+  state.events[event] = (state.events[event] or 0) + 1
   if event == "TRADE_SKILL_CLOSE" then return end
   state.scanAt = ns.now() + P.SCAN_DELAY
 end
@@ -410,4 +439,17 @@ end
 function P.OnActivate()
   state.helloAt = ns.now() + P.HELLO_DELAY
   P.Register()
+end
+
+-- /gh berufdebug: was hat das Addon gesehen?
+function P.Debug()
+  local out = {}
+  local ev = {}
+  for k, v in pairs(state.events or {}) do ev[#ev + 1] = k .. "=" .. v end
+  table.sort(ev)
+  out[#out + 1] = "Ereignisse: " .. (#ev > 0 and table.concat(ev, ", ") or "keine – Berufsfenster einmal öffnen")
+  out[#out + 1] = "Lesevorgänge: " .. state.scans .. ", letzter Befund: " .. tostring(state.trace or "-") .. ", letzter Beruf: " .. tostring(state.lastProf or "-")
+  out[#out + 1] = "C_TradeSkillUI: " .. tostring(type(ns.api("C_TradeSkillUI.GetAllRecipeIDs")) == "function") .. ", GetNumTradeSkills: " .. tostring(type(ns.api("GetNumTradeSkills")) == "function")
+  out[#out + 1] = "gesendet " .. state.sent .. ", empfangen " .. state.received .. ", Charaktere gespeichert: " .. ns.count(store() or {})
+  return out
 end

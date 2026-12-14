@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.35.1] – 2026-12-14
+### Behoben
+- Berufe: Das Berufsfenster des Forever-Clients meldet oft nur die Beruf-ID, keinen Namen – dann wurde nichts gespeichert. Der Name kommt jetzt aus mehreren Quellen (Fenster, Beruf-Info zur ID, englischer Notnagel).
+- Berufe: zusätzliches Ereignis `TRADE_SKILL_DATA_SOURCE_CHANGED`; beim Datenquellen-Wechsel wird kurz später erneut gelesen.
+### Hinzugefügt
+- `/gh berufdebug`: zeigt gesehene Ereignisse, letzten Lesebefund und Zähler (zur Fehlersuche; im Client NOT VERIFIED).
+
 ## [0.35.0] – 2026-12-14 (Berufe)
 
 ### Hinzugefügt

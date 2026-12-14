@@ -113,6 +113,8 @@ local function dispatch(msg)
     if ns.UI and ns.UI.PosLog then ns.say("jetzt: " .. tostring(ns.UI.PosLog("debug"))) end
     local lg = GuildHorizonDB and GuildHorizonDB.ui_log
     if type(lg) == "table" then for i = math.max(1, #lg - 6), #lg do ns.say(lg[i]) end end
+  elseif cmd == "berufdebug" then
+    if ns.Professions then for _, l in ipairs(ns.Professions.Debug()) do ns.say(l) end end
   elseif cmd == "bankdebug" then
     if ns.Bank then for _, l in ipairs(ns.Bank.Debug()) do ns.say(l) end end
   elseif cmd == "spiele" or cmd == "tetris" or cmd == "games" then
