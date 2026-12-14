@@ -138,7 +138,24 @@ function UI.ProfessionRows()
       local br = P.Browse(st.browse)
       rows[#rows + 1] = { title = "< Alle Berufe   –   " .. st.browse, sub = "Können: " .. nameList(br.members, 8), nocount = true, header = true,
                           onclick = function() st.browse, st.open, st.page = nil, nil, 1; UI.RefreshProfessions() end }
-      recipeRows(rows, br.rows)
+      -- gegliedert wie im Berufsfenster; Klick auf die Kategorie klappt sie zu/auf
+      local cats, order = {}, {}
+      for _, rec in ipairs(br.rows) do
+        local cn = rec.cat or "Sonstige"
+        if not cats[cn] then cats[cn] = {}; order[#order + 1] = cn end
+        local l = cats[cn]; l[#l + 1] = rec
+      end
+      table.sort(order, function(a, b)
+        if (a == "Sonstige") ~= (b == "Sonstige") then return b == "Sonstige" end
+        return P.Fold(a) < P.Fold(b)
+      end)
+      st.collapsed = st.collapsed or {}
+      for _, cn in ipairs(order) do
+        local closed = st.collapsed[cn]
+        rows[#rows + 1] = { title = cn .. "  (" .. #cats[cn] .. ")  " .. (closed and "[+]" or "[-]"), nocount = true, section = true,
+                            onclick = function() st.collapsed[cn] = not closed or nil; UI.RefreshProfessions() end }
+        if not closed then recipeRows(rows, cats[cn]) end
+      end
       st.brCount = #br.rows
       return rows
     end
@@ -163,7 +180,7 @@ function UI.ProfessionRows()
             return a.who < b.who
           end)
           rows[#rows + 1] = { title = g.prof .. "  –  " .. #g.list .. (#g.list == 1 and " Charakter" or " Charaktere"), sub = nameList(g.list, 8),
-                              onclick = function() st.browse, st.open, st.page = g.prof, nil, 1; UI.RefreshProfessions() end }
+                              onclick = function() st.browse, st.open, st.page, st.collapsed = g.prof, nil, 1, {}; UI.RefreshProfessions() end }
         end
       end
     end
@@ -212,7 +229,7 @@ function UI.RefreshProfessions()
   local hits = 0
   for _, e in ipairs(rows) do if not e.nocount then hits = hits + 1 end end
   if st.browse and not searching then
-    K.count:SetText(st.browse .. ": " .. hits .. (hits == 1 and " Rezept" or " Rezepte"))
+    K.count:SetText(st.browse .. ": " .. (st.brCount or hits) .. ((st.brCount or hits) == 1 and " Rezept" or " Rezepte"))
   else K.count:SetText(searching and (hits .. (hits == 1 and " Treffer" or " Treffer") .. " für „" .. q .. "“") or (hits .. (hits == 1 and " Beruf" or " Berufe") .. " bekannt")) end
   local n = ns.count((GuildHorizonDB and GuildHorizonDB.profs) or {})
   K.empty:SetText(#rows == 0 and (searching and "Kein Treffer. Es zählen nur Rezepte, die Gildenmitglieder mit GuildHorizon geöffnet und geteilt haben."

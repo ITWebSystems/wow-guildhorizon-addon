@@ -2,6 +2,10 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.37.2] – 2026-12-14
+### Hinzugefügt
+- Berufe: Beim Stöbern sind die Rezepte wie im Berufsfenster nach Kategorien gegliedert (z. B. Teile, Sprengstoff, Lager aufschlagen); ein Klick auf die Kategorie klappt sie zu oder auf. Die Kategorie wird beim Lesen der eigenen Berufsfenster gemerkt; Rezepte ohne bekannte Kategorie stehen unter „Sonstige“ (UNVERIFIED im Client).
+
 ## [0.37.1] – 2026-12-14
 ### Hinzugefügt
 - Berufe: Das Mausrad blättert durch die Seiten der Liste.

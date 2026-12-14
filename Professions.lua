@@ -442,10 +442,43 @@ function P.Learn(rid, ri)
     e = {}; all[rid] = e
   end
   if e.icon == nil and ri and (type(ri.icon) == "number" or type(ri.icon) == "string") then e.icon = ri.icon end
+  if e.cat == nil and ri and ri.categoryID then e.cat = P.CategoryName(ri.categoryID) or nil end
   if e.r == nil and (state.fetched or 0) < 40 then
     state.fetched = (state.fetched or 0) + 1
     e.r = fetchReagents(rid)
   end
+end
+
+-- Kategorie eines Rezepts wie im Berufsfenster ("Teile", "Lager aufschlagen" ...); UNVERIFIED: C_TradeSkillUI.GetCategoryInfo
+function P.CategoryName(cid)
+  if type(cid) ~= "number" or cid <= 0 then return nil end
+  state.catNames = state.catNames or {}
+  local c = state.catNames[cid]
+  if c ~= nil then return c or nil end
+  local ok, ci = ns.call("C_TradeSkillUI.GetCategoryInfo", cid)
+  local n = ok and type(ci) == "table" and type(ci.name) == "string" and ci.name ~= "" and ns.str(ci.name, 32) or false
+  state.catNames[cid] = n
+  return n or nil
+end
+
+function P.CategoryOf(id)
+  local all = recinfo()
+  local e = all[id]
+  if e and e.cat then return e.cat end
+  state.catTried = state.catTried or {}
+  if state.catTried[id] then return nil end
+  state.catTried[id] = true
+  local ok, ri = ns.call("C_TradeSkillUI.GetRecipeInfo", id)
+  local n = ok and type(ri) == "table" and P.CategoryName(ri.categoryID)
+  if n then
+    if not e then
+      if ns.count(all) >= 3000 then return n end
+      e = {}; all[id] = e
+    end
+    e.cat = n
+    return n
+  end
+  return nil
 end
 
 function P.RecipeIcon(id)
@@ -617,6 +650,7 @@ function P.Browse(prof)
   table.sort(members, byWho)
   table.sort(order, function(a, b) return P.Fold(a.name) < P.Fold(b.name) end)
   for _, rec in ipairs(order) do table.sort(rec.who, byWho) end
+  for _, rec in ipairs(order) do rec.cat = P.CategoryOf(rec.id) end
   return { prof = prof, members = members, rows = order }
 end
 
