@@ -2,6 +2,10 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.37.1] – 2026-12-14
+### Hinzugefügt
+- Berufe: Das Mausrad blättert durch die Seiten der Liste.
+
 ## [0.37.0] – 2026-12-14
 ### Behoben
 - Berufe: Doppelter Eintrag des eigenen Charakters („Kritisch“ neben „Kritisch Karli“). Der Client meldet kurz nach dem Login nur den Vornamen; das Addon wartet jetzt auf den vollen Namen aus dem Roster und führt vorhandene Einträge unter dem Namensanfang automatisch zusammen.

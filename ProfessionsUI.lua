@@ -49,6 +49,8 @@ function UI.BuildProfessions(p, w)
 
   local lc = card(p, 0, -40, UI.BODY_W, 516)
   K.count = text(lc, 14, "bone", "LEFT", "medium"); K.count:SetPoint("TOPLEFT", lc, "TOPLEFT", 18, -14); K.count:SetWidth(UI.BODY_W - 36)
+  pcall(lc.EnableMouseWheel, lc, true)   -- Mausrad blaettert (Zeilen geben das Rad an die Karte weiter)
+  lc:SetScript("OnMouseWheel", function(_, delta) st.page = st.page + (delta > 0 and -1 or 1); UI.RefreshProfessions() end)
   K.rows = {}
   for i = 1, ROWS do
     local y = -44 - (i - 1) * RH
