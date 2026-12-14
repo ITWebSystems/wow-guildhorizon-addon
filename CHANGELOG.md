@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.37.0] – 2026-12-14
+### Behoben
+- Berufe: Doppelter Eintrag des eigenen Charakters („Kritisch“ neben „Kritisch Karli“). Der Client meldet kurz nach dem Login nur den Vornamen; das Addon wartet jetzt auf den vollen Namen aus dem Roster und führt vorhandene Einträge unter dem Namensanfang automatisch zusammen.
+### Hinzugefügt
+- Berufe: Übersicht in „Hauptberufe“ und „Nebenberufe“ (Angeln, Kochkunst, Erste Hilfe) gegliedert.
+- Berufe: Stöbern – Klick auf einen Beruf zeigt alle Rezepte dieses Berufs, jedes nur einmal, mit allen, die es können; Klick auf ein Rezept zeigt wie bisher Materialien und Fundort. „< Alle Berufe“ führt zurück.
+
 ## [0.36.1] – 2026-12-14
 ### Behoben
 - Berufe: Die Aufklapp-Pfeile ▼/▲ fehlten in der Schrift des Clients (Kästchen); jetzt `[+]`/`[-]`.

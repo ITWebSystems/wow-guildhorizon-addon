@@ -248,16 +248,45 @@ local function readLegacy()
   return { prof = prof, rank = ns.int_in(rank, 0, 1000) or 0, max = ns.int_in(max, 0, 1000) or 0, set = set }
 end
 
+-- Eigener Name: Der Client meldet kurz nach dem Login nur den Vornamen ("Kritisch" statt "Kritisch Karli"); der volle Name kommt erst
+-- mit dem Roster. Bis dahin (max. ~2 min) nicht speichern, sonst entsteht ein zweiter Eintrag.
+function P.Me()
+  local n = ns.MyName()
+  if n and ns.Active() and not (ns.state and ns.state.fullName) then
+    state.nameWait = (state.nameWait or 0) + 1
+    if state.nameWait < 40 then return nil end
+  end
+  return n
+end
+
+-- Eintraege unter einem Namensanfang ("Kritisch") in den vollen Namen ("Kritisch Karli") uebernehmen
+function P.Heal(me)
+  local all = store()
+  if not (all and me) then return end
+  for k, profs in pairs(all) do
+    if k ~= me and #k < #me and string.sub(me, 1, #k + 1) == k .. " " then
+      all[me] = all[me] or {}
+      for prof, e in pairs(profs) do if not all[me][prof] then all[me][prof] = e end end
+      all[k] = nil
+    end
+  end
+end
+
+-- Haupt- oder Nebenberuf (Nebenberufe: Angeln, Kochkunst, Erste Hilfe; deutsch/englisch)
+local SECONDARY = { angeln = true, fishing = true, kochkunst = true, cooking = true, ["erste hilfe"] = true, ["first aid"] = true }
+function P.IsSecondary(prof) return SECONDARY[P.Fold(prof)] == true end
+
 -- Offenes Berufsfenster lesen. Rueckgabe: Beruf-Name oder nil
 function P.Scan()
-  local me = ns.MyName()
-  if not me then return nil end
+  local me = P.Me()
+  if not me then state.scanAt = ns.now() + 3; return nil end
   state.scans = state.scans + 1
   state.fetched = 0
   local r = readModern()
   if not r then r = readLegacy() end
   if not r then return nil end
   local changed = P.Commit(me, r.prof, r.rank, r.max, r.set)
+  P.Heal(me)
   state.lastProf = r.prof
   if changed then P.QueueOwn(r.prof) end
   return r.prof, changed
@@ -284,7 +313,7 @@ local function canSend() return ns.Active() and P.SyncOn() and P.ShareOn() end
 -- Nachrichten fuer einen eigenen Beruf in die Warteschlange (ersetzt noch nicht gesendete des gleichen Berufs)
 function P.QueueOwn(prof)
   if not canSend() then return false end
-  local me = ns.MyName()
+  local me = P.Me()
   local all = store()
   local e = me and all and all[me] and all[me][prof]
   if not e then return false end
@@ -304,7 +333,7 @@ function P.QueueOwn(prof)
 end
 
 function P.QueueAllOwn()
-  local me, all = ns.MyName(), store()
+  local me, all = P.Me(), store()
   if not (me and all and all[me]) then return end
   for prof in pairs(all[me]) do P.QueueOwn(prof) end
 end
@@ -513,6 +542,9 @@ end
 -- Alle Eintraege: { who, prof, rank, max, ids, me, online }
 function P.All()
   local out, all, me, on = {}, store() or {}, ns.MyName(), onlineSet()
+  local full = ns.state and ns.state.fullName and ns.state.fullName.name
+  if full then me = full end
+  P.Heal(me)
   for who, profs in pairs(all) do
     for prof, e in pairs(profs) do
       out[#out + 1] = { who = who, prof = prof, rank = e.rank or 0, max = e.max or 0, ids = e.ids or "", n = e.n or 0, at = e.at, me = (who == me), online = (who == me) or on[who] or nil }
@@ -561,6 +593,31 @@ function P.Search(query, limit)
   local total = #order
   while #order > limit do table.remove(order) end
   return { kind = "recipe", rows = order, total = total }
+end
+
+-- Alle Rezepte eines Berufs, je Rezept einmal mit allen, die es koennen: { prof, members, rows = { { id, name, who } } }
+function P.Browse(prof)
+  local members, byId, order = {}, {}, {}
+  for _, e in ipairs(P.All()) do
+    if e.prof == prof then
+      members[#members + 1] = e
+      for sid in string.gmatch(e.ids, "%d+") do
+        local id = tonumber(sid)
+        local rec = byId[id]
+        if rec == nil then
+          local nm = P.RecipeName(id)
+          rec = nm and { id = id, name = nm, who = {} } or false
+          byId[id] = rec
+          if rec then order[#order + 1] = rec end
+        end
+        if rec then rec.who[#rec.who + 1] = e end
+      end
+    end
+  end
+  table.sort(members, byWho)
+  table.sort(order, function(a, b) return P.Fold(a.name) < P.Fold(b.name) end)
+  for _, rec in ipairs(order) do table.sort(rec.who, byWho) end
+  return { prof = prof, members = members, rows = order }
 end
 
 -- Chat-Ausgabe fuer "/ghs NAME"
