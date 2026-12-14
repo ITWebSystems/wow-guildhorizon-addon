@@ -2,6 +2,13 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.36.1] – 2026-12-14
+### Behoben
+- Berufe: Die Aufklapp-Pfeile ▼/▲ fehlten in der Schrift des Clients (Kästchen); jetzt `[+]`/`[-]`.
+### Hinzugefügt
+- Materialien sind eingefärbt: grün = genug vorhanden, orange = zu wenig, rot = fehlt; dazu „(vorhanden: N)“ über alle gespeicherten Banken/Taschen und die Gildenbank.
+- Mouseover auf Materialien und Rezepten zeigt den Gegenstands- bzw. Zauber-Tooltip (UNVERIFIED im Client).
+
 ## [0.36.0] – 2026-12-14
 ### Hinzugefügt
 - Berufe: Rezepte zeigen ihr Symbol. Ein Klick auf ein Rezept klappt die Materialien auf (Symbol, Menge) und nennt, bei welchem Charakter sie in Bank/Taschen oder in der Gildenbank liegen (nach gespeichertem Bankstand, Bank dazu einmal öffnen).

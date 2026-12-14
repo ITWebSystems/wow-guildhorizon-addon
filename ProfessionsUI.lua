@@ -59,6 +59,17 @@ function UI.BuildProfessions(p, w)
     r.title = text(b, 14, "text", "LEFT", "medium"); r.title:SetPoint("TOPLEFT", b, "TOPLEFT", 50, -5); r.title:SetWidth(UI.BODY_W - 90)
     r.sub = text(b, 12, "muted", "LEFT"); r.sub:SetPoint("TOPLEFT", b, "TOPLEFT", 50, -23); r.sub:SetWidth(UI.BODY_W - 90)
     b:SetScript("OnClick", function() if r.onclick then r.onclick() end end)
+    b:SetScript("OnEnter", function(self)
+      local t = ns.api("GameTooltip")
+      if type(t) ~= "table" or not r.link then return end
+      pcall(function()
+        t:SetOwner(self, "ANCHOR_RIGHT")
+        local shown = type(t.SetHyperlink) == "function" and pcall(t.SetHyperlink, t, r.link)
+        if not shown then t:AddLine(r.tipName or "?", 1, 0.82, 0.3) end
+        t:Show()
+      end)
+    end)
+    b:SetScript("OnLeave", function() local t = ns.api("GameTooltip"); if type(t) == "table" then pcall(function() t:Hide() end) end end)
     b:Hide()
     K.rows[i] = r
   end
@@ -117,7 +128,7 @@ function UI.ProfessionRows()
     local idx
     for _, rec in ipairs(res.rows) do
       local open = (st.open == rec.id)
-      rows[#rows + 1] = { title = rec.name .. (open and "  ▲" or "  ▼"), sub = nameList(rec.who, 9), icon = P.RecipeIcon(rec.id),
+      rows[#rows + 1] = { title = rec.name .. (open and "  [-]" or "  [+]"), sub = nameList(rec.who, 9), icon = P.RecipeIcon(rec.id), link = "spell:" .. rec.id, name = rec.name,
                           onclick = function() st.open = (st.open ~= rec.id) and rec.id or nil; UI.RefreshProfessions() end }
       if open then
         idx = idx or P.HoldingIndex()
@@ -132,7 +143,11 @@ function UI.ProfessionRows()
             if i > 5 then where[#where + 1] = "…"; break end
             where[#where + 1] = e.who .. " " .. e.n
           end
-          rows[#rows + 1] = { title = m.n .. "× " .. (m.name or ("Gegenstand " .. m.id)), icon = m.icon, indent = true,
+          local have = 0
+          for _, e in ipairs(h) do have = have + e.n end
+          local col = have >= m.n and { 0.45, 0.9, 0.45 } or (have > 0 and { 1, 0.75, 0.3 } or { 1, 0.4, 0.4 })
+          rows[#rows + 1] = { title = m.n .. "× " .. (m.name or ("Gegenstand " .. m.id)) .. "   (vorhanden: " .. have .. ")", icon = m.icon, indent = true,
+                              color = col, link = "item:" .. m.id, name = m.name,
                               sub = #where > 0 and ("Liegt bei: " .. table.concat(where, ", ")) or "In keiner gespeicherten Bank/Tasche (Bank einmal öffnen, damit sie erfasst wird)" }
         end
       end
@@ -152,7 +167,9 @@ function UI.RefreshProfessions()
   for i = 1, ROWS do
     local e, r = rows[(st.page - 1) * ROWS + i], K.rows[i]
     if e then
-      r.title:SetText(e.title); r.sub:SetText(e.sub or ""); r.onclick = e.onclick; r.btn:Show()
+      r.title:SetText(e.title); r.sub:SetText(e.sub or ""); r.onclick = e.onclick; r.link = e.link; r.tipName = e.name; r.btn:Show()
+      local c = e.color
+      if c then pcall(r.title.SetTextColor, r.title, c[1], c[2], c[3]) else pcall(r.title.SetTextColor, r.title, 0.92, 0.92, 0.92) end
       local dx = e.indent and 28 or 0
       local tx = (e.icon or e.indent) and (50 + dx) or 10
       r.ico:ClearAllPoints(); r.ico:SetPoint("LEFT", r.btn, "LEFT", 8 + dx, 0)
@@ -162,7 +179,7 @@ function UI.RefreshProfessions()
       elseif e.indent then r.ico:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark"); r.ico:Show()
       else r.ico:Hide() end
     else
-      r.onclick = nil; r.btn:Hide()
+      r.onclick = nil; r.link = nil; r.btn:Hide()
     end
   end
   local q = st.query or ""
