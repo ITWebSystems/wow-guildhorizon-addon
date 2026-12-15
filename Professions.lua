@@ -189,6 +189,7 @@ local function readModern()
   local prof = profName(info)
   local set, nm = {}, names()
   local cnt, firstId, firstInfo = 0, nil, nil
+  local cds = {}
   for _, id in ipairs(ids) do
     local oki, ri = ns.call("C_TradeSkillUI.GetRecipeInfo", id)
     if oki and type(ri) == "table" and ri.learned then
@@ -197,6 +198,8 @@ local function readModern()
         set[rid] = true
         if not firstId then firstId, firstInfo = rid, ri end
         P.Learn(rid, ri)
+        local okc2, rem = ns.call("C_TradeSkillUI.GetRecipeCooldown", rid)
+        if okc2 and type(rem) == "number" and rem > 0 and rem < 40 * 86400 then cds[rid] = math.floor(ns.now() + rem) end
         if type(ri.name) == "string" and ri.name ~= "" and ns.count(nm) < 6000 then nm[rid] = ns.str(ri.name, 64) end
         cnt = cnt + 1
       end
@@ -207,7 +210,7 @@ local function readModern()
   if not prof then trace("kein Berufsname; Info{" .. keys(info) .. "} Rezept{" .. keys(firstInfo) .. "}"); return nil end
   state.nameVia = via
   trace(prof .. ": " .. #ids .. " Rezepte, " .. cnt .. " gelernt")
-  return { prof = prof, rank = ns.int_in(tonumber(info.skillLevel), 0, 1000) or 0, max = ns.int_in(tonumber(info.maxSkillLevel), 0, 1000) or 0, set = set }
+  return { prof = prof, rank = ns.int_in(tonumber(info.skillLevel), 0, 1000) or 0, max = ns.int_in(tonumber(info.maxSkillLevel), 0, 1000) or 0, set = set, cds = cds }
 end
 
 -- alte Handwerks-API (GetNumTradeSkills / GetNumCrafts), falls vorhanden
@@ -293,7 +296,67 @@ function P.Scan()
   P.Heal(me)
   state.lastProf = r.prof
   if changed then P.QueueOwn(r.prof) end
+  if r.cds and P.CommitCooldowns(me, r.set, r.cds) then P.QueueCooldowns() end
   return r.prof, changed
+end
+
+-- ---------------------------------------------------------------- Abklingzeiten (CD)
+-- db.cooldowns[Charakter][Rezept-ID] = Ende (Unixzeit). Quelle: C_TradeSkillUI.GetRecipeCooldown (UNVERIFIED), eigene Berufsfenster;
+-- Austausch ueber "C1|id:ende,id:ende" (nur laufende, hoechstens 14).
+local function cdstore()
+  local d = db()
+  if type(d) ~= "table" then return nil end
+  if type(d.cooldowns) ~= "table" then d.cooldowns = {} end
+  return d.cooldowns
+end
+
+-- set = gelesene Rezepte dieses Berufs, cds = davon laufende; true bei Aenderung
+function P.CommitCooldowns(who, set, cds)
+  local all = cdstore()
+  if not (all and who) then return false end
+  local mine = all[who]
+  local changed = false
+  if not mine then
+    if next(cds) == nil then return false end
+    if ns.count(all) >= P.MAX_MEMBERS then return false end
+    mine = {}; all[who] = mine
+  end
+  for rid in pairs(set) do
+    local old, new = mine[rid], cds[rid]
+    if new then
+      if not old or math.abs(old - new) > 90 then mine[rid] = new; changed = true end   -- Messrauschen < 90 s ignorieren
+    elseif old then mine[rid] = nil; changed = true end
+  end
+  if next(mine) == nil then all[who] = nil end
+  return changed
+end
+
+function P.CooldownLeft(who, rid)
+  local all = cdstore()
+  local e = all and all[who] and all[who][rid]
+  if not e then return nil end
+  local left = e - ns.now()
+  if left <= 0 then return nil end
+  return left
+end
+
+function P.FormatLeft(sec)
+  sec = math.floor(sec or 0)
+  if sec >= 86400 then return math.floor(sec / 86400) .. " T " .. math.floor((sec % 86400) / 3600) .. " Std" end
+  if sec >= 3600 then return math.floor(sec / 3600) .. " Std " .. math.floor((sec % 3600) / 60) .. " Min" end
+  return math.max(1, math.floor(sec / 60)) .. " Min"
+end
+
+function P.QueueCooldowns()
+  if not (ns.Active() and P.SyncOn() and P.ShareOn()) then return false end
+  local me, all = P.Me(), cdstore()
+  local mine = me and all and all[me]
+  if not mine then return false end
+  for i = #state.queue, 1, -1 do if state.queue[i].prof == "~cd" then table.remove(state.queue, i) end end
+  local parts, now = {}, ns.now()
+  for rid, ends in pairs(mine) do if ends > now and #parts < 14 then parts[#parts + 1] = rid .. ":" .. ends end end
+  state.queue[#state.queue + 1] = { prof = "~cd", msg = "C1|" .. table.concat(parts, ",") }
+  return true
 end
 
 -- ---------------------------------------------------------------- Senden
@@ -340,6 +403,7 @@ function P.QueueAllOwn()
   local me, all = P.Me(), store()
   if not (me and all and all[me]) then return end
   for prof in pairs(all[me]) do P.QueueOwn(prof) end
+  P.QueueCooldowns()
 end
 
 local function send(msg)
@@ -372,6 +436,21 @@ function P.OnAddon(prefix, msg, channel, sender)
   if msg == "PREQ" then
     local now = ns.now()
     if now - state.lastReply >= P.REPLY_MIN and canSend() then state.lastReply = now; P.QueueAllOwn() end
+    return
+  end
+  local cdl = string.match(msg, "^C1|([%d:,]*)$")
+  if cdl then
+    local all = cdstore()
+    if not all then return end
+    local now, mine = ns.now(), {}
+    for rid, ends in string.gmatch(cdl, "(%d+):(%d+)") do
+      rid, ends = ns.int_in(tonumber(rid), 1, 2147483647), tonumber(ends)
+      if rid and ends and ends > now and ends < now + 40 * 86400 and ns.count(mine) < 14 then mine[rid] = ends end
+    end
+    if next(mine) then
+      if not all[name] and ns.count(all) >= P.MAX_MEMBERS then return end
+      all[name] = mine
+    else all[name] = nil end
     return
   end
   local prof, rank, max, n, i, tot, ids = string.match(msg, "^P1|([^|]+)|(%d+)|(%d+)|(%d+)|(%d+)|(%d+)|([%d,]*)$")
@@ -446,7 +525,13 @@ function P.Learn(rid, ri)
     e = {}; all[rid] = e
   end
   if e.icon == nil and ri and (type(ri.icon) == "number" or type(ri.icon) == "string") then e.icon = ri.icon end
-  if e.cat == nil and ri and ri.categoryID then e.cat = P.CategoryName(ri.categoryID) or nil end
+  if e.cat == nil and ri then
+    if ri.categoryID then e.cat = P.CategoryName(ri.categoryID) or nil end
+    if not state.catDiag then
+      local okc, ci = ns.call("C_TradeSkillUI.GetCategoryInfo", ri.categoryID or 0)
+      state.catDiag = "Rezept{" .. keys(ri) .. "} Kategorie{" .. keys(okc and ci or nil) .. "}"
+    end
+  end
   if e.r == nil and (state.fetched or 0) < 40 then
     state.fetched = (state.fetched or 0) + 1
     e.r = fetchReagents(rid)
@@ -750,6 +835,12 @@ function P.Debug()
   for _, e in ipairs(P.EVENT_LIST) do reg[#reg + 1] = e .. "=" .. tostring(ns.state and ns.state.events and ns.state.events[e]) end
   out[#out + 1] = "Registrierung: " .. table.concat(reg, " ")
   out[#out + 1] = "Fenster offen: " .. tostring(state.window or "nein") .. ", Abfragen: " .. tostring(state.polled or 0)
+  local nc, nr = 0, 0
+  for _, e in pairs(recinfo()) do nr = nr + 1; if e.cat then nc = nc + 1 end end
+  out[#out + 1] = "Rezept-Infos: " .. nr .. ", davon mit Kategorie: " .. nc .. "; " .. tostring(state.catDiag or "noch keine Kategorie-Abfrage")
+  local ncd = 0
+  for _, m in pairs(cdstore() or {}) do for _ in pairs(m) do ncd = ncd + 1 end end
+  out[#out + 1] = "Abklingzeiten gespeichert: " .. ncd .. ", GetRecipeCooldown: " .. tostring(type(ns.api("C_TradeSkillUI.GetRecipeCooldown")) == "function")
   out[#out + 1] = "gesendet " .. state.sent .. ", empfangen " .. state.received .. ", Charaktere gespeichert: " .. ns.count(store() or {})
   return out
 end

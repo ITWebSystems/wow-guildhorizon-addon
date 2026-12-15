@@ -2,6 +2,11 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.39.0] – 2026-12-15
+### Hinzugefügt
+- Berufe: Abklingzeiten (CD), z. B. „Transmutieren: Arkanit“. Beim Öffnen des Berufsfensters wird die Restzeit je Rezept gelesen; in Suche und Stöbern steht hinter dem Rezept „CD: Charakter 20 Std 5 Min“. Andere GuildHorizon-Nutzer teilen ihre laufenden CDs per Addon-Nachricht `C1` (gleicher Schalter „Berufe teilen“). Lokal in `cooldowns` (UNVERIFIED: `C_TradeSkillUI.GetRecipeCooldown`).
+- `/gh berufdebug` zeigt, wie viele Rezepte eine Kategorie haben und welche Felder der Client dazu meldet.
+
 ## [0.38.0] – 2026-12-14
 ### Hinzugefügt
 - Berufe: Neue Rubrik „Sammelberufe“ (Kürschnerei, Bergbau, Kräuterkunde); Reihenfolge Hauptberufe, Sammelberufe, Nebenberufe.

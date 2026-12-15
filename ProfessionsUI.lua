@@ -110,7 +110,14 @@ local function recipeRows(rows, recs)
   local idx
   for _, rec in ipairs(recs) do
     local open = (st.open == rec.id)
-    rows[#rows + 1] = { title = rec.name .. (open and "  [-]" or "  [+]"), sub = nameList(rec.who, 9), icon = P.RecipeIcon(rec.id), link = "spell:" .. rec.id, name = rec.name,
+    local cd = {}
+    for _, e in ipairs(rec.who) do
+      local left = P.CooldownLeft(e.who, rec.id)
+      if left then cd[#cd + 1] = e.who .. " " .. P.FormatLeft(left) end
+    end
+    local sub = nameList(rec.who, 9)
+    if #cd > 0 then sub = sub .. "   ·   CD: " .. table.concat(cd, ", ") end
+    rows[#rows + 1] = { title = rec.name .. (open and "  [-]" or "  [+]"), sub = sub, icon = P.RecipeIcon(rec.id), link = "spell:" .. rec.id, name = rec.name,
                         onclick = function() st.open = (st.open ~= rec.id) and rec.id or nil; UI.RefreshProfessions() end }
     if open then
       idx = idx or P.HoldingIndex()
