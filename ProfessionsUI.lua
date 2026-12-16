@@ -180,12 +180,12 @@ function UI.ProfessionRows()
       g.list[#g.list + 1] = e
     end
     table.sort(order, function(a, b) return P.Fold(a.prof) < P.Fold(b.prof) end)
-    for _, kind in ipairs({ "main", "gather", "secondary" }) do
+    for _, kind in ipairs({ "main", "gather", "secondary", "class" }) do
       local first = true
       for _, g in ipairs(order) do
         if P.Kind(g.prof) == kind then
           if first then
-            rows[#rows + 1] = { title = kind == "secondary" and "Nebenberufe" or (kind == "gather" and "Sammelberufe" or "Hauptberufe"), nocount = true, section = true }
+            rows[#rows + 1] = { title = kind == "class" and "Charakterspezifisch" or (kind == "secondary" and "Nebenberufe" or (kind == "gather" and "Sammelberufe" or "Hauptberufe")), nocount = true, section = true }
             first = false
           end
           table.sort(g.list, function(a, b)

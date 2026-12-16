@@ -280,8 +280,14 @@ local SECONDARY = { angeln = true, fishing = true, kochkunst = true, cooking = t
 local GATHER = { kuerschnerei = true, skinning = true, bergbau = true, mining = true, kraeuterkunde = true, herbalism = true }
 function P.IsSecondary(prof) return SECONDARY[P.Fold(prof)] == true end
 function P.IsGathering(prof) return GATHER[P.Fold(prof)] == true end
--- "main" | "gather" | "secondary"
-function P.Kind(prof) return P.IsSecondary(prof) and "secondary" or (P.IsGathering(prof) and "gather" or "main") end
+-- klassenspezifisch (kein echter Beruf): Gifte des Schurken
+local CLASSY = { gifte = true, poisons = true, gift = true, poison = true }
+function P.IsClassSpecific(prof) return CLASSY[P.Fold(prof)] == true end
+-- "main" | "gather" | "secondary" | "class"
+function P.Kind(prof)
+  if P.IsClassSpecific(prof) then return "class" end
+  return P.IsSecondary(prof) and "secondary" or (P.IsGathering(prof) and "gather" or "main")
+end
 
 -- Offenes Berufsfenster lesen. Rueckgabe: Beruf-Name oder nil
 function P.Scan()
