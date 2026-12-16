@@ -75,7 +75,7 @@ end
 local STATUS = {   -- Hinweis unter der Liste
   ok = "Die Liste füllt sich, sobald andere GuildHorizon-Nutzer online sind oder du sie aktualisierst. Koordinaten erscheinen nur, wenn das Mitglied „Position mit Gilden-Addons teilen“ eingeschaltet hat; sie werden derzeit nur im Arbeitsspeicher gehalten.",
   off = "Gilden-Sync ist ausgeschaltet (Einstellungen): Es werden nur deine eigenen Daten gezeigt und nichts gesendet.",
-  noapi = "Der Client bietet keine Addon-Nachrichten an (noch nicht geprüft): Es werden nur deine eigenen Daten gezeigt.",
+  noapi = "Der Client bietet keine Addon-Nachrichten an: Es werden nur deine eigenen Daten gezeigt.",
 }
 
 function UI.RefreshMembers()

@@ -2,6 +2,12 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.39.2] – 2026-12-16
+### Behoben
+- Einstellungen: Überlappende Texte in der Spalte „Daten & Zählung“ behoben (Gilden-Sync/Berufe teilen/Sprache der Makros).
+### Geändert
+- Texte angepasst und gekürzt; Hinweise wie „im Forever-Client noch nicht geprüft“ aus der Oberfläche entfernt.
+
 ## [0.39.1] – 2026-12-15
 ### Geändert
 - Berufe: „Gifte“ (Schurke) steht nicht mehr unter Hauptberufen, sondern in der neuen letzten Rubrik „Charakterspezifisch“ (Reihenfolge: Haupt-, Sammel-, Nebenberufe, Charakterspezifisch).

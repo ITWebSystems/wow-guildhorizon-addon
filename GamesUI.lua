@@ -569,7 +569,7 @@ local SYNC_TEXT = {
   ok = "Gilden-Sync aktiv: Bestleistungen anderer Gilden-Addons erscheinen, sobald deren Spieler online sind oder die Liste angefragt wird. Die Werte meldet jeder Spieler selbst.",
   off = "Gilden-Sync ist ausgeschaltet (Einstellungen › Allgemein). Es werden nur deine eigenen Werte gezeigt und nichts gesendet.",
   noguild = "Keine Gilde erkannt: Es werden nur deine eigenen Werte gezeigt.",
-  noapi = "Der Client bietet keine Addon-Nachrichten an (noch nicht geprüft): Es werden nur deine eigenen Werte gezeigt.",
+  noapi = "Der Client bietet keine Addon-Nachrichten an: Es werden nur deine eigenen Werte gezeigt.",
 }
 
 function UI.GamesAsk(force)

@@ -127,7 +127,7 @@ function UI.BuildBank(p, w)
   K.next:SetPoint("BOTTOMRIGHT", lc, "BOTTOMRIGHT", -18, 44)
   K.pageTxt = text(lc, 12, "muted", "CENTER"); K.pageTxt:SetPoint("BOTTOMLEFT", lc, "BOTTOMLEFT", (UI.BODY_W - 240) / 2, 50); K.pageTxt:SetWidth(240)
   K.note = UI.wrap(text(lc, 11, "muted", "LEFT"), UI.BODY_W - 36, 32); K.note:SetPoint("BOTTOMLEFT", lc, "BOTTOMLEFT", 18, 8)
-  K.note:SetText("Stand vom letzten Öffnen der Bank; nur lokal gespeichert, nicht hochgeladen. Die Gildenbank liest alle für dich sichtbaren Fächer nacheinander (ein paar Sekunden). Im Forever-Client noch nicht geprüft.")
+  K.note:SetText("Stand vom letzten Öffnen der Bank; nur lokal gespeichert, nicht hochgeladen. Die Gildenbank liest alle für dich sichtbaren Fächer nacheinander (ein paar Sekunden).")
   UI.RefreshBank()
 end
 
