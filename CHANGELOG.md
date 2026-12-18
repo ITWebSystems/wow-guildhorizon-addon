@@ -2,6 +2,10 @@
 
 Format nach [Keep a Changelog](https://keepachangelog.com/de/), Versionierung nach SemVer.
 
+## [0.39.3] – 2026-12-18
+### Behoben
+- Bank: Charaktere erschienen doppelt in der Liste („Mila“ und „Mila Kuhhnis“). Der Client meldet kurz nach dem Login nur den Vornamen; solche Einträge werden jetzt in den vollen Namen (gleicher Realm) zusammengeführt, der neuere Stand gewinnt, und neue Scans landen direkt beim vollen Namen.
+
 ## [0.39.2] – 2026-12-16
 ### Behoben
 - Einstellungen: Überlappende Texte in der Spalte „Daten & Zählung“ behoben (Gilden-Sync/Berufe teilen/Sprache der Makros).

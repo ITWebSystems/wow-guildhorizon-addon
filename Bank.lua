@@ -41,7 +41,15 @@ end
 function B.CharKey()
   local name = ns.MyName()
   if not name then return nil end
-  return name .. "-" .. (ns.CollectRealm() or "?")
+  local realm = ns.CollectRealm() or "?"
+  local key = name .. "-" .. realm
+  local chars = type(GuildHorizonDB) == "table" and type(GuildHorizonDB.bank) == "table" and GuildHorizonDB.bank.chars
+  if type(chars) == "table" and not chars[key] then   -- nur Vorname bekannt: vorhandenen Eintrag mit vollem Namen nehmen
+    for k, c in pairs(chars) do
+      if type(c) == "table" and type(c.name) == "string" and #c.name > #name and string.sub(c.name, 1, #name + 1) == name .. " " and string.match(k, "%-([^%-]*)$") == realm then return k end
+    end
+  end
+  return key
 end
 
 -- Klasse des aktuellen Charakters nachtragen, falls eine aeltere Speicherung sie noch nicht kennt
@@ -68,11 +76,40 @@ function B.GuildKey()
   return nil
 end
 
+-- Der Client meldet kurz nach dem Login nur den Vornamen ("Mila" statt "Mila Kuhhnis"): solche Eintraege in den vollen Namen
+-- (gleicher Realm) uebernehmen; der neuere Stand gewinnt.
+function B.Heal()
+  local bank = type(GuildHorizonDB) == "table" and type(GuildHorizonDB.bank) == "table" and GuildHorizonDB.bank
+  if not (bank and type(bank.chars) == "table") then return end
+  local realmOf = function(key) return string.match(key, "%-([^%-]*)$") or "" end
+  local list = {}
+  for k, c in pairs(bank.chars) do if type(c) == "table" and type(c.name) == "string" then list[#list + 1] = k end end
+  for _, k in ipairs(list) do
+    local c = bank.chars[k]
+    if c then
+      for _, k2 in ipairs(list) do
+        local c2 = bank.chars[k2]
+        if c2 and k2 ~= k and realmOf(k2) == realmOf(k) and #c2.name > #c.name and string.sub(c2.name, 1, #c.name + 1) == c.name .. " " then
+          if (c.at or 0) > (c2.at or 0) then
+            c.name, c.class = c2.name, c.class or c2.class
+            bank.chars[k2] = c
+          else
+            c2.class = c2.class or c.class
+          end
+          bank.chars[k] = nil
+          break
+        end
+      end
+    end
+  end
+end
+
 -- Charaktere mit gespeicherter Bank { key, name, at }, zuletzt gescannte zuerst
 function B.Chars()
   local bank = B.DB()
   local out = {}
   if not bank then return out end
+  B.Heal()
   B.FillClass()
   for key, c in pairs(bank.chars) do
     if type(c) == "table" then out[#out + 1] = { key = key, name = c.name or key, at = c.at or 0, class = c.class } end
@@ -152,6 +189,7 @@ function B.ScanPersonal()
   local old = bank.chars[key]
   bank.chars[key] = { name = ns.MyName(), at = ns.now(), containers = containers, class = (okc and type(cls) == "string" and cls ~= "") and cls or (old and old.class) or nil }
   state.personalDirty = false
+  B.Heal()
   return total
 end
 
